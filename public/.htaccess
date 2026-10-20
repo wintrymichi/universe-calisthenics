@@ -1,9 +1,21 @@
+# Configurazione per Apache. Con nginx usa l'esempio in docs/installazione.md.
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
+
+    # Solo HTTPS: ogni richiesta in chiaro viene spostata sull'indirizzo sicuro.
+    # X-Forwarded-Proto serve quando il certificato è gestito da un proxy davanti al server.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # File e cartelle nascosti (.git, .env e simili) non si servono mai.
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -22,4 +34,24 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Le pagine ricevono gli header di sicurezza da Laravel (app/Http/Middleware/SecurityHeaders.php).
+    # I file statici (CSS, JS, font, immagini) non passano da Laravel: li ricevono da qui.
+    <FilesMatch "\.(css|js|map|woff2?|ttf|png|jpe?g|webp|gif|ico|svg|txt|xml|webmanifest)$">
+        Header set X-Content-Type-Options "nosniff"
+        Header set X-Frame-Options "DENY"
+        Header set Referrer-Policy "strict-origin-when-cross-origin"
+        Header set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'none'; sandbox"
+        Header set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+    </FilesMatch>
+
+    # I file di build hanno un nome che cambia a ogni versione: si possono tenere in cache a lungo.
+    <If "%{REQUEST_URI} =~ m#^/build/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
 </IfModule>

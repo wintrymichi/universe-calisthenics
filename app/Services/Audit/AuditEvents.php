@@ -51,6 +51,7 @@ final class AuditEvents
         'admin.activated' => 'Amministratore riattivato',
         'admin.password_reset' => 'Password temporanea di un amministratore generata',
         'admin.2fa_reset' => '2FA di un amministratore azzerata',
+        'admin.unlocked' => 'Accesso di un amministratore sbloccato dal server',
     ];
 
     public static function label(string $event): string

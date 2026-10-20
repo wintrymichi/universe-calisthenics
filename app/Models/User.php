@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +23,6 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
-        'phone',
         'role',
         'password',
         'is_active',
@@ -53,6 +53,19 @@ class User extends Authenticatable
         static::saving(function (User $user) {
             $user->email = mb_strtolower(trim($user->email));
         });
+    }
+
+    /**
+     * L'account con questa email, identica carattere per carattere. MySQL e MariaDB confrontano il
+     * testo senza badare ad accenti e larghezza dei caratteri (michéle@ troverebbe michele@): una
+     * variante non deve aprire l'account, né aggirare i suoi limiti ai tentativi con limiti suoi.
+     */
+    public static function findByEmail(string $email): ?self
+    {
+        $email = mb_strtolower(trim($email));
+        $user = static::query()->where('email', $email)->first();
+
+        return $user !== null && hash_equals($user->email, $email) ? $user : null;
     }
 
     public function isAdmin(): bool
@@ -110,6 +123,9 @@ class User extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+        // A un account disattivato non arriva nulla; la risposta sul sito resta la stessa.
+        if ($this->is_active) {
+            $this->notify(new ResetPasswordNotification($token));
+        }
     }
 }

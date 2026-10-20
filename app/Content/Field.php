@@ -24,6 +24,7 @@ final class Field
         public readonly int $blankRows = 2,
         public readonly string $help = '',
         public readonly string $width = 'full',
+        public readonly mixed $default = null,
     ) {}
 
     public static function text(string $name, string $label, bool $required = false, int $max = 160, string $help = '', string $width = 'full'): self
@@ -48,17 +49,22 @@ final class Field
 
     public static function select(string $name, string $label, array $options, bool $required = true, string $help = '', string $width = 'full'): self
     {
-        return new self($name, 'select', $label, $required, options: $options, help: $help, width: $width);
+        return new self($name, 'select', $label, $required, options: $options, help: $help, width: $width, default: $required ? (string) array_key_first($options) : null);
     }
 
-    public static function checkbox(string $name, string $label, string $help = ''): self
+    public static function checkbox(string $name, string $label, string $help = '', bool $default = false): self
     {
-        return new self($name, 'checkbox', $label, help: $help);
+        return new self($name, 'checkbox', $label, help: $help, default: $default);
     }
 
     public static function lines(string $name, string $label, int $maxItems = 15, string $help = 'Una voce per riga.'): self
     {
-        return new self($name, 'lines', $label, max: 200, maxItems: $maxItems, help: $help);
+        return new self($name, 'lines', $label, max: 200, maxItems: $maxItems, help: $help, default: []);
+    }
+
+    public static function email(string $name, string $label, bool $required = false, string $help = '', string $width = 'full'): self
+    {
+        return new self($name, 'email', $label, $required, 254, help: $help, width: $width);
     }
 
     public static function url(string $name, string $label, bool $required = false, string $help = ''): self
@@ -91,6 +97,6 @@ final class Field
      */
     public static function repeater(string $name, string $label, array $fields, int $maxItems = 20, int $blankRows = 2, string $help = ''): self
     {
-        return new self($name, 'repeater', $label, fields: $fields, maxItems: $maxItems, blankRows: $blankRows, help: $help);
+        return new self($name, 'repeater', $label, fields: $fields, maxItems: $maxItems, blankRows: $blankRows, help: $help, default: []);
     }
 }

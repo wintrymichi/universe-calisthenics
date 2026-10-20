@@ -15,6 +15,7 @@ return new class extends Migration
             $table->json('draft')->nullable();
             $table->json('published')->nullable();
             $table->timestamp('draft_updated_at')->nullable();
+            $table->foreignUlid('draft_updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('published_at')->nullable();
             $table->foreignUlid('published_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();

@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Foto caricate dal pannello (si salvano nei backup, non nel repository)
+/public/media/*
+!/public/media/.htaccess

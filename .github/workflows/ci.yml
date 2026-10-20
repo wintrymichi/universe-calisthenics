@@ -1,0 +1,109 @@
+name: Controlli
+
+# Una sola esecuzione per commit: sulle pull request, e sul ramo principale dopo l'unione.
+on:
+  push:
+    branches: [main, claude/mirror-site-0uqo5e]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Le azioni sono fissate a un commit, perché un tag si può spostare; Dependabot propone gli aggiornamenti.
+jobs:
+  test:
+    name: Test, build e audit delle dipendenze
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: gd, zip, pdo_sqlite, sodium
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dipendenze PHP (versioni del composer.lock)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Vulnerabilità note nelle dipendenze PHP
+        run: composer audit
+
+      - name: Dipendenze JavaScript (versioni del package-lock.json)
+        run: npm ci
+
+      - name: Vulnerabilità note nelle dipendenze JavaScript
+        run: npm audit --audit-level=moderate
+
+      - name: Build di CSS e JavaScript
+        run: npm run build
+
+      - name: Configurazione di prova
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Test
+        run: php artisan test
+
+  # Gli stessi test sul database della produzione: MySQL e MariaDB confrontano il testo senza badare
+  # a maiuscole e accenti, SQLite no.
+  mariadb:
+    name: Test su MariaDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test
+          MARIADB_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: test
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: gd, zip, pdo_mysql, sodium
+          coverage: none
+          tools: composer:v2
+
+      - name: Dipendenze PHP (versioni del composer.lock)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configurazione di prova
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Test
+        run: php artisan test

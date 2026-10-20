@@ -58,7 +58,7 @@ final class Blueprints
                 Field::text('titolo', 'Titolo', required: true, max: 90),
                 Field::textarea('testo', 'Testo sotto il titolo', max: 400),
                 Field::image('immagine', 'Foto'),
-                Field::checkbox('mostra_lezioni', 'Mostra accanto le lezioni della settimana'),
+                Field::checkbox('mostra_lezioni', 'Mostra accanto le lezioni della settimana', default: true),
                 Field::textarea('invito', 'Testo sotto le lezioni', max: 300, help: 'Per esempio come prenotare la prima lezione.'),
             ],
             'testo' => [
@@ -105,7 +105,7 @@ final class Blueprints
                 Field::text('titolo', 'Titolo', max: 90),
                 Field::textarea('testo', 'Testo', max: 600),
                 Field::image('immagine', 'Foto'),
-                Field::checkbox('mostra_apertura', 'Mostra gli orari di apertura'),
+                Field::checkbox('mostra_apertura', 'Mostra gli orari di apertura', default: true),
             ],
             'domande' => [
                 Field::text('titolo', 'Titolo', max: 90),
@@ -125,16 +125,24 @@ final class Blueprints
     }
 
     /**
-     * Dati di una pagina, esclusi i contenuti delle sezioni.
+     * Dati di una pagina, esclusi i contenuti delle sezioni. La home non ha voce nel menu:
+     * ci porta il logo.
      *
      * @return array<int, Field>
      */
-    public static function pageMeta(): array
+    public static function pageMeta(bool $home = false): array
     {
+        if ($home) {
+            return [
+                Field::text('titolo', 'Titolo della pagina', required: true, max: 80, help: 'Per la home, la scheda del browser mostra il nome della palestra.'),
+                Field::textarea('descrizione', 'Descrizione per Google', max: 300, help: 'Una o due frasi su cosa trova chi apre il sito.'),
+            ];
+        }
+
         return [
             Field::text('titolo', 'Titolo della pagina', required: true, max: 80, help: 'Compare nel menu e nella scheda del browser.'),
             Field::textarea('descrizione', 'Descrizione per Google', max: 300, help: 'Una o due frasi su cosa trova chi apre la pagina.'),
-            Field::checkbox('nel_menu', 'Mostra nel menu in alto'),
+            Field::checkbox('nel_menu', 'Mostra nel menu in alto', default: true),
             Field::number('ordine_menu', 'Posizione nel menu', max: 99),
         ];
     }
@@ -150,7 +158,7 @@ final class Blueprints
             Field::text('durata', 'Durata', max: 60, help: 'Per esempio "12 mesi" o "10 ingressi".', width: 'half'),
             Field::textarea('descrizione', 'Descrizione breve', max: 400),
             Field::repeater('varianti', 'Prezzi', [
-                Field::text('etichetta', 'Per chi', max: 60, help: 'Per esempio "Prezzo pieno" o "Studenti".', width: 'half'),
+                Field::text('etichetta', 'Per chi', max: 60, help: 'Per esempio "Prezzo pieno" o "Studenti". Il primo prezzo è quello in evidenza: metti prima il prezzo pieno.', width: 'half'),
                 Field::money('prezzo', 'Prezzo (CHF)', required: true, width: 'half'),
                 Field::number('rate_numero', 'Numero di rate', max: 24),
                 Field::money('rate_importo', 'Importo rata (CHF)'),
@@ -158,7 +166,7 @@ final class Blueprints
             ], maxItems: 6, blankRows: 1),
             Field::lines('comprende', 'Cosa comprende'),
             Field::textarea('condizioni', 'Condizioni', max: 1200, help: 'Rinnovo, sospensione, disdetta, validità.'),
-            Field::checkbox('visibile', 'Visibile sul sito'),
+            Field::checkbox('visibile', 'Visibile sul sito', default: true),
             Field::checkbox('da_verificare', 'Da verificare', help: 'Sul sito compare l\'avviso "da verificare" finché non togli la spunta.'),
         ];
     }
@@ -212,7 +220,7 @@ final class Blueprints
             Field::text('indirizzo', 'Indirizzo', required: true, max: 120, width: 'half'),
             Field::text('cap_citta', 'CAP e località', required: true, max: 80, width: 'half'),
             Field::text('telefono', 'Telefono', max: 40, width: 'half'),
-            Field::text('email', 'Email', max: 120, width: 'half'),
+            Field::email('email', 'Email', width: 'half'),
             Field::textarea('come_arrivare', 'Come arrivare', max: 600),
             Field::url('mappa_url', 'Link alla mappa'),
             Field::repeater('orari_apertura', 'Orari di apertura', [
@@ -220,9 +228,9 @@ final class Blueprints
                 Field::text('orario', 'Orario', required: true, max: 40, width: 'half'),
             ], maxItems: 7, blankRows: 1),
             Field::textarea('nota_orari', 'Nota sugli orari', max: 300),
+            Field::checkbox('orari_da_verificare', 'Orari di apertura da verificare', help: 'Sul sito compare l\'avviso "da verificare" accanto agli orari di apertura finché non togli la spunta.'),
             Field::url('instagram', 'Instagram'),
             Field::url('facebook', 'Facebook'),
-            Field::textarea('titolare', 'Titolare del trattamento dei dati', max: 400, help: 'Nome e indirizzo di chi è responsabile dei dati, per l\'informativa privacy.'),
         ];
     }
 

@@ -2,13 +2,19 @@
 
 namespace App\Providers;
 
+use App\Content\ContentRepository;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\LoginThrottle;
+use App\Support\HtmlSanitizer;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
@@ -20,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AuditLogger::class);
+        $this->app->singleton(HtmlSanitizer::class);
+        $this->app->scoped(ContentRepository::class);
     }
 
     public function boot(): void
@@ -28,11 +36,28 @@ class AppServiceProvider extends ServiceProvider
             URL::forceHttps();
         }
 
+        Paginator::defaultView('partials.pagination');
+        Paginator::defaultSimpleView('partials.pagination');
+
+        // Negli indirizzi del pannello {client} è sempre un cliente e {admin} sempre un amministratore.
+        Route::bind('client', fn (string $value) => User::clients()->whereKey($value)->firstOrFail());
+        Route::bind('admin', fn (string $value) => User::admins()->whereKey($value)->firstOrFail());
+
+        View::composer(['layouts.site', 'layouts.client', 'layouts.auth'], function ($view) {
+            $content = $this->app->make(ContentRepository::class);
+            $view->with('site', $content->settings());
+        });
+        View::composer('layouts.site', function ($view) {
+            $content = $this->app->make(ContentRepository::class);
+            $view->with('menu', $content->menu())->with('previewing', $content->previewing());
+        });
+
         $audit = fn () => $this->app->make(AuditLogger::class);
 
         Event::listen(Login::class, function (Login $event) use ($audit) {
             $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
             $audit()->log('login.success', $event->user, null, $event->user);
+            LoginThrottle::trustDevice($event->user);
         });
 
         // Le credenziali dell'evento contengono anche la password: si usa solo l'email per trovare l'account.

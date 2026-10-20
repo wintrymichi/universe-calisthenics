@@ -18,7 +18,7 @@ final class Documents
     /**
      * Documenti fatti di un elenco di voci, con l'indirizzo usato nel pannello.
      *
-     * @return array<string, array{key: string, label: string, item: string, intro: string}>
+     * @return array<string, array{key: string, label: string, item: string, new: string, intro: string}>
      */
     public static function collections(): array
     {
@@ -27,18 +27,21 @@ final class Documents
                 'key' => self::PLANS,
                 'label' => 'Abbonamenti e prezzi',
                 'item' => 'abbonamento',
+                'new' => 'Nuovo abbonamento',
                 'intro' => 'I piani che compaiono nelle sezioni "Abbonamenti" delle pagine.',
             ],
             'orari' => [
                 'key' => self::SCHEDULE,
                 'label' => 'Orari dei corsi',
                 'item' => 'lezione',
+                'new' => 'Nuova lezione',
                 'intro' => 'Le lezioni di ogni settimana, mostrate nelle sezioni "Orari dei corsi" e nell\'apertura della home.',
             ],
             'allenatori' => [
                 'key' => self::TRAINERS,
                 'label' => 'Allenatori',
                 'item' => 'allenatore',
+                'new' => 'Nuovo allenatore',
                 'intro' => 'Le persone che compaiono nelle sezioni "Allenatori".',
             ],
         ];

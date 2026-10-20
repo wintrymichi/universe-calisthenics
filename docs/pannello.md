@@ -1,0 +1,99 @@
+# Guida al pannello
+
+Il pannello è su `/gestione`. Si apre da computer e da telefono.
+
+## Primo accesso
+
+1. Vai su `/accedi` con l'email e la password temporanea che hai ricevuto (vale 7 giorni).
+2. Scegli la tua password: almeno 12 caratteri. Una frase di quattro o cinque parole va benissimo.
+3. Attiva la verifica in due passaggi (2FA): installa sul telefono un'app di autenticazione (Google
+   Authenticator, Microsoft Authenticator, 1Password o simili), inquadra il codice QR e scrivi il codice di
+   6 cifre che compare nell'app.
+4. Salva i codici di recupero in un posto sicuro, fuori dal telefono: ognuno vale una volta e serve se
+   perdi il telefono.
+
+Da quel momento, a ogni accesso, dopo la password il sito chiede il codice dell'app.
+
+## Come funzionano le modifiche
+
+Ogni modifica resta in **bozza** finché non la pubblichi: sul sito non cambia nulla.
+
+- **Salva nella bozza** salva il modulo.
+- **Anteprima** mostra il sito come sarà dopo la pubblicazione (lo vedi solo tu).
+- **Pubblica** mette online le modifiche.
+- **Scarta modifiche** butta la bozza e torna alla versione online.
+- **Versioni precedenti** elenca le pubblicazioni passate: **Ripristina come bozza** ne riporta una in
+  bozza, da controllare e pubblicare.
+
+Un testo tra parentesi quadre, per esempio `[Da completare: orari dei corsi kids]`, sul sito compare
+evidenziato in rosso: è un segnaposto. Sostituiscilo con il testo vero, parentesi comprese.
+
+## Correggere i dati segnati «da verificare»
+
+Prezzi, orari e alcune informazioni sono stati copiati dal vecchio sito e sul sito portano un timbro
+rosso «da verificare». Per ognuno:
+
+| Cosa | Dove si corregge | Come si toglie il timbro |
+| --- | --- | --- |
+| Prezzi, rate, cosa comprende, condizioni di un abbonamento | «Abbonamenti e prezzi», apri il piano | Togli la spunta «Da verificare» nel piano |
+| Chi ha diritto al prezzo studenti | «Pagine», «Abbonamenti», sezione «Prezzi», campo «Testo sopra i piani» | Cancella il segnaposto |
+| Orari dei corsi | «Orari dei corsi» | Togli la spunta «Orari da verificare» in «Note dell'elenco» |
+| Orari di apertura | «Contatti e impostazioni», «Orari di apertura» | Togli la spunta «Orari di apertura da verificare» |
+| Prova gratuita | «Pagine», «Home», sezione «Apertura con foto», campo «Testo sotto le lezioni»; e «Pagine», «Abbonamenti», sezione «Riquadro scuro» | Cancella «[da verificare]» dal testo e dal titolo |
+| Allenatori | «Allenatori» | Scrivi le due righe e carica la foto |
+
+Dopo ogni correzione: **Salva nella bozza**, poi **Pubblica**.
+
+Il primo prezzo di un abbonamento è quello in evidenza: metti per primo il prezzo pieno e dopo gli altri
+(per esempio «Studenti»).
+
+## Pagine e sezioni
+
+In «Pagine» trovi tutte le pagine del sito. Ogni pagina è fatta di sezioni (testo, foto e testo,
+abbonamenti, orari, domande frequenti, riquadro scuro…): le aggiungi in fondo alla pagina, le sposti con
+↑ e ↓ e le togli con «Elimina». Il titolo e la descrizione per Google stanno in cima alla pagina.
+
+Le foto si caricano da «Immagini» o direttamente dal campo «Foto» di una sezione. Il sito le
+ridimensiona da solo e toglie i dati nascosti (per esempio la posizione GPS).
+
+## Clienti e schede
+
+**Nuovo cliente**: nome, cognome ed email. Il pannello mostra **una volta sola** la password temporanea:
+dalla di persona o per telefono, non nella stessa email dell'indirizzo. Al primo accesso il cliente
+sceglie la sua password.
+
+Dalla pagina del cliente puoi:
+
+- **Invia link per la password**: il cliente riceve un'email con un link valido 30 minuti;
+- **Nuova password temporanea**: se non riceve l'email;
+- disattivarlo: non può più entrare, ma i dati restano;
+- **Scarica i suoi dati**: uno ZIP con account, schede e allegati;
+- **Elimina il cliente…**: cancella tutto, in modo definitivo (vedi [privacy.md](privacy.md)).
+
+**Schede**: «Nuova scheda», poi giorni ed esercizi (serie, ripetizioni, recupero, note) e gli allegati
+(PDF, Excel o foto). Il cliente vede la scheda solo dopo **Pubblica**. «Crea la copia» duplica una scheda,
+anche per un altro cliente. Ogni pubblicazione resta nelle versioni precedenti.
+
+Nelle schede scrivi solo quello che serve all'allenamento: le informazioni sulla salute sono dati
+delicati (vedi [privacy.md](privacy.md)).
+
+## Amministratori
+
+In «Amministratori» crei un nuovo amministratore (riceve una password temporanea e attiva la 2FA al
+primo accesso), gli dai una nuova password temporanea, azzeri la sua 2FA se ha perso il telefono
+(riceve anche una password temporanea nuova) o lo disattivi. Queste azioni chiedono di nuovo la tua
+password. Non puoi disattivare o azzerare te stesso.
+
+## Registro attività
+
+In «Registro attività» vedi chi ha fatto cosa e quando: accessi, tentativi falliti, modifiche,
+pubblicazioni, clienti creati o cancellati. Le voci si cancellano dopo 12 mesi.
+
+## Se qualcosa non va
+
+- **La sessione scade dopo 30 minuti senza attività.** Mentre scrivi in un modulo resta aperta da sola;
+  se stai fermo a lungo compare un avviso in alto. Se la sessione è scaduta, copia il testo prima di salvare.
+- **«Troppi tentativi»**: aspetta 15 minuti. Dal browser che usi di solito per accedere il blocco non vale.
+- **Hai perso il telefono della 2FA**: usa un codice di recupero. Se non li hai, chiedi a un altro
+  amministratore di azzerarti la 2FA. Se non c'è nessun altro amministratore, chi gestisce il server
+  esegue `php artisan uc:sblocca-admin tua@email`.

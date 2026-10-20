@@ -23,7 +23,16 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseCont
             return redirect()->route('two-factor.setup');
         }
 
-        return redirect()->intended(self::homeFor($user));
+        // La pagina chiesta prima del login si riapre solo se è nell'area del proprio ruolo.
+        $intended = $request->session()->pull('url.intended');
+        $area = $user->isAdmin() ? '/gestione' : '/area-clienti';
+        $path = is_string($intended) ? (string) parse_url($intended, PHP_URL_PATH) : '';
+
+        if ($path === $area || str_starts_with($path, $area.'/')) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to(self::homeFor($user));
     }
 
     public static function homeFor($user): string

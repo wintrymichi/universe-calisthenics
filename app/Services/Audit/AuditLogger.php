@@ -4,6 +4,7 @@ namespace App\Services\Audit;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Models\WorkoutPlan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -13,12 +14,21 @@ use Illuminate\Support\Str;
  */
 class AuditLogger
 {
-    public function log(string $event, ?Model $subject = null, ?string $label = null, ?User $actor = null): AuditLog
+    /**
+     * @param  ?User  $client  il cliente a cui si riferisce l'evento; serve solo quando l'oggetto non esiste più
+     */
+    public function log(string $event, ?Model $subject = null, ?string $label = null, ?User $actor = null, ?User $client = null): AuditLog
     {
         $actor ??= auth()->user();
+        $clientId = $client?->getKey() ?? match (true) {
+            $subject instanceof User && $subject->isClient() => $subject->getKey(),
+            $subject instanceof WorkoutPlan => $subject->client_id,
+            default => null,
+        };
 
         return AuditLog::create([
             'user_id' => $actor?->getKey(),
+            'client_id' => $clientId,
             'event' => $event,
             'subject_type' => $subject ? class_basename($subject) : null,
             'subject_id' => $subject?->getKey() !== null ? (string) $subject->getKey() : null,
