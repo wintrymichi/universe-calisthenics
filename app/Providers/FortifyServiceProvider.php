@@ -14,6 +14,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -25,6 +26,7 @@ use Laravel\Fortify\Contracts\PasswordResetResponse as PasswordResetResponseCont
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
+use RuntimeException;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -60,8 +62,17 @@ class FortifyServiceProvider extends ServiceProvider
 
             // Una verifica dell'hash avviene sempre, anche se l'account non esiste,
             // così il tempo di risposta non rivela quali email sono registrate.
-            $dummy = Cache::rememberForever('auth.dummy-hash', fn () => Hash::make(Str::random(40)));
-            $valid = Hash::check($password, $user?->password ?? $dummy);
+            $dummy = Cache::rememberForever('auth.dummy-hash:'.config('hashing.driver'), fn () => Hash::make(Str::random(40)));
+
+            try {
+                $valid = Hash::check($password, $user?->password ?? $dummy);
+            } catch (RuntimeException) {
+                // Hash creato con un altro algoritmo e HASH_VERIFY attivo (vedi config/hashing.php):
+                // l'accesso fallisce come una password errata, senza errore 500.
+                Hash::check($password, $dummy);
+                Log::warning('Accesso rifiutato: la password dell\'account usa un algoritmo diverso da quello configurato.');
+                $valid = false;
+            }
 
             if (! $user || ! $valid || ! $user->is_active || $user->temporaryPasswordExpired()) {
                 return null;
@@ -95,17 +106,27 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
 
+        // Codici 2FA: per account e IP, e per account da qualunque IP.
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by('two-factor:'.$request->session()->get('login.id').'|'.$request->ip())
-                ->response(fn () => redirect()->route('login')->withErrors([
-                    'email' => 'Troppi codici errati. Accedi di nuovo tra qualche minuto.',
-                ]));
+            $userId = (string) $request->session()->get('login.id');
+            $tooMany = fn () => redirect()->route('login')->withErrors([
+                'email' => 'Troppi codici errati. Accedi di nuovo tra qualche minuto.',
+            ]);
+
+            return [
+                Limit::perMinute(5)->by('two-factor:'.$userId.'|'.$request->ip())->response($tooMany),
+                Limit::perHour(20)->by('two-factor:user:'.$userId)->response($tooMany),
+            ];
         });
 
+        // Richieste di link per la password: per IP e per indirizzo email.
         RateLimiter::for('password-reset', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
             return [
                 Limit::perMinute(3)->by('reset:ip:'.$request->ip()),
                 Limit::perHour(10)->by('reset:ip-hour:'.$request->ip()),
+                Limit::perHour(5)->by('reset:email:'.$email),
             ];
         });
 

@@ -2,8 +2,10 @@
 
 return [
 
-    // Argon2id per le password. Se l'hosting non lo supporta si può passare a bcrypt
-    // (HASH_DRIVER=bcrypt, costo 12): le password esistenti vengono riconvertite al login successivo.
+    // Argon2id per le password (serve PHP compilato con il supporto Argon2: lo verifica
+    // "php artisan uc:controlla"). Per passare a bcrypt: HASH_DRIVER=bcrypt e, finché tutti
+    // non hanno fatto un nuovo accesso, HASH_VERIFY=false; a ogni login la password viene
+    // salvata di nuovo con il nuovo algoritmo. Vedi docs/sicurezza.md.
     'driver' => env('HASH_DRIVER', 'argon2id'),
 
     'bcrypt' => [

@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('first_name', 80);
             $table->string('last_name', 80);
             $table->string('email')->unique();
-            $table->string('phone', 40)->nullable();
             $table->string('role', 20)->index();
             $table->string('password');
             $table->boolean('is_active')->default(true);

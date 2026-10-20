@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /accedi
+Disallow: /password
+Disallow: /account
+Disallow: /area-clienti
+Disallow: /gestione
+
+Sitemap: https://universecalisthenics.ch/sitemap.xml

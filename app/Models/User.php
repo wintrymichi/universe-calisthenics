@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +23,6 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
-        'phone',
         'role',
         'password',
         'is_active',
@@ -110,6 +110,9 @@ class User extends Authenticatable
      */
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+        // A un account disattivato non arriva nulla; la risposta sul sito resta la stessa.
+        if ($this->is_active) {
+            $this->notify(new ResetPasswordNotification($token));
+        }
     }
 }
