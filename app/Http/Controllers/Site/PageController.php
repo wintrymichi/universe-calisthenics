@@ -9,25 +9,26 @@ use Illuminate\Http\Response;
 
 class PageController extends Controller
 {
-    public function __construct(private ContentRepository $content) {}
+    // Il ContentRepository si chiede a ogni richiesta (non nel costruttore): vale per l'utente
+    // della richiesta corrente, che decide se si vedono le bozze dell'anteprima.
 
-    public function home(): Response
+    public function home(ContentRepository $content): Response
     {
-        return $this->render('home');
+        return $this->render($content, 'home');
     }
 
-    public function show(string $slug): Response|RedirectResponse
+    public function show(ContentRepository $content, string $slug): Response|RedirectResponse
     {
         if ($slug === 'home') {
             return redirect('/', 301);
         }
 
-        return $this->render($slug);
+        return $this->render($content, $slug);
     }
 
-    private function render(string $slug): Response
+    private function render(ContentRepository $content, string $slug): Response
     {
-        $page = $this->content->page($slug);
+        $page = $content->page($slug);
         abort_if($page === null, 404);
 
         $response = response()->view('site.page', [
@@ -37,7 +38,7 @@ class PageController extends Controller
         ]);
 
         // In anteprima si vedono bozze: niente cache e niente indicizzazione.
-        if ($this->content->previewing()) {
+        if ($content->previewing()) {
             $response->headers->set('Cache-Control', 'no-store, private');
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }

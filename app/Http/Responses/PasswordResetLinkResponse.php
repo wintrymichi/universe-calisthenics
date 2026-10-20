@@ -14,6 +14,8 @@ class PasswordResetLinkResponse implements FailedPasswordResetLinkRequestRespons
 
     public function toResponse($request)
     {
-        return back()->with('status', 'Se l\'indirizzo è registrato, riceverai un\'email con il link per scegliere una nuova password. Il link vale 30 minuti.');
+        $minutes = config('auth.passwords.users.expire');
+
+        return back()->with('status', 'Se l\'indirizzo è registrato, riceverai un\'email con il link per scegliere una nuova password. Il link vale '.$minutes.' minuti.');
     }
 }

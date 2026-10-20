@@ -24,7 +24,7 @@ class IdleTimeout
             $last = $request->session()->get('last_activity_at');
             $limit = (int) config('session.admin_idle_minutes', 30) * 60;
 
-            if ($last && time() - (int) $last > $limit) {
+            if ($last && now()->getTimestamp() - (int) $last > $limit) {
                 $this->audit->log('session.expired', $user, null, $user);
 
                 Auth::guard('web')->logout();
@@ -34,7 +34,7 @@ class IdleTimeout
                 return redirect()->route('login')->with('status', 'Sessione scaduta per inattività. Accedi di nuovo.');
             }
 
-            $request->session()->put('last_activity_at', time());
+            $request->session()->put('last_activity_at', now()->getTimestamp());
         }
 
         return $next($request);
