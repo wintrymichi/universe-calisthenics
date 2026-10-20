@@ -1,10 +1,12 @@
 ﻿<#
     Universe Calisthenics su Windows: installazione completa e gestione del sito.
     Si usa attraverso i file .bat della stessa cartella (installa.bat, avvia.bat, ferma.bat,
-    stato.bat, avvio-automatico.bat), che chiedono i permessi di amministratore.
+    stato.bat, avvio-automatico.bat). Solo l'installazione e l'avvio automatico chiedono i permessi
+    di amministratore; il sito gira sempre con l'utente normale.
 
     Tutto quello che serve (PHP 8.3, Composer, Node 22, MariaDB, Caddy per l'HTTPS) viene scaricato
-    dai siti ufficiali, controllato con la firma SHA e messo nella cartella .windows del progetto:
+    dai siti ufficiali, confrontato con il checksum pubblicato sullo stesso sito e messo nella cartella
+    .windows del progetto:
     non si installa niente nel resto del sistema, tranne il Visual C++ Redistributable di Microsoft
     che serve a PHP e MariaDB. Guida: docs/installazione-automatica.md
 #>
@@ -32,6 +34,7 @@ param(
     [switch]$Si,
     [switch]$NonAprire,
     [switch]$Pausa,
+    [string]$Utente = '',
     [switch]$Elevato
 )
 
@@ -118,13 +121,15 @@ function Rilancia-ComeAmministratore {
             $argomenti += "`"$valore`""
         }
     }
+    # L'avvio automatico va registrato per chi ha lanciato lo script, non per l'amministratore.
+    if (-not $Utente) { $argomenti += @('-Utente', "`"$env:USERDOMAIN\$env:USERNAME`"") }
     $argomenti += '-Elevato'
     try {
         $processo = Start-Process -FilePath 'powershell.exe' -ArgumentList $argomenti -Verb RunAs -Wait -PassThru
-        exit $processo.ExitCode
+        return $processo.ExitCode
     } catch {
         Write-Host 'Servono i permessi di amministratore: rilancia e rispondi Sì alla richiesta di Windows.' -ForegroundColor Red
-        exit 1
+        return 1
     }
 }
 
@@ -160,11 +165,13 @@ function Leggi-Json([string]$url) {
     return $json
 }
 
+# Il checksum viene dallo stesso sito del file: scopre un download rovinato o manomesso per strada,
+# non un sito compromesso.
 function Controlla-Hash([string]$file, [string]$atteso, [string]$algoritmo = 'SHA256') {
     $calcolato = (Get-FileHash -Path $file -Algorithm $algoritmo).Hash
     if ($calcolato -ne $atteso.Trim().ToUpperInvariant()) {
         Remove-Item $file -Force
-        Errore "il file $(Split-Path -Leaf $file) non corrisponde alla firma $algoritmo pubblicata: download non sicuro, interrotto"
+        Errore "il file $(Split-Path -Leaf $file) non corrisponde al checksum $algoritmo pubblicato: download non sicuro, interrotto"
     }
 }
 
@@ -207,7 +214,20 @@ function Php { return Join-Path $Cartelle.Php 'php.exe' }
 function Artisan([string[]]$argomenti) { Esegui (Php) (@('artisan') + $argomenti) }
 
 function Imposta-Path {
-    $env:Path = @($Cartelle.Php, $Cartelle.Node, (Join-Path $Cartelle.MariaDB 'bin'), $Cartelle.Caddy, $env:Path) -join ';'
+    # Aggiunge solo le cartelle che mancano: il supervisore la chiama di continuo.
+    $presenti = $env:Path -split ';'
+    $mancanti = @($Cartelle.Php, $Cartelle.Node, (Join-Path $Cartelle.MariaDB 'bin'), $Cartelle.Caddy) | Where-Object { $_ -notin $presenti }
+    if ($mancanti) { $env:Path = (@($mancanti) + $env:Path) -join ';' }
+}
+
+function Opzioni-Root {
+    # La password di root di MariaDB sta in un file di opzioni, mai nella riga di comando.
+    $file = Join-Path $Base 'mariadb-root.cnf'
+    if (-not (Test-Path $file)) {
+        $testo = "[client]`r`nuser=root`r`npassword=$(Leggi-Credenziale 'MARIADB_ROOT')`r`n"
+        [IO.File]::WriteAllText($file, $testo, (New-Object System.Text.ASCIIEncoding))
+    }
+    return "--defaults-extra-file=$file"
 }
 
 function Env-Leggi([string]$chiave) {
@@ -259,7 +279,7 @@ function Porta-Libera([int]$porta) {
 
 function File-Pid([string]$nome) { return Join-Path $Cartelle.Pid "$nome.pid" }
 
-$Eseguibili = @{ mariadb = 'mariadbd'; php = 'php'; pianificatore = 'php'; caddy = 'caddy' }
+$Eseguibili = @{ mariadb = 'mariadbd'; php = 'php'; pianificatore = 'php'; caddy = 'caddy'; supervisore = 'powershell' }
 
 function Processo-Attivo([string]$nome) {
     $file = File-Pid $nome
@@ -280,7 +300,7 @@ function Pid-Del-Sito {
     return $id
 }
 
-function Avvia-Processo([string]$nome, [string]$programma, [string[]]$argomenti) {
+function Avvia-Processo([string]$nome, [string]$programma, [string[]]$argomenti, [string]$cartella = $Progetto) {
     if (Processo-Attivo $nome) { return }
     $log = Join-Path $Cartelle.Log "$nome.log"
     $logErrori = Join-Path $Cartelle.Log "$nome-errori.log"
@@ -288,7 +308,7 @@ function Avvia-Processo([string]$nome, [string]$programma, [string[]]$argomenti)
     foreach ($file in @($log, $logErrori)) {
         if ((Test-Path $file) -and (Get-Item $file).Length -gt 10MB) { Move-Item $file "$file.1" -Force }
     }
-    $processo = Start-Process -FilePath $programma -ArgumentList $argomenti -WorkingDirectory $Progetto `
+    $processo = Start-Process -FilePath $programma -ArgumentList $argomenti -WorkingDirectory $cartella `
         -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError $logErrori -PassThru
     Set-Content -Path (File-Pid $nome) -Value $processo.Id -Encoding ASCII
 }
@@ -324,7 +344,6 @@ function Avvia-MariaDB {
 
 function Avvia-Sito {
     $impostazioni = Leggi-Impostazioni
-    Imposta-Path
     Avvia-MariaDB
 
     $router = Join-Path $Progetto 'vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php'
@@ -334,7 +353,8 @@ function Avvia-Sito {
     } else {
         $ascolto = "127.0.0.1:$PortaPhpInterna"
     }
-    Avvia-Processo 'php' (Php) @('-S', $ascolto, '-t', "`"$pubblica`"", "`"$router`"")
+    # Il router di Laravel usa la cartella di lavoro come cartella pubblica (come php artisan serve).
+    Avvia-Processo 'php' (Php) @('-S', $ascolto, '-t', "`"$pubblica`"", "`"$router`"") $pubblica
     Avvia-Processo 'pianificatore' (Php) @('artisan', 'schedule:work')
 
     if (-not $impostazioni.HttpLan) {
@@ -350,18 +370,27 @@ function Ferma-Sito {
     foreach ($nome in @('caddy', 'pianificatore', 'php')) { Ferma-Processo $nome }
     if (Processo-Attivo 'mariadb') {
         # Chiusura ordinata del database, poi forzata se non basta.
-        $root = Leggi-Credenziale 'MARIADB_ROOT'
-        & (Join-Path $Cartelle.MariaDB 'bin\mariadb-admin.exe') --host=127.0.0.1 --port=$PortaMariaDB --user=root "--password=$root" shutdown 2>&1 | Out-Null
+        & (Join-Path $Cartelle.MariaDB 'bin\mariadb-admin.exe') (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB shutdown 2>&1 | Out-Null
         for ($i = 0; $i -lt 20 -and (Processo-Attivo 'mariadb'); $i++) { Start-Sleep -Seconds 1 }
         Ferma-Processo 'mariadb'
     }
 }
 
 function Accendi {
+    Imposta-Path
     $attivita = Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue
-    if (-not $attivita) { Avvia-Sito; return }
-    # Con l'avvio automatico attivo il sito lo tiene acceso l'attività pianificata (supervisore).
-    if ($attivita.State -ne 'Running') { Start-ScheduledTask -TaskName $NomeAttivita }
+    if (E-Amministratore) {
+        # Il sito non deve girare con i permessi di amministratore: lo accende l'attività pianificata,
+        # che usa l'utente normale.
+        if (-not $attivita) { Errore 'avvia il sito con avvia.bat da una finestra normale, non da amministratore' }
+        if (-not (Processo-Attivo 'supervisore')) { Start-ScheduledTask -TaskName $NomeAttivita }
+    } elseif (-not $attivita) {
+        Avvia-Sito
+        return
+    } elseif (-not (Processo-Attivo 'supervisore')) {
+        # Con l'avvio automatico attivo il sito lo tiene acceso il supervisore, che riaccende i processi chiusi.
+        Avvia-Processo 'supervisore' 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"", 'supervisore')
+    }
     $impostazioni = Leggi-Impostazioni
     for ($i = 0; $i -lt 60; $i++) {
         $pronto = (Processo-Attivo 'php') -and (Processo-Attivo 'pianificatore') -and ($impostazioni.HttpLan -or (Processo-Attivo 'caddy'))
@@ -372,9 +401,8 @@ function Accendi {
 }
 
 function Spegni {
-    if (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue) {
-        Stop-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue
-    }
+    # Prima il supervisore, che altrimenti riaccenderebbe il resto.
+    Ferma-Processo 'supervisore'
     Ferma-Sito
 }
 
@@ -410,12 +438,27 @@ function Avvio-Automatico([string]$azione) {
             $azioneAttivita = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argomenti -WorkingDirectory $Progetto
             $avvio = New-ScheduledTaskTrigger -AtStartup
             $avvio.Delay = 'PT30S'
-            $utente = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+            # Con l'utente che ha installato il sito e senza privilegi: i file del progetto li può modificare
+            # quell'utente, quindi non devono mai girare come SYSTEM o come amministratore.
+            $chi = $Utente
+            if (-not $chi) { $chi = "$env:USERDOMAIN\$env:USERNAME" }
             $regole = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
                 -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable
-            Register-ScheduledTask -TaskName $NomeAttivita -Action $azioneAttivita -Trigger $avvio -Principal $utente -Settings $regole `
-                -Description 'Avvia Universe Calisthenics (MariaDB, PHP, operazioni pianificate, HTTPS) all''accensione del computer.' -Force | Out-Null
-            Write-Host "Avvio automatico attivo: il sito parte da solo all'accensione del computer, anche senza accedere a Windows."
+            $descrizione = 'Avvia Universe Calisthenics (MariaDB, PHP, operazioni pianificate, HTTPS) all''accensione del computer.'
+            try {
+                # S4U: parte all'accensione senza che l'utente acceda e senza salvare la sua password.
+                $utente = New-ScheduledTaskPrincipal -UserId $chi -LogonType S4U -RunLevel Limited
+                Register-ScheduledTask -TaskName $NomeAttivita -Action $azioneAttivita -Trigger $avvio -Principal $utente -Settings $regole `
+                    -Description $descrizione -Force -ErrorAction Stop | Out-Null
+                Write-Host "Avvio automatico attivo: il sito parte da solo all'accensione del computer, anche senza accedere a Windows (utente $chi)."
+            } catch {
+                # Se Windows non lo permette (per esempio per un account di dominio), parte quando l'utente accede.
+                $utente = New-ScheduledTaskPrincipal -UserId $chi -LogonType Interactive -RunLevel Limited
+                $accesso = New-ScheduledTaskTrigger -AtLogOn -User $chi
+                Register-ScheduledTask -TaskName $NomeAttivita -Action $azioneAttivita -Trigger $accesso -Principal $utente -Settings $regole `
+                    -Description $descrizione -Force | Out-Null
+                Write-Host "Avvio automatico attivo: il sito parte da solo quando $chi accede a Windows."
+            }
         }
         'disattiva' {
             if (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue) {
@@ -434,7 +477,9 @@ function Avvio-Automatico([string]$azione) {
 }
 
 function Supervisore {
-    # Lanciato dall'attività pianificata: accende il sito e lo riaccende se un processo si chiude.
+    # Lanciato dall'attività pianificata o da avvia.bat: accende il sito e lo riaccende se un processo si chiude.
+    Set-Content -Path (File-Pid 'supervisore') -Value $PID -Encoding ASCII
+    Imposta-Path
     while ($true) {
         try { Avvia-Sito } catch { Add-Content -Path (Join-Path $Cartelle.Log 'supervisore.log') -Value "$(Get-Date -Format s) $($_.Exception.Message)" }
         Start-Sleep -Seconds 30
@@ -556,7 +601,7 @@ function Installa-Node {
     $somme = Join-Path $Cartelle.Scaricati 'SHASUMS256.txt'
     Scarica "https://nodejs.org/dist/$($rilascio.version)/SHASUMS256.txt" $somme
     $riga = Get-Content $somme | Where-Object { $_ -match "\s$([regex]::Escape($nome))$" } | Select-Object -First 1
-    if (-not $riga) { Errore "firma di $nome non trovata" }
+    if (-not $riga) { Errore "checksum di $nome non trovato" }
     Controlla-Hash $zip ($riga -split '\s+')[0]
     Estrai-Zip $zip $Cartelle.Node
     Remove-Item $zip, $somme -Force
@@ -595,6 +640,8 @@ function Installa-MariaDB {
     if (-not (Test-Path (Join-Path $Cartelle.Dati 'my.ini'))) {
         $root = Casuale 32
         Scrivi-Credenziale 'MARIADB_ROOT' $root
+        # mariadb-install-db accetta la password solo così; dura un istante e solo su questo computer.
+        # Dopo si usa sempre il file di opzioni (Opzioni-Root).
         Esegui (Join-Path $bin 'mariadb-install-db.exe') @("--datadir=$($Cartelle.Dati)", "--password=$root", "--port=$PortaMariaDB") -Silenzioso
         $ini = Join-Path $Cartelle.Dati 'my.ini'
         $contenuto = (Get-Content -Raw $ini) -replace '\[mysqld\]', "[mysqld]`r`nbind-address=127.0.0.1`r`ncharacter-set-server=utf8mb4`r`ncollation-server=utf8mb4_unicode_ci"
@@ -617,7 +664,7 @@ function Installa-Caddy {
     Scarica "https://github.com/caddyserver/caddy/releases/download/v$versione/$nome" $zip
     Scarica "https://github.com/caddyserver/caddy/releases/download/v$versione/caddy_${versione}_checksums.txt" $somme
     $riga = Get-Content $somme | Where-Object { $_ -match "\s$([regex]::Escape($nome))$" } | Select-Object -First 1
-    if (-not $riga) { Errore "firma di $nome non trovata" }
+    if (-not $riga) { Errore "checksum di $nome non trovato" }
     Controlla-Hash $zip ($riga -split '\s+')[0] 'SHA512'
     if (Test-Path $Cartelle.Caddy) { Remove-Item $Cartelle.Caddy -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $Cartelle.Caddy | Out-Null
@@ -637,7 +684,10 @@ function Scrivi-Caddyfile($impostazioni) {
 	default_sni $($impostazioni.Indirizzo)
 	http_port $($impostazioni.PortaHttp)
 	https_port $($impostazioni.Porta)
-	admin 127.0.0.1:2019
+	# Nessuna API di amministrazione: Caddy si ferma chiudendo il processo.
+	admin off
+	# Il certificato non viene aggiunto ai certificati affidabili di Windows (vedi la guida).
+	skip_install_trust
 }
 
 $($nomi -join ', ') {
@@ -661,6 +711,7 @@ function Installa {
     foreach ($cartella in $Cartelle.Values) { New-Item -ItemType Directory -Force -Path $cartella | Out-Null }
     $registro = Join-Path $Cartelle.Log "installazione-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
     Start-Transcript -Path $registro | Out-Null
+    $completata = $false
 
     try {
         Write-Host ''
@@ -725,7 +776,6 @@ function Installa {
         if (-not (Test-Path $FileEnv)) { Copy-Item (Join-Path $Progetto '.env.example') $FileEnv }
         $dbPassword = Env-Leggi 'DB_PASSWORD'
         if (-not $dbPassword) { $dbPassword = Casuale 32 }
-        $root = Leggi-Credenziale 'MARIADB_ROOT'
         $sql = @"
 CREATE DATABASE IF NOT EXISTS universe_calisthenics CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS 'universe'@'localhost' IDENTIFIED BY '$dbPassword';
@@ -736,7 +786,7 @@ GRANT ALL PRIVILEGES ON universe_calisthenics.* TO 'universe'@'localhost';
 GRANT ALL PRIVILEGES ON universe_calisthenics.* TO 'universe'@'127.0.0.1';
 FLUSH PRIVILEGES;
 "@
-        $sql | & (Join-Path $Cartelle.MariaDB 'bin\mariadb.exe') --host=127.0.0.1 --port=$PortaMariaDB --user=root "--password=$root"
+        $sql | & (Join-Path $Cartelle.MariaDB 'bin\mariadb.exe') (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB
         if ($LASTEXITCODE -ne 0) { Errore 'non sono riuscito a creare il database' }
         Info 'database universe_calisthenics, utente universe'
 
@@ -779,7 +829,7 @@ FLUSH PRIVILEGES;
         Artisan @('migrate', '--force')
         Artisan @('db:seed', '--force')
 
-        $amministratori = & (Join-Path $Cartelle.MariaDB 'bin\mariadb.exe') --host=127.0.0.1 --port=$PortaMariaDB --user=root "--password=$root" -N -B universe_calisthenics -e "SELECT COUNT(*) FROM users WHERE role = 'admin'"
+        $amministratori = & (Join-Path $Cartelle.MariaDB 'bin\mariadb.exe') (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB -N -B universe_calisthenics -e "SELECT COUNT(*) FROM users WHERE role = 'admin'"
         if ("$amministratori".Trim() -eq '0' -and -not $AdminEmail -and -not $Si) {
             Write-Host ''
             Write-Host 'Nessun amministratore: creo il primo (Invio vuoto per saltare).'
@@ -832,36 +882,24 @@ FLUSH PRIVILEGES;
         Passo "Avvio automatico all'accensione"
         if ($SenzaAvvioAutomatico) { Avvio-Automatico 'disattiva' } else { Avvio-Automatico 'attiva' }
 
-        Passo 'Avvio del sito'
-        Accendi
-        Start-Sleep -Seconds 3
-        if (-not $HttpLan) {
-            # Il certificato di Caddy diventa affidabile per i browser di questo computer.
-            $env:XDG_DATA_HOME = $Cartelle.CaddyDati
-            Nativo { & (Join-Path $Cartelle.Caddy 'caddy.exe') trust --address 127.0.0.1:2019 2>&1 | Out-Null }
-            if ($LASTEXITCODE -ne 0) { Avviso 'non sono riuscito a rendere affidabile il certificato: il browser chiederà di confermare' }
-        }
-
         Passo 'Controllo della configurazione (php artisan uc:controlla)'
         Push-Location $Progetto
-        & (Php) artisan uc:controlla
+        Nativo { & (Php) artisan uc:controlla }
         Pop-Location
-
-        Passo 'Prova del sito'
-        $codice = 0
-        try {
-            if ($HttpLan) {
-                $codice = (Invoke-WebRequest -Uri "http://127.0.0.1:$Porta/" -UseBasicParsing -MaximumRedirection 0 -Headers @{ Host = $Indirizzo }).StatusCode
-            } else {
-                $codice = (Invoke-WebRequest -Uri "http://127.0.0.1:$PortaPhpInterna/" -UseBasicParsing -MaximumRedirection 0).StatusCode
-            }
-        } catch { $codice = $_.Exception.Response.StatusCode.value__ }
-        if ($codice -eq 200) { Info 'la pagina iniziale risponde (200)' } else { Avviso "la pagina iniziale risponde con il codice $codice" }
 
         Scrivi-Credenziale 'APP_KEY' (Env-Leggi 'APP_KEY')
         Scrivi-Credenziale 'BACKUP_ARCHIVE_PASSWORD' (Env-Leggi 'BACKUP_ARCHIVE_PASSWORD')
         Scrivi-Credenziale 'DB_PASSWORD' $dbPassword
 
+        # Il database si spegne: il sito lo riaccende l'utente normale, senza permessi di amministratore.
+        Ferma-Sito
+        $completata = $true
+    } finally {
+        Stop-Transcript | Out-Null
+    }
+
+    # Fuori dal registro: la password temporanea non deve finire in un file.
+    if ($completata) {
         Write-Host ''
         Write-Host 'Installazione completata.' -ForegroundColor Green
         Write-Host ''
@@ -878,25 +916,72 @@ FLUSH PRIVILEGES;
             Write-Host '  Modalità HTTP per la rete locale: non usarla su un computer raggiungibile da Internet.' -ForegroundColor Yellow
         } else {
             Write-Host ''
-            Write-Host '  Il certificato HTTPS è creato su questo computer: gli altri dispositivi chiedono di confermare.'
+            Write-Host '  Il certificato HTTPS non è riconosciuto dai browser: la prima volta va confermata l''eccezione.'
         }
-        if (-not $NonAprire) { Start-Process $url }
-    } finally {
-        Stop-Transcript | Out-Null
     }
+}
+
+function Dopo-Installazione {
+    # Con l'utente normale: accende il sito, lo prova e lo apre nel browser.
+    Passo 'Avvio del sito'
+    Accendi
+    $impostazioni = Leggi-Impostazioni
+    $url = Url-Sito $impostazioni
+    if ($impostazioni.HttpLan) {
+        $prova = "http://127.0.0.1:$($impostazioni.Porta)/"
+        $intestazioni = @{ Host = $impostazioni.Indirizzo }
+    } else {
+        $prova = "http://127.0.0.1:$PortaPhpInterna/"
+        $intestazioni = @{}
+    }
+    $codice = 0
+    for ($i = 0; $i -lt 30 -and $codice -ne 200; $i++) {
+        try {
+            $codice = (Invoke-WebRequest -Uri $prova -UseBasicParsing -MaximumRedirection 0 -Headers $intestazioni -TimeoutSec 10).StatusCode
+        } catch {
+            if ($_.Exception.Response) { $codice = [int]$_.Exception.Response.StatusCode }
+        }
+        if ($codice -ne 200) { Start-Sleep -Seconds 2 }
+    }
+    if ($codice -ne 200) { Errore "la pagina iniziale non risponde (codice $codice): vedi i registri in $($Cartelle.Log)" }
+    Info 'la pagina iniziale risponde (200)'
+    Write-Host ''
+    Write-Host "Sito acceso: $url" -ForegroundColor Green
+    if (-not $NonAprire) { Start-Process $url }
 }
 
 # --- Comandi --------------------------------------------------------------------------------------
 
 if ($Comando -eq 'aiuto') { Aiuto; exit 0 }
 
-if ($Comando -notin @('supervisore', 'stato') -and -not (E-Amministratore)) { Rilancia-ComeAmministratore }
+# Solo l'installazione e l'avvio automatico servono da amministratore; il resto gira con l'utente normale.
+$serveAmministratore = $Comando -eq 'installa' -or ($Comando -eq 'avvio-automatico' -and $Azione -in @('attiva', 'disattiva'))
+if ($serveAmministratore -and -not (E-Amministratore)) {
+    $codice = Rilancia-ComeAmministratore
+    if ($codice -ne 0 -or $Comando -ne 'installa') { exit $codice }
+    # Installazione riuscita: il sito lo accende questa finestra, con l'utente normale.
+    $codiceUscita = 0
+    try { Dopo-Installazione } catch {
+        Write-Host ''
+        Write-Host "ERRORE: $($_.Exception.Message)" -ForegroundColor Red
+        $codiceUscita = 1
+    }
+    if ($Pausa) { Write-Host ''; Read-Host 'Premi Invio per chiudere' | Out-Null }
+    exit $codiceUscita
+}
 
 $codiceUscita = 0
 try {
     foreach ($cartella in @($Cartelle.Log, $Cartelle.Pid, $Cartelle.Scaricati)) { New-Item -ItemType Directory -Force -Path $cartella | Out-Null }
     switch ($Comando) {
-        'installa' { Installa }
+        'installa' {
+            Installa
+            # Lanciato già da amministratore: il sito si accende solo tramite l'attività pianificata.
+            if (-not $Elevato) {
+                if (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue) { Dopo-Installazione }
+                else { Write-Host ''; Write-Host 'Accendi il sito con avvia.bat da una finestra normale (non da amministratore).' }
+            }
+        }
         'avvia' {
             Accendi
             Write-Host "Sito acceso: $(Url-Sito (Leggi-Impostazioni))"

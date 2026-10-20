@@ -31,6 +31,7 @@ MAIL_HOST=""
 MAIL_PORTA=587
 MAIL_UTENTE=""
 MAIL_PASSWORD=""
+MAIL_PASSWORD_FILE=""
 MAIL_MITTENTE=""
 AVVIO_AUTOMATICO=si
 FIREWALL=si
@@ -58,7 +59,7 @@ usando come indirizzo il primo IP della macchina.
   --mail-host HOST          Server SMTP per le email (senza, le email finiscono nel log)
   --mail-porta PORTA        Predefinita: 587
   --mail-utente UTENTE
-  --mail-password PASSWORD
+  --mail-password-file FILE File con la password SMTP (senza, se serve la chiede lo script)
   --mail-mittente EMAIL     Es. noreply@universecalisthenics.ch
   --senza-avvio-automatico  Il sito non riparte da solo all'accensione del server
                             (si cambia dopo con scripts/linux/servizi.sh avvio-automatico)
@@ -111,7 +112,7 @@ while [[ $# -gt 0 ]]; do
         --mail-host) MAIL_HOST=$(valore "$@"); shift ;;
         --mail-porta) MAIL_PORTA=$(valore "$@"); shift ;;
         --mail-utente) MAIL_UTENTE=$(valore "$@"); shift ;;
-        --mail-password) MAIL_PASSWORD=$(valore "$@"); shift ;;
+        --mail-password-file) MAIL_PASSWORD_FILE=$(valore "$@"); shift ;;
         --mail-mittente) MAIL_MITTENTE=$(valore "$@"); shift ;;
         --senza-avvio-automatico) AVVIO_AUTOMATICO=no ;;
         --senza-firewall) FIREWALL=no ;;
@@ -122,10 +123,19 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-[[ $EUID -eq 0 ]] || errore "lancia lo script come root: sudo $0 $*"
+[[ $EUID -eq 0 ]] || errore "lancia lo script come root: sudo $0 [opzioni]"
 [[ -t 0 ]] || INTERATTIVO=no
 
 case "$SERVER_WEB" in nginx|apache) ;; *) errore "--server deve essere nginx o apache" ;; esac
+
+# La password SMTP non passa mai dalla riga di comando (finirebbe nella cronologia e nel registro di sudo).
+if [[ -n "$MAIL_PASSWORD_FILE" ]]; then
+    [[ -r "$MAIL_PASSWORD_FILE" ]] || errore "non riesco a leggere $MAIL_PASSWORD_FILE"
+    IFS= read -r MAIL_PASSWORD <"$MAIL_PASSWORD_FILE" || true
+elif [[ -n "$MAIL_HOST" && -n "$MAIL_UTENTE" && $INTERATTIVO == si ]]; then
+    IFS= read -rs -p "Password SMTP di $MAIL_UTENTE: " MAIL_PASSWORD
+    echo
+fi
 
 if [[ -z "$AMBIENTE" ]]; then
     if [[ $HTTP_LAN == si ]]; then AMBIENTE=staging; else AMBIENTE=production; fi
@@ -437,7 +447,7 @@ else
     scarica "https://nodejs.org/dist/${VERSIONE_NODE}/${archivio}" "$temporanea/$archivio"
     scarica "https://nodejs.org/dist/${VERSIONE_NODE}/SHASUMS256.txt" "$temporanea/SHASUMS256.txt"
     (cd "$temporanea" && grep " ${archivio}\$" SHASUMS256.txt | sha256sum -c --quiet -) \
-        || errore "il file di Node scaricato non corrisponde alla firma SHA-256"
+        || errore "il file di Node scaricato non corrisponde al checksum SHA-256 pubblicato"
     rm -rf "$CARTELLA_NODE"
     mkdir -p "$CARTELLA_NODE"
     tar -xJf "$temporanea/$archivio" -C "$CARTELLA_NODE" --strip-components=1 --no-same-owner
@@ -460,14 +470,28 @@ if command -v composer >/dev/null && composer --version 2>/dev/null | grep 'Comp
 else
     temporanea=$(mktemp -d)
     scarica https://getcomposer.org/installer "$temporanea/composer-setup.php"
-    firma=$(curl -fsSL --retry 4 https://composer.github.io/installer.sig)
-    [[ "$(php -r 'echo hash_file("sha384", $argv[1]);' "$temporanea/composer-setup.php")" == "$firma" ]] \
-        || errore "l'installatore di Composer non corrisponde alla firma pubblicata"
+    checksum=$(curl -fsSL --retry 4 https://composer.github.io/installer.sig)
+    [[ "$(php -r 'echo hash_file("sha384", $argv[1]);' "$temporanea/composer-setup.php")" == "$checksum" ]] \
+        || errore "l'installatore di Composer non corrisponde al checksum pubblicato"
     php "$temporanea/composer-setup.php" --quiet --2 --install-dir=/usr/local/bin --filename=composer
     rm -rf "$temporanea"
     info "installato: $(composer --version 2>/dev/null | head -n1)"
 fi
-export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_NO_INTERACTION=1
+
+# Composer e npm non girano come root: gli script dei pacchetti avrebbero tutto il server.
+UTENTE_BUILD=universe-build
+CASA_BUILD=/var/lib/universe-calisthenics-build
+if ! id "$UTENTE_BUILD" >/dev/null 2>&1; then
+    useradd --system --home-dir "$CASA_BUILD" --create-home --shell "$(command -v nologin || echo /bin/false)" "$UTENTE_BUILD"
+fi
+mkdir -p "$CASA_BUILD"
+chown "$UTENTE_BUILD:$UTENTE_BUILD" "$CASA_BUILD"
+chmod 700 "$CASA_BUILD"
+
+come_build() {
+    (cd "$CARTELLA" && runuser -u "$UTENTE_BUILD" -- env HOME="$CASA_BUILD" COMPOSER_HOME="$CASA_BUILD/.composer" \
+        COMPOSER_NO_INTERACTION=1 PATH="$CARTELLA_NODE/bin:$PATH" "$@")
+}
 
 # --- File del sito ----------------------------------------------------------------------------
 
@@ -494,10 +518,19 @@ fi
 
 mkdir -p "$CARTELLA"/storage/{app/private,app/public,framework/cache/data,framework/sessions,framework/views,logs} \
     "$CARTELLA/bootstrap/cache" "$CARTELLA/public/media"
-chown -R root:root "$CARTELLA"
+mkdir -p "$CARTELLA/vendor" "$CARTELLA/node_modules" "$CARTELLA/public/build"
+# Il codice è di root; .env non passa mai, nemmeno per un attimo, da permessi più larghi.
+PROPRI=( \( -path "$CARTELLA/.env" -o -path "$CARTELLA/vendor" -o -path "$CARTELLA/node_modules" -o -path "$CARTELLA/public/build" \) -prune -o )
+find "$CARTELLA" "${PROPRI[@]}" -exec chown root:root {} +
+find "$CARTELLA" "${PROPRI[@]}" -exec chmod u+rwX,go+rX {} +
+chown -R "$UTENTE_BUILD:$UTENTE_BUILD" "$CARTELLA/vendor" "$CARTELLA/node_modules" "$CARTELLA/public/build"
+chmod -R u+rwX,go+rX "$CARTELLA/vendor" "$CARTELLA/node_modules" "$CARTELLA/public/build"
 chown -R "$UTENTE_WEB:$UTENTE_WEB" "$CARTELLA/storage" "$CARTELLA/bootstrap/cache" "$CARTELLA/public/media"
-chmod -R u+rwX,go+rX "$CARTELLA"
 chmod -R o-rwx "$CARTELLA/storage"
+if [[ -f "$CARTELLA/.env" ]]; then
+    chown root:"$UTENTE_WEB" "$CARTELLA/.env"
+    chmod 640 "$CARTELLA/.env"
+fi
 
 # --- Database ---------------------------------------------------------------------------------
 
@@ -582,17 +615,21 @@ fi
 # --- Dipendenze PHP e JavaScript --------------------------------------------------------------
 
 passo "Dipendenze PHP (composer install)"
-(cd "$CARTELLA" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress)
+# Senza gli script di Composer: l'unico che serve (package:discover) parte dopo, come utente del sito.
+come_build "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+rm -f "$CARTELLA/bootstrap/cache/packages.php" "$CARTELLA/bootstrap/cache/services.php"
 
 passo "Dipendenze JavaScript e build (npm ci, npm run build)"
-(cd "$CARTELLA" && npm ci --no-audit --no-fund && npm run build)
-
-chown -R "$UTENTE_WEB:$UTENTE_WEB" "$CARTELLA/storage" "$CARTELLA/bootstrap/cache"
+come_build npm ci --no-audit --no-fund
+mkdir -p "$CASA_BUILD/env-vuoto" && chown "$UTENTE_BUILD:" "$CASA_BUILD/env-vuoto"
+# Vite legge il .env, che l'utente della build non può leggere: gli si dà una cartella vuota.
+come_build env UC_VITE_ENV_DIR="$CASA_BUILD/env-vuoto" npm run build
 
 # --- Laravel ----------------------------------------------------------------------------------
 
 passo "Preparazione del sito (chiave, tabelle, contenuti)"
 
+artisan package:discover >/dev/null
 artisan config:clear >/dev/null
 if [[ -z "$(env_leggi "$ENV" APP_KEY)" ]]; then
     (cd "$CARTELLA" && php artisan key:generate --force)
@@ -620,7 +657,7 @@ PASSWORD_ADMIN=""
 if [[ -n "$ADMIN_EMAIL" ]]; then
     if uscita=$(artisan uc:crea-admin --nome="$ADMIN_NOME" --cognome="$ADMIN_COGNOME" --email="$ADMIN_EMAIL" 2>&1); then
         PASSWORD_ADMIN=$(printf '%s\n' "$uscita" | sed -n 's/^Password temporanea: //p')
-        info "amministratore creato: $ADMIN_EMAIL, password temporanea $PASSWORD_ADMIN"
+        info "amministratore creato: $ADMIN_EMAIL (password temporanea alla fine e in $CREDENZIALI)"
         # Subito nel file dei segreti: se un passo successivo si ferma, la password non va persa.
         ( umask 077; echo "Amministratore creato il $(date '+%d.%m.%Y %H:%M'): $ADMIN_EMAIL, password temporanea $PASSWORD_ADMIN (vale 7 giorni)" >>"$CREDENZIALI" )
     elif [[ "$uscita" == *"già usata"* ]]; then
@@ -991,7 +1028,12 @@ echo "  Sito:           $URL_SITO"
 echo "  Accesso:        $URL_SITO/accedi"
 if [[ -n "$PASSWORD_ADMIN" ]]; then
     echo "  Amministratore: $ADMIN_EMAIL"
-    echo "  Password temporanea (vale 7 giorni, al primo accesso si cambia e si attiva la 2FA): $PASSWORD_ADMIN"
+    # Solo sullo schermo: il registro dell'installazione non deve contenere la password.
+    if { : >/dev/tty; } 2>/dev/null; then
+        echo "  Password temporanea (vale 7 giorni, al primo accesso si cambia e si attiva la 2FA): $PASSWORD_ADMIN" >/dev/tty
+    else
+        echo "  Password temporanea: nel file $CREDENZIALI"
+    fi
 fi
 echo "  Segreti:        $CREDENZIALI (solo root): copiali altrove e cancella il file"
 echo "  Registro:       $LOG"

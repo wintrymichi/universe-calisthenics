@@ -22,9 +22,12 @@ git clone https://github.com/wintrymichi/universe-calisthenics.git
 cd universe-calisthenics
 sudo scripts/linux/installa.sh --dominio universecalisthenics.ch --letsencrypt info@universecalisthenics.ch \
   --admin-email nome@universecalisthenics.ch --admin-nome Nome --admin-cognome Cognome \
-  --mail-host mail.esempio.ch --mail-utente noreply@universecalisthenics.ch --mail-password '...' \
+  --mail-host mail.esempio.ch --mail-utente noreply@universecalisthenics.ch \
   --mail-mittente noreply@universecalisthenics.ch
 ```
+
+La password della posta non va sulla riga di comando (finirebbe nella cronologia): lo script la chiede
+mentre gira, oppure la legge da un file con `--mail-password-file /percorso/file`.
 
 Senza opzioni installa in HTTPS con un certificato autofirmato, usando come indirizzo l'IP del server.
 Tutte le opzioni: `scripts/linux/installa.sh --help`.
@@ -33,20 +36,24 @@ Che cosa fa, in ordine:
 
 1. installa PHP 8.3 con le estensioni (dai pacchetti del sistema; se non c'è, dal repository di Ondřej Surý
    su Debian e Ubuntu o da Remi su Rocky/Alma), MariaDB, nginx (o Apache con `--server apache`) e cron;
-2. installa Node 22 in `/opt/universe-calisthenics/node` e Composer 2, controllando la firma di entrambi;
+2. installa Node 22 in `/opt/universe-calisthenics/node` e Composer 2, confrontandoli con il checksum
+   SHA pubblicato sul sito ufficiale (scopre un download rovinato o manomesso per strada);
 3. copia il progetto in `/var/www/universe-calisthenics` (si cambia con `--cartella`): solo `storage/`,
    `bootstrap/cache/` e `public/media/` sono scrivibili dal server web;
 4. crea il database e un utente con una password casuale, solo per il sito;
-5. compila il file `.env` (leggibile solo da root e dal server web): ambiente, indirizzo, database,
+5. compila il file `.env` (leggibile solo da root e dal server web, fin da subito): ambiente, indirizzo, database,
    Argon2id, posta, backup cifrati in `/var/backups/universe-calisthenics` con una password casuale;
-6. `composer install`, `npm ci`, `npm run build`, chiave dell'app, tabelle, contenuti del vecchio sito,
-   primo amministratore, cache della configurazione;
+6. `composer install`, `npm ci`, `npm run build` con un utente apposito senza privilegi (`universe-build`,
+   che non legge il `.env`), poi chiave dell'app, tabelle, contenuti del vecchio sito, primo amministratore,
+   cache della configurazione;
 7. certificato HTTPS (autofirmato, oppure Let's Encrypt con `--letsencrypt`, che si rinnova da solo),
-   configurazione del server web come in [installazione.md](installazione.md), SELinux dove c'è;
+   configurazione del server web come in [installazione.md](installazione.md), SELinux dove c'è
+   (il sito predefinito di nginx o di Apache viene disattivato: il server risponde solo per questo sito);
 8. cron ogni minuto per backup, pulizie ed email in coda; porte 80 e 443 aperte in ufw o firewalld;
 9. avvio automatico all'accensione, `php artisan uc:controlla` e una prova della pagina iniziale.
 
-Alla fine scrive l'indirizzo del sito e la password temporanea dell'amministratore. I segreti
+Alla fine scrive l'indirizzo del sito e la password temporanea dell'amministratore (solo sullo schermo e
+nel file delle credenziali, non nel registro). I segreti
 (password del database, `APP_KEY`, `BACKUP_ARCHIVE_PASSWORD`) sono in `/root/universe-calisthenics-credenziali.txt`,
 leggibile solo da root: copiali nel gestore di password della palestra (vedi [backup.md](backup.md)) e
 cancella il file. Il registro completo è in `/var/log/universe-calisthenics-installazione.log`.
@@ -81,9 +88,11 @@ Prima di aggiornare le tabelle lo script fa un backup del database.
 Serve Windows 10 o 11 a 64 bit, collegato a Internet. Scarica il progetto da GitHub (pulsante *Code*,
 *Download ZIP*, poi *Estrai tutto*, oppure `git clone`) e fai doppio clic su `scripts\windows\installa.bat`.
 Windows chiede i permessi di amministratore: servono per il Visual C++ Redistributable, il firewall e
-l'avvio automatico.
+l'avvio automatico. Il sito invece gira sempre con l'utente normale: `avvia.bat`, `ferma.bat` e
+`stato.bat` non chiedono permessi.
 
-Lo script scarica dai siti ufficiali e controlla con la firma SHA (o la firma digitale di Microsoft):
+Lo script scarica dai siti ufficiali e confronta ogni file con il checksum SHA pubblicato sullo stesso
+sito (per il Visual C++ Redistributable, con la firma digitale di Microsoft):
 
 - PHP 8.3 con le estensioni, Composer, Node 22, MariaDB 11.4 e Caddy (per l'HTTPS);
 - tutto finisce nella cartella `.windows` del progetto: niente viene installato nel resto del sistema,
@@ -91,7 +100,7 @@ Lo script scarica dai siti ufficiali e controlla con la firma SHA (o la firma di
 
 Poi fa gli stessi passi della versione Linux (database con password casuale, `.env`, dipendenze, build,
 tabelle, contenuti, primo amministratore), apre la porta nel firewall di Windows per le reti private,
-accende il sito e lo apre nel browser. MariaDB ascolta solo sul computer stesso (porta 3307).
+poi accende il sito con l'utente normale e lo apre nel browser. MariaDB ascolta solo sul computer stesso (porta 3307).
 
 | File | A cosa serve |
 | --- | --- |
@@ -111,11 +120,13 @@ installa.bat -SenzaAvvioAutomatico
 ```
 
 L'avvio automatico è un'attività pianificata di Windows («Universe Calisthenics») che parte
-all'accensione e riaccende il sito se un programma si chiude. Su Windows l'ambiente predefinito è
+all'accensione con l'utente che ha installato il sito (senza permessi di amministratore e senza salvarne
+la password) e riaccende il sito se un programma si chiude. Se Windows non permette di farla partire
+senza accesso (succede con alcuni account di dominio), parte quando quell'utente accede. Su Windows l'ambiente predefinito è
 `staging`: è pensato per le prove, non per pubblicare il sito su Internet.
 
-In HTTPS il certificato è creato sul computer da Caddy: il browser di quel computer lo accetta, gli
-altri dispositivi chiedono di confermare l'eccezione la prima volta. I segreti sono in
+In HTTPS il certificato è creato sul computer da Caddy e non viene aggiunto ai certificati affidabili
+di Windows: ogni browser, anche su quel computer, chiede di confermare l'eccezione la prima volta. I segreti sono in
 `.windows\credenziali.txt`, i registri in `.windows\log`.
 
 ## HTTP senza certificato, per le prove in rete locale
