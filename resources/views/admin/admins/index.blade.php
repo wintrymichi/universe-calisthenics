@@ -44,7 +44,7 @@
                                 <button class="btn btn--ghost btn--small" type="submit">Nuova password temporanea</button>
                             </form>
                             @if ($admin->hasConfirmedTwoFactor())
-                                <form method="post" action="{{ route('admin.admins.two-factor', $admin) }}" data-confirm="Azzerare la verifica in due passaggi di {{ $admin->first_name }}? Al prossimo accesso dovrà riattivarla con il telefono.">
+                                <form method="post" action="{{ route('admin.admins.two-factor', $admin) }}" data-confirm="Azzerare la verifica in due passaggi di {{ $admin->first_name }}? Riceverà anche una nuova password temporanea; al prossimo accesso riattiverà la 2FA con il telefono.">
                                     @csrf
                                     <button class="btn btn--ghost btn--small" type="submit">Azzera 2FA</button>
                                 </form>

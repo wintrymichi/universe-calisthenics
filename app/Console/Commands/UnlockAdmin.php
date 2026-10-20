@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\LoginThrottle;
 use App\Support\TemporaryPassword;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,7 @@ class UnlockAdmin extends Command
 {
     protected $signature = 'uc:sblocca-admin {email : Email dell\'amministratore}';
 
-    protected $description = 'Azzera la 2FA di un amministratore e gli assegna una password temporanea';
+    protected $description = 'Azzera la 2FA di un amministratore, gli assegna una password temporanea e toglie il blocco dei tentativi di accesso';
 
     public function handle(AuditLogger $audit): int
     {
@@ -46,6 +47,7 @@ class UnlockAdmin extends Command
         ])->save();
 
         DB::table('sessions')->where('user_id', $admin->getKey())->delete();
+        LoginThrottle::clearAccount($admin->email);
 
         $audit->log('admin.unlocked', $admin, $admin->fullName().' (da riga di comando)');
 

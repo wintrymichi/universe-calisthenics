@@ -5,6 +5,7 @@ namespace App\Services\Plans;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use App\Models\WorkoutPlanFile;
+use App\Services\Media\ImageProcessor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -54,6 +55,7 @@ class PlanFileStorage
 
         if (str_starts_with(self::TYPES[$type], 'image/')) {
             // Le foto vengono ricodificate: spariscono i dati EXIF (per esempio la posizione GPS).
+            ImageProcessor::raiseMemoryLimit();
             $image = ImageManager::gd(autoOrientation: true, decodeAnimation: false, strip: true)
                 ->read($file->getRealPath(), FilePathImageDecoder::class)
                 ->scaleDown(width: 2400);
@@ -140,7 +142,7 @@ class PlanFileStorage
         return $info !== false
             && $mime === self::TYPES[$extension]
             && ($info['mime'] ?? null) === self::TYPES[$extension]
-            && $info[0] * $info[1] <= 40_000_000;
+            && $info[0] * $info[1] <= ImageProcessor::MAX_PIXELS;
     }
 
     /**

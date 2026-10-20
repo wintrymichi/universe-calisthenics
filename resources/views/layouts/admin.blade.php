@@ -33,7 +33,7 @@
     @include('partials.icons')
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
-<body>
+<body data-keep-alive="{{ route('admin.session.keep-alive') }}" data-idle-minutes="{{ (int) config('session.admin_idle_minutes', 30) }}">
     <a class="skip-link" href="#contenuto">Vai al contenuto</a>
     <header class="admin-top">
         <div class="admin-top__inner">
@@ -72,6 +72,7 @@
             @endif
             @include('partials.flash')
             @yield('content')
+            <p class="notice notice--error session-warning" id="avviso-sessione" role="alert" hidden></p>
         </main>
     </div>
 </body>

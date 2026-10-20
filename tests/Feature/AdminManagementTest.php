@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AdminManagementTest extends TestCase
@@ -68,6 +69,23 @@ class AdminManagementTest extends TestCase
         $this->withConfirmedPassword()->post(route('admin.admins.password', $other))->assertRedirect();
 
         $this->assertTrue($other->fresh()->must_change_password);
+    }
+
+    public function test_resetting_the_2fa_of_another_admin_also_replaces_their_password(): void
+    {
+        $other = $this->admin(['password' => 'password-che-qualcuno-sa-1']);
+        $this->actingAsAdmin();
+
+        $this->withConfirmedPassword()->post(route('admin.admins.two-factor', $other))
+            ->assertRedirect(route('admin.admins.index'))
+            ->assertSessionHas('temporary_password');
+
+        $other->refresh();
+        $this->assertFalse($other->hasConfirmedTwoFactor());
+        $this->assertTrue($other->must_change_password);
+        // Con la vecchia password non si può più entrare a collegare un altro telefono.
+        $this->assertFalse(Hash::check('password-che-qualcuno-sa-1', $other->password));
+        $this->assertTrue(Hash::check(session('temporary_password'), $other->password));
     }
 
     public function test_clients_cannot_be_promoted_through_the_admin_pages(): void

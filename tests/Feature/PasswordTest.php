@@ -7,8 +7,10 @@ use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use RuntimeException;
 use Tests\TestCase;
 
 class PasswordTest extends TestCase
@@ -107,6 +109,22 @@ class PasswordTest extends TestCase
 
         Notification::assertSentTo($client, ResetPasswordNotification::class);
         Notification::assertCount(1);
+    }
+
+    public function test_a_mail_error_is_logged_without_the_address_and_the_answer_does_not_change(): void
+    {
+        $this->client(['email' => 'lara@example.test']);
+        Notification::shouldReceive('send')->andThrow(new RuntimeException('550 Mailbox non disponibile: <lara@example.test>'));
+        Log::spy();
+
+        $this->from('/password/dimenticata')->post('/password/dimenticata', ['email' => 'lara@example.test'])
+            ->assertRedirect('/password/dimenticata')
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status');
+
+        Log::shouldHaveReceived('error')->once()->withArgs(
+            fn (string $message) => str_contains($message, '[email]') && ! str_contains($message, 'lara@example.test')
+        );
     }
 
     public function test_inactive_accounts_receive_no_reset_link(): void

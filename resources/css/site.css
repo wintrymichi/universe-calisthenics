@@ -390,6 +390,12 @@
     font-weight: 700;
 }
 
+.data-table .price-alt {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
 .data-table--wide {
     min-width: 640px;
 }
@@ -619,6 +625,11 @@
 .hours__note {
     margin-top: 10px;
     font-size: 14px;
+}
+
+.hours__stamp {
+    margin-top: 12px;
+    font-size: 12px;
 }
 
 /* Domande frequenti */

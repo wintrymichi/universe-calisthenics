@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\IdleTimeout;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\StartSession;
 use App\Http\Middleware\StripRememberMe;
 use App\Http\Middleware\VerifyCsrfToken;
 use App\Http\Responses\LoginResponse;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,7 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(
             append: [EnsureUserIsActive::class, IdleTimeout::class],
-            replace: [ValidateCsrfToken::class => VerifyCsrfToken::class],
+            replace: [
+                ValidateCsrfToken::class => VerifyCsrfToken::class,
+                BaseStartSession::class => StartSession::class,
+            ],
         );
 
         $middleware->alias([

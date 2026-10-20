@@ -47,6 +47,27 @@ class ConsoleCommandsTest extends TestCase
         $this->assertTrue($admin->must_change_password);
     }
 
+    public function test_unlocking_an_admin_also_lifts_the_block_on_login_attempts(): void
+    {
+        $admin = $this->admin(['email' => 'michele@example.test']);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.($i + 1)])
+                ->post('/accedi', ['email' => 'michele@example.test', 'password' => 'sbagliata-'.$i]);
+        }
+
+        $this->artisan('uc:sblocca-admin', ['email' => 'michele@example.test'])
+            ->expectsConfirmation('Azzerare la 2FA e la password di '.$admin->fullName().'?', 'yes')
+            ->assertSuccessful();
+
+        // Come se avesse ricevuto la password temporanea mostrata dal comando.
+        $admin->forceFill(['password' => 'password-temporanea-1'])->save();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->post('/accedi', ['email' => 'michele@example.test', 'password' => 'password-temporanea-1']);
+        $this->assertAuthenticated();
+    }
+
     public function test_old_activity_log_entries_are_pruned(): void
     {
         config(['audit.retention_days' => 365]);

@@ -6,10 +6,10 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\FailedPasswordResetResponse;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
-use App\Http\Responses\PasswordResetLinkResponse;
 use App\Http\Responses\PasswordResetResponse;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\LoginThrottle;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -18,12 +18,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\PasswordResetResponse as PasswordResetResponseContract;
-use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
 use RuntimeException;
@@ -38,8 +36,6 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
-        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
-        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
         $this->app->bind(PasswordResetResponseContract::class, PasswordResetResponse::class);
         $this->app->bind(FailedPasswordResetResponseContract::class, FailedPasswordResetResponse::class);
     }
@@ -47,7 +43,6 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::loginView(fn () => view('auth.login'));
-        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
@@ -85,10 +80,8 @@ class FortifyServiceProvider extends ServiceProvider
             return $user;
         });
 
-        // Tentativi di login: per account e IP, per account da qualunque IP, per IP su qualunque account.
-        RateLimiter::for('login', function (Request $request) {
-            $email = Str::lower(trim((string) $request->input('email')));
-            $ip = (string) $request->ip();
+        // Tentativi di login: vedi LoginThrottle (limiti per account, IP e browser già usato per accedere).
+        RateLimiter::for(LoginThrottle::LIMITER, function (Request $request) {
             $tooMany = function (Request $request, array $headers) {
                 app(AuditLogger::class)->log('login.throttled', null, null, null);
 
@@ -99,11 +92,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ]);
             };
 
-            return [
-                Limit::perMinute(5)->by('login:email-ip:'.$email.'|'.$ip)->response($tooMany),
-                Limit::perHour(20)->by('login:email:'.$email)->response($tooMany),
-                Limit::perHour(60)->by('login:ip:'.$ip)->response($tooMany),
-            ];
+            return LoginThrottle::limits($request, $tooMany);
         });
 
         // Codici 2FA: per account e IP, e per account da qualunque IP.
@@ -121,7 +110,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Richieste di link per la password: per IP e per indirizzo email.
         RateLimiter::for('password-reset', function (Request $request) {
-            $email = Str::lower(trim((string) $request->input('email')));
+            $email = LoginThrottle::emailFrom($request);
 
             return [
                 Limit::perMinute(3)->by('reset:ip:'.$request->ip()),

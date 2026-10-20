@@ -158,7 +158,7 @@ final class Blueprints
             Field::text('durata', 'Durata', max: 60, help: 'Per esempio "12 mesi" o "10 ingressi".', width: 'half'),
             Field::textarea('descrizione', 'Descrizione breve', max: 400),
             Field::repeater('varianti', 'Prezzi', [
-                Field::text('etichetta', 'Per chi', max: 60, help: 'Per esempio "Prezzo pieno" o "Studenti".', width: 'half'),
+                Field::text('etichetta', 'Per chi', max: 60, help: 'Per esempio "Prezzo pieno" o "Studenti". Il primo prezzo è quello in evidenza: metti prima il prezzo pieno.', width: 'half'),
                 Field::money('prezzo', 'Prezzo (CHF)', required: true, width: 'half'),
                 Field::number('rate_numero', 'Numero di rate', max: 24),
                 Field::money('rate_importo', 'Importo rata (CHF)'),
@@ -220,7 +220,7 @@ final class Blueprints
             Field::text('indirizzo', 'Indirizzo', required: true, max: 120, width: 'half'),
             Field::text('cap_citta', 'CAP e località', required: true, max: 80, width: 'half'),
             Field::text('telefono', 'Telefono', max: 40, width: 'half'),
-            Field::text('email', 'Email', max: 120, width: 'half'),
+            Field::email('email', 'Email', width: 'half'),
             Field::textarea('come_arrivare', 'Come arrivare', max: 600),
             Field::url('mappa_url', 'Link alla mappa'),
             Field::repeater('orari_apertura', 'Orari di apertura', [
@@ -228,6 +228,7 @@ final class Blueprints
                 Field::text('orario', 'Orario', required: true, max: 40, width: 'half'),
             ], maxItems: 7, blankRows: 1),
             Field::textarea('nota_orari', 'Nota sugli orari', max: 300),
+            Field::checkbox('orari_da_verificare', 'Orari di apertura da verificare', help: 'Sul sito compare l\'avviso "da verificare" accanto agli orari di apertura finché non togli la spunta.'),
             Field::url('instagram', 'Instagram'),
             Field::url('facebook', 'Facebook'),
         ];

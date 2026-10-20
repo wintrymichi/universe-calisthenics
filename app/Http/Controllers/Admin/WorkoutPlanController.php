@@ -194,7 +194,7 @@ class WorkoutPlanController extends Controller
 
         $this->files->deleteFor($workoutPlan);
         $workoutPlan->delete();
-        $this->audit->log('plan.deleted', null, $label);
+        $this->audit->log('plan.deleted', null, $label, client: $client);
 
         return redirect()->route('admin.clients.show', $client)->with('status', 'Scheda eliminata.');
     }

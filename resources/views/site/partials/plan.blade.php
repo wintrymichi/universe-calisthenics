@@ -1,8 +1,8 @@
 @use('App\Support\Format')
 @use('App\Support\Text')
 @php
+    // Il primo prezzo è quello in evidenza (il prezzo pieno); tutti compaiono poi sotto "Prezzi".
     $variants = array_values(array_filter((array) ($plan['varianti'] ?? []), fn ($variant) => is_array($variant) && ($variant['prezzo'] ?? null) !== null));
-    $prices = array_map(fn ($variant) => (float) $variant['prezzo'], $variants);
     $includes = array_values(array_filter((array) ($plan['comprende'] ?? []), 'is_string'));
     $hasInstalments = (bool) array_filter($variants, fn ($variant) => ! empty($variant['rate_numero']) && ! empty($variant['rate_importo']));
     $showPrices = count($variants) > 1 || $hasInstalments;
@@ -11,17 +11,15 @@
     <div class="plan__head">
         <{{ $heading }} class="plan__name">{{ $plan['nome'] ?? '' }}</{{ $heading }}>
         <p class="plan__price">
-            @if ($prices === [])
+            @if ($variants === [])
                 {{ Text::inline('[Prezzo da inserire]') }}
-            @elseif (count($prices) === 1)
-                {{ Format::chf($prices[0]) }}
             @else
-                da {{ Format::chf(min($prices)) }}
+                {{ Format::chf($variants[0]['prezzo']) }}
             @endif
         </p>
     </div>
     @if (! empty($plan['durata']))
-        <p class="plan__meta">{{ $plan['durata'] }}</p>
+        <p class="plan__meta">{{ Text::inline($plan['durata']) }}</p>
     @endif
     @if (! empty($plan['descrizione']))
         <p class="plan__desc">{{ Text::format($plan['descrizione']) }}</p>
@@ -58,7 +56,7 @@
             @endif
         </dl>
     @endif
-    @if (($markItem ?? true) && ($plan['da_verificare'] ?? false))
-        <p class="stamp">Dati da verificare</p>
+    @if ($plan['da_verificare'] ?? false)
+        <p class="stamp">Prezzo e contenuti da verificare</p>
     @endif
 </article>

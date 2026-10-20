@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\LoginThrottle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -89,15 +90,81 @@ class AuthenticationTest extends TestCase
     {
         $this->client(['email' => 'lara@example.test', 'password' => self::PASSWORD]);
 
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.($i + 1)])
                 ->post('/accedi', ['email' => 'lara@example.test', 'password' => 'sbagliata-'.$i]);
         }
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
             ->post('/accedi', ['email' => 'lara@example.test', 'password' => self::PASSWORD]);
-
         $this->assertGuest();
+
+        // Il blocco dura 15 minuti.
+        $this->travel(16)->minutes();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->post('/accedi', ['email' => 'lara@example.test', 'password' => self::PASSWORD]);
+        $this->assertAuthenticated();
+    }
+
+    public function test_attempts_from_elsewhere_do_not_block_the_browser_already_used_to_log_in(): void
+    {
+        $this->admin(['email' => 'michele@example.test', 'password' => self::PASSWORD, 'two_factor_confirmed_at' => null]);
+
+        $first = $this->post('/accedi', ['email' => 'michele@example.test', 'password' => self::PASSWORD]);
+        $device = $first->getCookie(LoginThrottle::DEVICE_COOKIE);
+        $this->assertNotNull($device);
+        $this->assertTrue($device->isHttpOnly());
+        $this->assertTrue($device->isSecure());
+        $this->assertSame('strict', $device->getSameSite());
+        $this->assertStringNotContainsString('michele', $device->getValue());
+        $this->post('/esci');
+        $this->assertGuest();
+
+        // Qualcuno prova password a caso sull'email dell'amministratore da molti IP.
+        for ($i = 0; $i < 12; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.($i + 1)])
+                ->post('/accedi', ['email' => 'michele@example.test', 'password' => 'sbagliata-'.$i]);
+        }
+
+        // Da un browser sconosciuto l'account resta bloccato, anche con la password giusta...
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->post('/accedi', ['email' => 'michele@example.test', 'password' => self::PASSWORD]);
+        $this->assertGuest();
+
+        // ...ma dal browser che aveva già fatto l'accesso il titolare entra.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.2'])
+            ->withCookie(LoginThrottle::DEVICE_COOKIE, $device->getValue())
+            ->post('/accedi', ['email' => 'michele@example.test', 'password' => self::PASSWORD]);
+        $this->assertAuthenticated();
+    }
+
+    public function test_a_device_cookie_of_another_account_does_not_skip_the_limits(): void
+    {
+        $this->client(['email' => 'lara@example.test', 'password' => self::PASSWORD]);
+        $this->client(['email' => 'marco@example.test', 'password' => self::PASSWORD]);
+
+        $device = $this->post('/accedi', ['email' => 'lara@example.test', 'password' => self::PASSWORD])
+            ->getCookie(LoginThrottle::DEVICE_COOKIE)->getValue();
+        $this->post('/esci');
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.($i + 1)])
+                ->post('/accedi', ['email' => 'marco@example.test', 'password' => 'sbagliata-'.$i]);
+        }
+
+        $this->withCookie(LoginThrottle::DEVICE_COOKIE, $device)
+            ->post('/accedi', ['email' => 'marco@example.test', 'password' => self::PASSWORD]);
+        $this->assertGuest();
+    }
+
+    public function test_a_malformed_login_request_gets_a_validation_error_not_a_crash(): void
+    {
+        $this->from('/accedi')->post('/accedi', ['email' => ['lara@example.test'], 'password' => 'x'])
+            ->assertRedirect('/accedi')
+            ->assertSessionHasErrors('email');
+        $this->from('/password/dimenticata')->post('/password/dimenticata', ['email' => ['lara@example.test']])
+            ->assertRedirect('/password/dimenticata')
+            ->assertSessionHasErrors('email');
     }
 
     public function test_remember_me_is_ignored(): void

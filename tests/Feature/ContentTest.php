@@ -85,6 +85,20 @@ class ContentTest extends TestCase
         ]])->assertSessionHasNoErrors();
     }
 
+    public function test_settings_accept_only_a_real_email_address(): void
+    {
+        $this->actingAsAdmin();
+        $data = ContentEntry::where('key', Documents::SETTINGS)->firstOrFail()->published;
+
+        foreach (['non-una-email', 'info@palestra', '"><script>@x.ch'] as $email) {
+            $this->put(route('admin.settings.update'), ['data' => [...$data, 'email' => $email]])
+                ->assertSessionHasErrors('data.email');
+        }
+
+        $this->put(route('admin.settings.update'), ['data' => [...$data, 'email' => 'info@universecalisthenics.ch']])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_changes_stay_in_draft_until_published_and_can_be_rolled_back(): void
     {
         $this->actingAsAdmin();

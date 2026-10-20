@@ -3,8 +3,8 @@ import StarterKit from '@tiptap/starter-kit';
 
 /*
  * Pannello di gestione. Tutto funziona anche senza JavaScript; qui ci sono solo
- * la conferma prima delle azioni delicate, l'avviso per le modifiche non salvate
- * e l'editor di testo al posto del campo HTML.
+ * la conferma prima delle azioni delicate, l'avviso per le modifiche non salvate,
+ * la sessione tenuta aperta mentre si scrive e l'editor di testo al posto del campo HTML.
  */
 
 // Sul telefono il menu scorre in orizzontale: si porta in vista la voce della pagina aperta.
@@ -45,6 +45,86 @@ window.addEventListener('beforeunload', (event) => {
         event.returnValue = '';
     }
 });
+
+/*
+ * Dopo 30 minuti senza richieste la sessione scade e il salvataggio porterebbe alla pagina
+ * di accesso, perdendo le modifiche. Mentre si scrive in un modulo il pannello avvisa il
+ * server (al massimo ogni 5 minuti); se per 25 minuti non succede nulla, compare un avviso.
+ */
+const keepAliveUrl = document.body.dataset.keepAlive;
+const idleLimit = Number(document.body.dataset.idleMinutes || 30) * 60 * 1000;
+const sessionWarning = document.getElementById('avviso-sessione');
+const PING_EVERY = 5 * 60 * 1000;
+const WARN_BEFORE = 5 * 60 * 1000;
+let lastContact = Date.now();
+let lastAttempt = 0;
+
+const showSessionWarning = (text) => {
+    if (sessionWarning && sessionWarning.textContent !== text) {
+        sessionWarning.textContent = text;
+        sessionWarning.hidden = false;
+    }
+};
+
+const hideSessionWarning = () => {
+    if (sessionWarning) {
+        sessionWarning.hidden = true;
+        sessionWarning.textContent = '';
+    }
+};
+
+const checkSession = () => {
+    if (dirtyForms.size === 0) {
+        return;
+    }
+
+    const idle = Date.now() - lastContact;
+
+    if (idle >= idleLimit) {
+        showSessionWarning('La sessione potrebbe essere scaduta: se salvi ora le modifiche andranno perse. Copia quello che hai scritto, ricarica la pagina e accedi di nuovo.');
+    } else if (idle >= idleLimit - WARN_BEFORE) {
+        showSessionWarning('Tra pochi minuti la sessione scade per inattività. Salva adesso, oppure continua a scrivere per restare collegato.');
+    }
+};
+
+const keepAlive = (form) => {
+    const now = Date.now();
+
+    if (!keepAliveUrl || now - lastContact < PING_EVERY || now - lastAttempt < 30 * 1000) {
+        return;
+    }
+
+    lastAttempt = now;
+    fetch(keepAliveUrl, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value ?? '', Accept: 'application/json' },
+        credentials: 'same-origin',
+        redirect: 'manual',
+    })
+        .then((response) => {
+            if (response.status === 204) {
+                lastContact = Date.now();
+                hideSessionWarning();
+            } else {
+                // Rimandato alla pagina di accesso o token non più valido: la sessione è già chiusa.
+                lastContact = 0;
+                checkSession();
+            }
+        })
+        .catch(() => {});
+};
+
+document.addEventListener('input', (event) => {
+    const form = event.target.closest?.('form.form');
+
+    if (form) {
+        keepAlive(form);
+    }
+});
+
+if (keepAliveUrl) {
+    window.setInterval(checkSession, 30 * 1000);
+}
 
 const safeLink = (url) => /^(https?:\/\/[^\s]+|mailto:[^\s]+|tel:[+0-9 ().-]+|\/(?![/\\])[^\s]*)$/i.test(url);
 

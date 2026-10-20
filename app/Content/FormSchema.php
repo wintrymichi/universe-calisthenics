@@ -110,6 +110,9 @@ class FormSchema
                 case 'url':
                     $rules[$key] = [$presence, 'string', 'max:'.$field->max, new SafeUrl];
                     break;
+                case 'email':
+                    $rules[$key] = [$presence, 'string', 'max:'.$field->max, 'email:filter'];
+                    break;
                 case 'select':
                     $rules[$key] = [$presence, Rule::in(array_map('strval', array_keys($field->options)))];
                     break;

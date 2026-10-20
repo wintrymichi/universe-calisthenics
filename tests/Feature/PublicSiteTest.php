@@ -39,8 +39,35 @@ class PublicSiteTest extends TestCase
             $this->assertTrue($plan['da_verificare'], $plan['nome']);
         }
 
-        $this->get('/abbonamenti')->assertSee('Prezzi da verificare')->assertSee("CHF 1'350");
+        $this->get('/abbonamenti')
+            ->assertSee('Prezzi e contenuti da verificare')
+            ->assertSee("CHF 1'350")
+            // Ogni piano porta il suo avviso, anche quando sono tutti da verificare.
+            ->assertSee('Prezzo e contenuti da verificare');
+        $this->assertSame(count($plans), substr_count($this->get('/abbonamenti')->getContent(), 'Prezzo e contenuti da verificare'));
         $this->get('/orari')->assertSee('Orari da verificare');
+    }
+
+    public function test_opening_hours_and_free_trial_copied_from_the_old_site_are_marked_to_verify(): void
+    {
+        $this->get('/contatti')->assertSee('Orari di apertura da verificare');
+        $this->get('/')->assertSee('gratuita <mark class="todo">[da verificare]</mark>', false);
+        $this->get('/abbonamenti')->assertSee('Prova gratuita <mark class="todo">[da verificare]</mark>', false);
+
+        // Il segno si toglie dal pannello: basta togliere la spunta negli orari di apertura.
+        $settings = ContentEntry::where('key', Documents::SETTINGS)->firstOrFail();
+        $settings->forceFill(['published' => [...$settings->published, 'orari_da_verificare' => false]])->save();
+        $this->get('/contatti')->assertDontSee('Orari di apertura da verificare');
+    }
+
+    public function test_the_full_price_comes_before_the_student_price(): void
+    {
+        $this->get('/abbonamenti')
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti: CHF 890'])
+            ->assertDontSee('da CHF 890');
+        $this->get('/')
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti CHF 890'])
+            ->assertDontSee('da CHF 890');
     }
 
     public function test_unknown_information_is_shown_as_an_evident_placeholder(): void
@@ -51,7 +78,12 @@ class PublicSiteTest extends TestCase
 
     public function test_pages_avoid_stock_marketing_phrases(): void
     {
-        $phrases = ['sblocca il tuo potenziale', 'il tuo viaggio inizia qui', 'trasforma il tuo corpo', 'esperienza unica', '!!'];
+        $phrases = [
+            'sblocca il tuo potenziale', 'il tuo viaggio inizia qui', 'trasforma il tuo corpo', 'esperienza unica', '!!',
+            // Frasi generiche del vecchio sito.
+            'miglior rapporto qualità-prezzo', 'approccio ludico e divertente', 'ambiente sicuro e controllato',
+            'flessibilità massima', 'flessibilità totale', 'adatto a esigenze specifiche', 'perfetto per', 'ideale per',
+        ];
 
         foreach (self::PAGES as $url) {
             $text = mb_strtolower(strip_tags($this->get($url)->getContent()));

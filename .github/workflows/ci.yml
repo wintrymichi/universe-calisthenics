@@ -1,0 +1,57 @@
+name: Controlli
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test, build e audit delle dipendenze
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, zip, pdo_sqlite, sodium
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dipendenze PHP (versioni del composer.lock)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Vulnerabilità note nelle dipendenze PHP
+        run: composer audit
+
+      - name: Dipendenze JavaScript (versioni del package-lock.json)
+        run: npm ci
+
+      - name: Vulnerabilità note nelle dipendenze JavaScript
+        run: npm audit --audit-level=moderate
+
+      - name: Build di CSS e JavaScript
+        run: npm run build
+
+      - name: Configurazione di prova
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Test
+        run: php artisan test

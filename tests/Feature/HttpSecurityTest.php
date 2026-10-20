@@ -6,6 +6,7 @@ use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\AuditLog;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Tests\TestCase;
@@ -67,6 +68,21 @@ class HttpSecurityTest extends TestCase
         $this->assertTrue($cookie->isSecure());
         $this->assertSame('strict', $cookie->getSameSite());
         $this->assertTrue((bool) config('session.encrypt'));
+    }
+
+    public function test_visitors_of_the_public_site_get_no_cookie_and_no_stored_session(): void
+    {
+        config(['session.driver' => 'database']);
+
+        foreach (['/', '/abbonamenti', '/sitemap.xml', '/pagina-che-non-esiste'] as $url) {
+            $cookies = collect($this->get($url)->headers->getCookies())->map->getName();
+            $this->assertNotContains(config('session.cookie'), $cookies, "Pagina {$url}");
+        }
+        $this->assertSame(0, DB::table('sessions')->count());
+
+        // La pagina di accesso invece usa la sessione (serve per il token CSRF del modulo).
+        $cookies = collect($this->get('/accedi')->headers->getCookies())->map->getName();
+        $this->assertContains(config('session.cookie'), $cookies);
     }
 
     public function test_no_xsrf_cookie_is_created(): void

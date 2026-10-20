@@ -6,8 +6,6 @@
     $plans = $content->plans($group);
     $toVerifyCount = count(array_filter($plans, fn ($plan) => $plan['da_verificare'] ?? false));
     $toVerify = $toVerifyCount > 0;
-    // Se è tutto da verificare basta l'avviso in testa; altrimenti si segnano le singole voci.
-    $markEach = $toVerify && $toVerifyCount < count($plans);
     $groups = collect(Blueprints::PLAN_GROUPS)
         ->map(fn ($label, $key) => array_values(array_filter($plans, fn ($plan) => ($plan['gruppo'] ?? 'abbonamenti') === $key)))
         ->filter();
@@ -18,7 +16,7 @@
     <div class="section__head">
         <{{ $heading }} class="section__title">{{ Text::inline(($data['titolo'] ?? '') ?: 'Abbonamenti') }}</{{ $heading }}>
         @if ($toVerify)
-            <span class="stamp">{{ $markEach ? 'Alcuni prezzi da verificare' : 'Prezzi da verificare' }}</span>
+            <span class="stamp">{{ $toVerifyCount < count($plans) ? 'Alcuni prezzi e contenuti da verificare' : 'Prezzi e contenuti da verificare' }}</span>
         @endif
     </div>
     @if (! empty($data['testo']))
@@ -41,17 +39,22 @@
                 <tbody>
                     @foreach ($plans as $plan)
                         @php
-                            $prices = array_map(fn ($variant) => (float) $variant['prezzo'], array_filter((array) ($plan['varianti'] ?? []), fn ($variant) => is_array($variant) && ($variant['prezzo'] ?? null) !== null));
+                            // Il primo prezzo è quello pieno; gli altri (per esempio "Studenti") vengono dopo.
+                            $variants = array_values(array_filter((array) ($plan['varianti'] ?? []), fn ($variant) => is_array($variant) && ($variant['prezzo'] ?? null) !== null));
                         @endphp
                         <tr>
-                            <td class="strong">{{ $plan['nome'] ?? '' }}@if ($markEach && ($plan['da_verificare'] ?? false)) <mark class="todo">da verificare</mark>@endif</td>
-                            <td>{{ $plan['durata'] ?? '' }}</td>
+                            <td class="strong">{{ $plan['nome'] ?? '' }}@if ($plan['da_verificare'] ?? false) <mark class="todo">da verificare</mark>@endif</td>
+                            <td>{{ Text::inline($plan['durata'] ?? '') }}</td>
                             <td class="num">
-                                @if ($prices === [])
+                                @forelse ($variants as $index => $variant)
+                                    @if ($index === 0)
+                                        {{ Format::chf($variant['prezzo']) }}
+                                    @else
+                                        <span class="price-alt">{{ ($variant['etichetta'] ?? '') ?: 'Altro prezzo' }} {{ Format::chf($variant['prezzo']) }}</span>
+                                    @endif
+                                @empty
                                     {{ Text::inline('[da inserire]') }}
-                                @else
-                                    {{ count($prices) > 1 ? 'da ' : '' }}{{ Format::chf(min($prices)) }}
-                                @endif
+                                @endforelse
                             </td>
                         </tr>
                     @endforeach
@@ -66,7 +69,7 @@
                 @endif
                 <div class="plans">
                     @foreach ($items as $plan)
-                        @include('site.partials.plan', ['plan' => $plan, 'heading' => $showGroups ? 'h4' : 'h3', 'markItem' => $markEach])
+                        @include('site.partials.plan', ['plan' => $plan, 'heading' => $showGroups ? 'h4' : 'h3'])
                     @endforeach
                 </div>
             </div>

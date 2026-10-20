@@ -2,16 +2,17 @@
 
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\TwoFactorController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
-use Laravel\Fortify\Http\Controllers\PasswordResetLinkController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 
 /*
 | Accesso, uscita, reset della password e 2FA. I controller sono quelli di Laravel Fortify,
-| con indirizzi in italiano. Non esiste una pagina di registrazione: gli account li crea la palestra.
+| con indirizzi in italiano, tranne la richiesta del link per la password (Auth\PasswordResetLinkController).
+| Non esiste una pagina di registrazione: gli account li crea la palestra.
 */
 
 Route::middleware(['guest', 'no-store'])->group(function () {

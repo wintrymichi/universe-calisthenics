@@ -117,6 +117,32 @@ class ClientManagementTest extends TestCase
         $this->assertTrue(AuditLog::where('event', 'client.deleted')->exists());
     }
 
+    public function test_deleting_a_client_also_removes_the_name_from_events_of_plans_deleted_before(): void
+    {
+        Storage::fake('local');
+        $lara = $this->client(['first_name' => 'Lara', 'last_name' => 'Bianchi', 'email' => 'lara@example.test']);
+        $admin = $this->actingAsAdmin();
+
+        $this->post(route('admin.plans.store', $lara), ['title' => 'Schiena e spalle'])->assertRedirect();
+        $plan = $lara->workoutPlans()->sole();
+        $this->delete(route('admin.plans.destroy', [$lara, $plan]))->assertRedirect();
+        $this->assertSame(2, AuditLog::where('subject_label', 'like', '%Bianchi%')->count());
+
+        $this->withConfirmedPassword()
+            ->delete(route('admin.clients.destroy', $lara), ['conferma' => 'lara@example.test'])
+            ->assertRedirect(route('admin.clients.index'));
+
+        // Gli eventi restano (chi ha fatto cosa e quando), ma senza nome e senza titolo della scheda.
+        $this->assertSame(0, AuditLog::where('subject_label', 'like', '%Bianchi%')->orWhere('subject_label', 'like', '%Schiena%')->count());
+        $events = AuditLog::whereIn('event', ['plan.created', 'plan.deleted'])->get();
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->assertSame('Cliente eliminato', $event->subject_label);
+            $this->assertNull($event->client_id);
+            $this->assertSame($admin->getKey(), $event->user_id);
+        }
+    }
+
     public function test_admin_accounts_cannot_be_deleted_from_the_client_pages(): void
     {
         $other = $this->admin();
@@ -159,6 +185,24 @@ class ClientManagementTest extends TestCase
         $this->get('/gestione')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->assertTrue(AuditLog::where('event', 'session.expired')->exists());
+    }
+
+    public function test_typing_in_a_form_keeps_the_admin_session_open(): void
+    {
+        $this->actingAsAdmin();
+        $this->get('/gestione')->assertOk();
+
+        // Il pannello avvisa il server mentre si scrive: 40 minuti sulla stessa pagina non bastano a scadere.
+        $this->travel(20)->minutes();
+        $this->post(route('admin.session.keep-alive'))->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
+        $this->travel(20)->minutes();
+        $this->get('/gestione')->assertOk();
+        $this->assertAuthenticated();
+
+        // Una volta scaduta, la sessione non si riapre da qui.
+        $this->travel(31)->minutes();
+        $this->post(route('admin.session.keep-alive'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     private function readExport(string $path): array

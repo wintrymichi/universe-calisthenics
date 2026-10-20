@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Content\ContentRepository;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\LoginThrottle;
 use App\Support\HtmlSanitizer;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -56,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) use ($audit) {
             $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
             $audit()->log('login.success', $event->user, null, $event->user);
+            LoginThrottle::trustDevice($event->user);
         });
 
         // Le credenziali dell'evento contengono anche la password: si usa solo l'email per trovare l'account.

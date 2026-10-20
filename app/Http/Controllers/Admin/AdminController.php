@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\LoginThrottle;
 use App\Support\TemporaryPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,6 +103,7 @@ class AdminController extends Controller
         ])->save();
 
         DB::table('sessions')->where('user_id', $admin->getKey())->delete();
+        LoginThrottle::clearAccount($admin->email);
         $this->audit->log('admin.password_reset', $admin, $admin->fullName());
 
         return redirect()->route('admin.admins.index')
@@ -112,6 +114,7 @@ class AdminController extends Controller
 
     /**
      * Per chi ha perso il telefono e i codici di recupero: al prossimo accesso riattiverà la 2FA.
+     * Cambia anche la password, altrimenti chi la conosce potrebbe collegare il proprio telefono.
      */
     public function resetTwoFactor(Request $request, User $admin): RedirectResponse
     {
@@ -119,15 +122,24 @@ class AdminController extends Controller
             return back()->withErrors(['admin' => 'Non puoi azzerare la tua 2FA: chiedilo a un altro amministratore.']);
         }
 
+        $temporary = TemporaryPassword::generate();
+
         $admin->forceFill([
+            'password' => $temporary,
+            'must_change_password' => true,
+            'temporary_password_expires_at' => now()->addDays(TemporaryPassword::VALID_DAYS),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ])->save();
 
         DB::table('sessions')->where('user_id', $admin->getKey())->delete();
+        LoginThrottle::clearAccount($admin->email);
         $this->audit->log('admin.2fa_reset', $admin, $admin->fullName());
 
-        return back()->with('status', 'Verifica in due passaggi azzerata: '.$admin->first_name.' la riattiverà al prossimo accesso.');
+        return redirect()->route('admin.admins.index')
+            ->with('status', 'Verifica in due passaggi azzerata. Al prossimo accesso '.$admin->first_name.' sceglie una nuova password e riattiva la 2FA.')
+            ->with('temporary_password', $temporary)
+            ->with('temporary_for', $admin->fullName());
     }
 }

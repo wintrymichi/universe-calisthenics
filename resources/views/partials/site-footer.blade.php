@@ -1,4 +1,8 @@
 @use('App\Support\Text')
+@php
+    $instagram = Text::url($site['instagram'] ?? null);
+    $facebook = Text::url($site['facebook'] ?? null);
+@endphp
 <footer class="site-footer">
     <div class="wrap">
         <div>
@@ -21,11 +25,11 @@
             </p>
         </div>
         <p>
-            @if (! empty($site['instagram']))
-                <a href="{{ $site['instagram'] }}" rel="noopener noreferrer">Instagram</a> ·
+            @if ($instagram)
+                <a href="{{ $instagram }}" rel="noopener noreferrer">Instagram</a> ·
             @endif
-            @if (! empty($site['facebook']))
-                <a href="{{ $site['facebook'] }}" rel="noopener noreferrer">Facebook</a> ·
+            @if ($facebook)
+                <a href="{{ $facebook }}" rel="noopener noreferrer">Facebook</a> ·
             @endif
             <a href="{{ url('/privacy') }}">Privacy</a>
         </p>

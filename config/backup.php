@@ -99,8 +99,8 @@ return [
     ],
 
     // Conservazione: tutti i backup per 7 giorni, poi uno al giorno per 30 giorni,
-    // uno alla settimana per 8 settimane e uno al mese per 6 mesi. Niente oltre.
-    // Così i dati di un cliente cancellato spariscono anche dai backup entro circa 9 mesi.
+    // uno alla settimana per 8 settimane e uno al mese per 3 mesi. Niente oltre: i dati di un
+    // cliente cancellato spariscono anche dai backup entro circa 6 mesi (come dice l'informativa).
     'cleanup' => [
         'strategy' => Spatie\Backup\Tasks\Cleanup\Strategies\DefaultStrategy::class,
 
@@ -108,7 +108,7 @@ return [
             'keep_all_backups_for_days' => 7,
             'keep_daily_backups_for_days' => 30,
             'keep_weekly_backups_for_weeks' => 8,
-            'keep_monthly_backups_for_months' => 6,
+            'keep_monthly_backups_for_months' => 3,
             'keep_yearly_backups_for_years' => 0,
             'delete_oldest_backups_when_using_more_megabytes_than' => 5000,
         ],

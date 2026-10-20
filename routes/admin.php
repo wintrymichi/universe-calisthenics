@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\CollectionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\KeepAliveController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PreviewController;
@@ -25,6 +26,7 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
     ->name('admin.')
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::post('/sessione', KeepAliveController::class)->name('session.keep-alive');
 
         Route::post('/anteprima', [PreviewController::class, 'start'])->name('preview.start');
         Route::post('/anteprima/esci', [PreviewController::class, 'stop'])->name('preview.stop');

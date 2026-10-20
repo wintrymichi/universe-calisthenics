@@ -138,6 +138,9 @@
             @case('money')
                 <input type="text" inputmode="decimal" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
+            @case('email')
+                <input type="email" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" autocomplete="off" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>
+                @break
             @case('url')
                 <input type="text" inputmode="url" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break

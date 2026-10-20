@@ -73,6 +73,8 @@ class ContentSeeder extends Seeder
                 ['giorni' => 'Domenica', 'orario' => 'Chiuso'],
             ],
             'nota_orari' => null,
+            // Copiati dal vecchio sito, ma le lezioni del martedì e del venerdì iniziano alle 6:30.
+            'orari_da_verificare' => true,
             'instagram' => 'https://www.instagram.com/universecalisthenics',
             'facebook' => 'https://www.facebook.com/universecalisthenics',
         ];
@@ -81,7 +83,8 @@ class ContentSeeder extends Seeder
     /**
      * I 17 piani di /api/subscriptions.php. I piani "studenti" diventano un secondo prezzo
      * dello stesso abbonamento. Le liste "cosa comprende" sono quelle che il vecchio sito
-     * mostrava in base al nome del piano: vanno controllate una per una.
+     * mostrava in base al nome del piano, senza le frasi pubblicitarie: vanno controllate una
+     * per una. Dove il vecchio sito aveva solo un testo generico c'è un segnaposto.
      */
     private function plans(): array
     {
@@ -101,13 +104,11 @@ class ContentSeeder extends Seeder
             'Supporto tecnico dedicato',
         ];
         $kids = [
-            'Corsi dedicati bambini 6-14 anni',
+            'Corsi per bambini dai 6 ai 14 anni',
             'Istruttori specializzati',
-            'Approccio ludico e divertente',
-            'Sviluppo coordinazione e forza',
-            'Ambiente sicuro e controllato',
+            'Sviluppo di coordinazione e forza',
         ];
-        $other = ['Piano personalizzato', 'Flessibilità massima', 'Adatto a esigenze specifiche'];
+        $other = ['[Da completare: cosa comprende]'];
         $conditions = '[Da completare: rinnovo, sospensione, disdetta e validità]';
         $validity = '[Da completare: validità del pacchetto e condizioni]';
 
@@ -119,7 +120,7 @@ class ContentSeeder extends Seeder
             $this->plan('Ultimate plan con scheda personalizzata', 'abbonamenti', '12 mesi', 'Ultimate plan con scheda personalizzata inclusa.', [
                 ['Prezzo pieno', 1350, 4, 350, 1400],
                 ['Studenti', 1250, 4, 320, 1280],
-            ], $ultimate, $conditions),
+            ], [...$ultimate, 'Scheda di allenamento personalizzata'], $conditions),
             $this->plan('Premium plan', 'abbonamenti', '6 mesi', 'Piano avanzato per atleti esperti.', [
                 ['Prezzo pieno', 590, 2, 320, 640],
                 ['Studenti', 530, 2, 290, 580],
@@ -136,29 +137,21 @@ class ContentSeeder extends Seeder
             ], $kids, $conditions),
             $this->plan('Entrata singola', 'ingressi', '1 ingresso', 'Singolo accesso giornaliero.', [[null, 30]], [
                 'Accesso giornaliero singolo',
-                'Perfetto per provare la palestra',
-                'Nessun vincolo temporale',
                 'Accesso a tutti i corsi del giorno',
-                'Ideale per visitatori occasionali',
+                'Nessun vincolo temporale',
             ], $validity),
             $this->plan('10 ingressi', 'ingressi', '10 ingressi', 'Pacchetto di 10 ingressi.', [[null, 200]], [
-                'Pacchetto 10 ingressi',
                 'Validità estesa nel tempo',
-                'Flessibilità totale di utilizzo',
-                'Risparmio rispetto al singolo ingresso',
-                'Perfetto per frequenza saltuaria',
+                'Costa meno di 10 ingressi singoli',
             ], $validity),
             $this->plan('20 ingressi', 'ingressi', '20 ingressi', 'Pacchetto di 20 ingressi.', [[null, 350]], [
-                'Pacchetto 20 ingressi',
-                'Massimo risparmio per ingresso',
                 'Validità estesa nel tempo',
-                'Ideale per frequenza regolare',
-                'Miglior rapporto qualità-prezzo',
+                'Il prezzo per ingresso più basso',
             ], $validity),
             $this->plan('Lezione personal singola', 'personal', '1 lezione', 'Singola lezione con un personal trainer.', [[null, 50]], $other, $validity),
             $this->plan('20 lezioni personal', 'personal', '20 lezioni', 'Pacchetto di 20 lezioni personal.', [[null, 900]], $other, $validity),
             $this->plan('50 lezioni personal', 'personal', '50 lezioni', 'Pacchetto di 50 lezioni personal.', [[null, 2000]], $other, $validity),
-            $this->plan('Scheda personalizzata', 'extra', null, 'Scheda di allenamento personalizzata.', [[null, 60]], $other, '[Da completare: come si richiede e ogni quanto si aggiorna]'),
+            $this->plan('Scheda personalizzata', 'extra', '[Da verificare: sul vecchio sito la durata era «1»]', 'Scheda di allenamento personalizzata.', [[null, 60]], $other, '[Da completare: come si richiede e ogni quanto si aggiorna]'),
         ]];
     }
 
@@ -233,7 +226,7 @@ class ContentSeeder extends Seeder
                 'testo' => 'Corsi di gruppo, lezioni personal e schede di allenamento. Via Carzo 20, a 5 minuti a piedi dalla stazione di Paradiso.',
                 'immagine' => null,
                 'mostra_lezioni' => true,
-                'invito' => 'La prova in palestra è gratuita. Per prenotarla chiama o scrivi al '.self::PHONE.'.',
+                'invito' => 'La prova in palestra è gratuita [da verificare]. Per prenotarla chiama o scrivi al '.self::PHONE.'.',
             ]),
             $this->section('foto_testo', [
                 'titolo' => 'La palestra',
@@ -264,14 +257,14 @@ class ContentSeeder extends Seeder
         return $this->page('Abbonamenti', 'Prezzi e condizioni di abbonamenti, ingressi e lezioni personal di Universe Calisthenics a Paradiso.', true, 10, [
             $this->section('abbonamenti', [
                 'titolo' => 'Prezzi',
-                'testo' => 'Prezzi in franchi svizzeri. Gli abbonamenti si possono pagare anche a rate.',
+                'testo' => "Prezzi in franchi svizzeri. Gli abbonamenti si possono pagare anche a rate.\n[Da completare: chi ha diritto al prezzo studenti e quale documento serve]",
                 'gruppo' => 'tutti',
                 'stile' => 'completo',
                 'link_testo' => null,
                 'link_url' => null,
             ]),
             $this->section('invito', [
-                'titolo' => 'Prova gratuita',
+                'titolo' => 'Prova gratuita [da verificare]',
                 'testo' => 'Prima di iscriverti puoi provare un allenamento in palestra. Chiama o scrivi al '.self::PHONE.'.',
                 'link_testo' => 'Dove siamo',
                 'link_url' => '/contatti',
@@ -284,7 +277,7 @@ class ContentSeeder extends Seeder
         return $this->page('Orari', 'Orari dei corsi di calisthenics a Paradiso, giorno per giorno, e orari di apertura della palestra.', true, 20, [
             $this->section('orari', [
                 'titolo' => 'Orari dei corsi',
-                'testo' => "Calisthenics base, functional training e fat burning: un'introduzione al calisthenics adatta a tutti, che unisce lavoro funzionale e bruciagrassi. Al massimo 5 persone per lezione.",
+                'testo' => "Lezioni di gruppo di calisthenics base, functional training e fat burning, al massimo 5 persone per lezione.\n[Da completare: come si prenota un posto e cosa portare]",
                 'mostra_apertura' => true,
             ]),
         ]);
@@ -311,12 +304,12 @@ class ContentSeeder extends Seeder
             <p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, {$email}, telefono {$this->phone()}. [Da completare: nome della persona o della società titolare del trattamento]</p>
             <h3>Quando visiti il sito</h3>
             <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi. [Da completare: per quanti giorni l'hosting conserva questi registri]</p>
-            <p>Il sito usa un solo cookie tecnico, che serve alla sicurezza dei moduli e a restare collegati all'area clienti. Non usiamo cookie di statistica o di pubblicità né strumenti di analisi; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>
+            <p>Chi visita il sito non riceve cookie. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Non usiamo cookie di statistica o di pubblicità né strumenti di analisi; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>
             <h3>Area clienti</h3>
             <p>Se sei cliente, la palestra crea il tuo account con nome, cognome ed email. Nell'area clienti trovi le schede di allenamento preparate dal tuo allenatore, con gli eventuali allegati. Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi. Attraverso il sito non raccogliamo altri dati.</p>
             <p>Questi dati servono a darti il servizio per cui ti sei iscritto. Li vedono solo tu e gli amministratori della palestra.</p>
             <h3>Per quanto tempo li teniamo</h3>
-            <p>Account e schede restano finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento]. Il registro degli accessi si cancella dopo 12 mesi. Le copie di sicurezza si sovrascrivono dopo [Da completare: giorni di conservazione dei backup].</p>
+            <p>Account e schede restano finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento]. Il registro degli accessi si cancella dopo 12 mesi. Le copie di sicurezza (backup) si cancellano da sole dopo circa 6 mesi: fino ad allora possono contenere anche i dati di un account già cancellato.</p>
             <h3>A chi li affidiamo</h3>
             <p>Il sito è ospitato da [Da completare: fornitore di hosting e paese dei server]. Le email per reimpostare la password partono tramite [Da completare: servizio email]. Non vendiamo e non cediamo i dati ad altri.</p>
             <h3>I tuoi diritti</h3>

@@ -62,6 +62,11 @@ final class Field
         return new self($name, 'lines', $label, max: 200, maxItems: $maxItems, help: $help, default: []);
     }
 
+    public static function email(string $name, string $label, bool $required = false, string $help = '', string $width = 'full'): self
+    {
+        return new self($name, 'email', $label, $required, 254, help: $help, width: $width);
+    }
+
     public static function url(string $name, string $label, bool $required = false, string $help = ''): self
     {
         return new self($name, 'url', $label, $required, 500, help: $help);

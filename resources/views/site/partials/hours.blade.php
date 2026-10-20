@@ -19,4 +19,7 @@
     @if (! empty($settings['nota_orari']))
         <p class="hours__note">{{ Text::format($settings['nota_orari']) }}</p>
     @endif
+    @if (! empty($settings['orari_da_verificare']))
+        <p class="stamp hours__stamp">Orari di apertura da verificare</p>
+    @endif
 </div>

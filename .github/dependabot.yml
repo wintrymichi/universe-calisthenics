@@ -1,0 +1,20 @@
+# Aggiornamenti settimanali delle dipendenze: Dependabot apre una PR per ciascuno,
+# e i controlli (test, build, audit) partono da soli.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

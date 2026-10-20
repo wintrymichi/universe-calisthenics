@@ -26,10 +26,18 @@ class ClientEraser
         $planIds = $client->workoutPlans()->pluck('id')->all();
 
         DB::transaction(function () use ($client, $planIds) {
-            AuditLog::query()
-                ->where('user_id', $client->getKey())
-                ->orWhereIn('subject_id', [$client->getKey(), ...$planIds])
-                ->update(['subject_label' => 'Cliente eliminato', 'ip_address' => null]);
+            $id = $client->getKey();
+            $events = fn () => AuditLog::query()->where(fn ($query) => $query
+                ->where('user_id', $id)
+                ->orWhere('client_id', $id)
+                ->orWhere(fn ($query) => $query->where('subject_type', 'User')->where('subject_id', $id))
+                ->orWhere(fn ($query) => $query->where('subject_type', 'WorkoutPlan')->whereIn('subject_id', $planIds)));
+
+            // L'IP si toglie dagli eventi del cliente (accessi, tentativi sul suo account);
+            // resta quello degli amministratori che hanno lavorato sulle sue schede.
+            $events()->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $id))
+                ->update(['ip_address' => null]);
+            $events()->update(['subject_label' => 'Cliente eliminato', 'client_id' => null]);
 
             DB::table('sessions')->where('user_id', $client->getKey())->delete();
             DB::table('password_reset_tokens')->where('email', $client->email)->delete();

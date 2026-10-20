@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\WorkoutPlan;
 use App\Models\WorkoutPlanFile;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,10 @@ abstract class TestCase extends BaseTestCase
         if (blank(config('app.key'))) {
             config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         }
+
+        // I lavori "dopo la risposta" (per esempio l'email con il link per la password) partono
+        // subito: nei test l'applicazione resta la stessa tra le richieste e li rieseguirebbe.
+        Bus::withoutDispatchingAfterResponses();
     }
 
     /**

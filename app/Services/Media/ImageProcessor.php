@@ -22,9 +22,29 @@ class ImageProcessor
 {
     public const WIDTHS = [480, 960, 1600];
 
+    /** Vale anche per le foto allegate alle schede (PlanFileStorage). */
     public const MAX_PIXELS = 30_000_000;
 
     public function __construct(private AuditLogger $audit) {}
+
+    /**
+     * GD tiene in memoria la foto decodificata (circa 4 byte per pixel) più le copie ridotte:
+     * per una foto di 30 megapixel non bastano i 128 MB che molti hosting danno a PHP.
+     */
+    public static function raiseMemoryLimit(): void
+    {
+        $limit = trim((string) ini_get('memory_limit'));
+        $bytes = (int) $limit * match (strtolower(substr($limit, -1))) {
+            'g' => 1024 ** 3,
+            'm' => 1024 ** 2,
+            'k' => 1024,
+            default => 1,
+        };
+
+        if ($limit !== '-1' && $bytes < 512 * 1024 ** 2) {
+            @ini_set('memory_limit', '512M');
+        }
+    }
 
     /**
      * Whitelist di tipo e dimensione. "image" e "mimes" controllano il contenuto reale del file
@@ -45,7 +65,7 @@ class ImageProcessor
 
     public function store(UploadedFile $file, ?User $by, string $alt = ''): Media
     {
-        @ini_set('memory_limit', '512M');
+        self::raiseMemoryLimit();
 
         $manager = ImageManager::gd(autoOrientation: true, decodeAnimation: false, strip: true);
         $image = $manager->read($file->getRealPath(), FilePathImageDecoder::class);
