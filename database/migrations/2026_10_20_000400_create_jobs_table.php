@@ -8,8 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Coda delle email, usata solo con QUEUE_CONNECTION=database (hosting con mod_php):
-        // il cron la svuota ogni minuto (routes/console.php).
+        // Coda delle email per la password, usata solo dove PHP non può chiudere prima la risposta
+        // (mod_php, php-cgi: vedi App\Support\EarlyResponse); il cron la svuota ogni minuto.
         Schema::create('jobs', function (Blueprint $table) {
             $table->id();
             $table->string('queue')->index();

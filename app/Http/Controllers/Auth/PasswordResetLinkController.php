@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\EarlyResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -45,13 +46,13 @@ class PasswordResetLinkController extends Controller
             }
         };
 
-        // Con PHP-FPM il lavoro "dopo la risposta" parte quando la pagina è già arrivata al browser.
-        // Con mod_php la connessione resta aperta fino alla fine: lì serve QUEUE_CONNECTION=database,
-        // e il cron spedisce le email dalla coda (routes/console.php).
-        if (config('queue.default') === 'sync') {
+        // Con PHP-FPM e LiteSpeed l'email parte quando la pagina è già arrivata al browser. Altrove
+        // (mod_php, php-cgi) va nella coda nel database, che il cron svuota ogni minuto
+        // (routes/console.php): la richiesta fa lo stesso lavoro per ogni indirizzo.
+        if (app(EarlyResponse::class)->available()) {
             dispatch($send)->afterResponse();
         } else {
-            dispatch($send);
+            dispatch($send)->onConnection('database');
         }
 
         return back()->with('status', 'Se l\'indirizzo è registrato, riceverai un\'email con il link per scegliere una nuova password. Il link vale '.config('auth.passwords.users.expire').' minuti.');

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
+use App\Support\EarlyResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -141,21 +142,24 @@ class PasswordTest extends TestCase
         Notification::assertNothingSentTo($client);
     }
 
-    public function test_with_the_database_queue_the_reset_link_leaves_from_the_queue(): void
+    public function test_where_php_cannot_end_the_response_early_the_reset_link_leaves_from_the_queue(): void
     {
-        // Come su un hosting con mod_php: la risposta non aspetta l'invio, lo fa il cron.
-        config(['queue.default' => 'database']);
+        // Come con mod_php o php-cgi: un lavoro in coda per ogni indirizzo, registrato o no; l'email
+        // parte con il cron.
+        $this->mock(EarlyResponse::class)->shouldReceive('available')->andReturn(false);
         Notification::fake();
         $client = $this->client(['email' => 'lara@example.test']);
 
         $this->post('/password/dimenticata', ['email' => 'lara@example.test'])->assertSessionHas('status');
+        $this->post('/password/dimenticata', ['email' => 'nessuno@example.test'])->assertSessionHas('status');
 
         Notification::assertNothingSent();
-        $this->assertSame(1, DB::table('jobs')->count());
+        $this->assertSame(2, DB::table('jobs')->count());
 
-        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true])->assertSuccessful();
 
         Notification::assertSentTo($client, ResetPasswordNotification::class);
+        Notification::assertCount(1);
         $this->assertSame(0, DB::table('jobs')->count());
     }
 

@@ -5,10 +5,6 @@
 - PHP 8.3 con le estensioni `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd` (con supporto WebP),
   `mbstring`, `openssl`, `pdo_mysql`, `session`, `sodium`, `tokenizer`, `xml`, `zip`.
   Per le password serve il supporto Argon2id (`php -r "echo PASSWORD_ARGON2ID;"` deve stampare `argon2id`).
-- PHP eseguito con PHP-FPM o FastCGI: nella pagina `phpinfo()` dell'hosting, alla voce «Server API», compare
-  «FPM/FastCGI» o «CGI/FastCGI». Se compare «Apache 2.0 Handler» (`mod_php`), nel `.env` metti
-  `QUEUE_CONNECTION=database`: l'email per la password parte dalla coda con il cron e la risposta non
-  rivela se un indirizzo è registrato (vedi [sicurezza.md](sicurezza.md), eccezione 7).
 - MySQL 8 o MariaDB 10.6 o più recenti, con i programmi `mysqldump` (per i backup) e `mysql` (per il ripristino).
 - Composer 2.
 - Node 22, solo per compilare CSS e JavaScript. Si può compilare sul proprio computer e caricare la cartella `public/build`.
@@ -79,8 +75,13 @@ Aggiungi nel cron dell'hosting:
 
 Ogni giorno il cron pulisce i vecchi backup (01:30), fa il backup (02:00), cancella il registro attività
 scaduto (03:00) e controlla che l'ultimo backup sia recente (08:00); ogni ora toglie i link per la
-password scaduti. Con `QUEUE_CONNECTION=database`, ogni minuto spedisce le email in coda e ogni notte cancella gli invii rimasti bloccati. Senza il cron
-i backup non partono.
+password scaduti; ogni minuto spedisce le email per la password rimaste in coda, e ogni notte cancella
+quelle bloccate. Senza il cron i backup non partono.
+
+La coda si usa solo dove PHP non può chiudere la risposta prima dell'invio: `mod_php` («Apache 2.0
+Handler» alla voce «Server API» di `phpinfo()`) o php-cgi («CGI/FastCGI»). L'app se ne accorge da sola;
+su questi hosting, senza il cron, le email per la password non partono. Con PHP-FPM («FPM/FastCGI») e
+LiteSpeed la coda resta vuota.
 
 ## Permessi dei file
 

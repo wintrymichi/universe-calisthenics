@@ -17,8 +17,7 @@ Schedule::command('backup:monitor')->dailyAt('08:00');
 Schedule::command('auth:clear-resets')->hourly();
 Schedule::command('uc:pulisci-registro')->dailyAt('03:00');
 
-// Solo con QUEUE_CONNECTION=database (hosting con mod_php): spedisce le email in coda. Un invio rimasto
-// bloccato contiene l'indirizzo email e si cancella dopo un giorno.
-$queue = fn () => config('queue.default') === 'database';
-Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping(5)->when($queue);
-Schedule::command('queue:prune-failed --hours=24')->dailyAt('03:15')->when($queue);
+// Email per la password in coda, dove PHP non può chiudere prima la risposta (mod_php, php-cgi: vedi
+// App\Support\EarlyResponse). Un invio rimasto bloccato contiene l'indirizzo e si cancella dopo un giorno.
+Schedule::command('queue:work database --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping(5);
+Schedule::command('queue:prune-failed --hours=24')->dailyAt('03:15');
