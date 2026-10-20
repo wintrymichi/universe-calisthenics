@@ -25,6 +25,10 @@ Il sito pubblico e l'area clienti funzionano senza JavaScript. Il pannello usa u
 
 ## Provarlo sul proprio computer
 
+Il modo più rapido è lo script automatico: `scripts\windows\installa.bat` su Windows,
+`sudo scripts/linux/installa.sh` su Linux (vedi [installazione-automatica.md](docs/installazione-automatica.md)).
+A mano:
+
 Servono PHP 8.3 (con le estensioni gd, zip, sodium e pdo_sqlite), Composer e Node 22.
 
 ```sh
@@ -62,7 +66,8 @@ A ogni push GitHub esegue test, build e controllo delle vulnerabilità delle dip
 
 ## Documentazione
 
-- [Installazione sul server](docs/installazione.md)
+- [Installazione automatica (Linux e Windows)](docs/installazione-automatica.md)
+- [Installazione sul server, a mano](docs/installazione.md)
 - [Sicurezza: cosa è stato fatto e come](docs/sicurezza.md)
 - [Backup e ripristino](docs/backup.md)
 - [Dati personali (LPD e GDPR)](docs/privacy.md)

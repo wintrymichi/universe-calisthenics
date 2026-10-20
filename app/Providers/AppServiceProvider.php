@@ -5,8 +5,9 @@ namespace App\Providers;
 use App\Content\ContentRepository;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
-use App\Support\LoginThrottle;
 use App\Support\HtmlSanitizer;
+use App\Support\HttpLan;
+use App\Support\LoginThrottle;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -34,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($this->app->isProduction()) {
             URL::forceHttps();
+        }
+
+        // Solo per prove in rete locale, mai in produzione (vedi HttpLan).
+        if (HttpLan::enabled()) {
+            config(['session.secure' => false]);
         }
 
         Paginator::defaultView('partials.pagination');
