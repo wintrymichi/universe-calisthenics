@@ -5,6 +5,10 @@
 - PHP 8.3 con le estensioni `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd` (con supporto WebP),
   `mbstring`, `openssl`, `pdo_mysql`, `session`, `sodium`, `tokenizer`, `xml`, `zip`.
   Per le password serve il supporto Argon2id (`php -r "echo PASSWORD_ARGON2ID;"` deve stampare `argon2id`).
+- PHP eseguito con PHP-FPM o FastCGI: nella pagina `phpinfo()` dell'hosting, alla voce «Server API», compare
+  «FPM/FastCGI» o «CGI/FastCGI». Se compare «Apache 2.0 Handler» (`mod_php`), nel `.env` metti
+  `QUEUE_CONNECTION=database`: l'email per la password parte dalla coda con il cron e la risposta non
+  rivela se un indirizzo è registrato (vedi [sicurezza.md](sicurezza.md), eccezione 7).
 - MySQL 8 o MariaDB 10.6 o più recenti, con i programmi `mysqldump` (per i backup) e `mysql` (per il ripristino).
 - Composer 2.
 - Node 22, solo per compilare CSS e JavaScript. Si può compilare sul proprio computer e caricare la cartella `public/build`.
@@ -75,7 +79,8 @@ Aggiungi nel cron dell'hosting:
 
 Ogni giorno il cron pulisce i vecchi backup (01:30), fa il backup (02:00), cancella il registro attività
 scaduto (03:00) e controlla che l'ultimo backup sia recente (08:00); ogni ora toglie i link per la
-password scaduti. Senza il cron i backup non partono.
+password scaduti. Con `QUEUE_CONNECTION=database`, ogni minuto spedisce le email in coda e ogni notte cancella gli invii rimasti bloccati. Senza il cron
+i backup non partono.
 
 ## Permessi dei file
 
@@ -110,17 +115,14 @@ server {
 
     # ssl_certificate e ssl_certificate_key: quelli dell'hosting
 
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    include snippets/universe-calisthenics-header.conf;
 
     location ~ /\.(?!well-known) { deny all; }
 
     # Solo le foto WebP generate dal sito, mai script.
     location ^~ /media/ {
         location ~ ^/media/[a-z0-9]+/[0-9]+\.webp$ {
-            add_header X-Content-Type-Options "nosniff" always;
+            include snippets/universe-calisthenics-header.conf;
             add_header Content-Security-Policy "default-src 'none'; sandbox" always;
             expires 30d;
         }
@@ -128,7 +130,7 @@ server {
     }
 
     location ^~ /build/assets/ {
-        add_header X-Content-Type-Options "nosniff" always;
+        include snippets/universe-calisthenics-header.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
     }
@@ -149,8 +151,19 @@ server {
 }
 ```
 
+In nginx un blocco `location` che ha i suoi `add_header` perde quelli del blocco `server`: per questo gli
+header comuni stanno in un file a parte, incluso in tutti e tre i punti. Crea il file
+`/etc/nginx/snippets/universe-calisthenics-header.conf`:
+
+```nginx
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+```
+
 Gli header di sicurezza delle pagine (compresa la Content-Security-Policy) li aggiunge l'app; quelli
-qui sopra coprono i file statici.
+del file qui sopra coprono i file statici.
 
 HSTS vale anche per i sottodomini (`includeSubDomains`): prima di andare online controlla che tutti i
 sottodomini usati, per esempio quello della webmail, funzionino in HTTPS.

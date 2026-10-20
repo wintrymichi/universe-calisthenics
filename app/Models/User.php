@@ -55,6 +55,19 @@ class User extends Authenticatable
         });
     }
 
+    /**
+     * L'account con questa email, identica carattere per carattere. MySQL e MariaDB confrontano il
+     * testo senza badare ad accenti e larghezza dei caratteri (michéle@ troverebbe michele@): una
+     * variante non deve aprire l'account, né aggirare i suoi limiti ai tentativi con limiti suoi.
+     */
+    public static function findByEmail(string $email): ?self
+    {
+        $email = mb_strtolower(trim($email));
+        $user = static::query()->where('email', $email)->first();
+
+        return $user !== null && hash_equals($user->email, $email) ? $user : null;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

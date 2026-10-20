@@ -106,6 +106,21 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_a_variant_of_the_email_with_accents_or_wide_letters_does_not_log_in(): void
+    {
+        // MySQL e MariaDB troverebbero l'account anche con queste varianti, ognuna con un suo limite
+        // ai tentativi: il test conta soprattutto nella CI su MariaDB.
+        $this->client(['email' => 'michele@example.test', 'password' => self::PASSWORD]);
+
+        foreach (['michéle@example.test', 'mìchele@example.test', 'ｍichele@example.test'] as $i => $variant) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.2.'.($i + 1)])
+                ->from('/accedi')
+                ->post('/accedi', ['email' => $variant, 'password' => self::PASSWORD])
+                ->assertSessionHasErrors(['email' => 'Credenziali non valide.']);
+            $this->assertGuest();
+        }
+    }
+
     public function test_attempts_from_elsewhere_do_not_block_the_browser_already_used_to_log_in(): void
     {
         $this->admin(['email' => 'michele@example.test', 'password' => self::PASSWORD, 'two_factor_confirmed_at' => null]);

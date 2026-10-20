@@ -12,6 +12,7 @@
 | Cookie di sessione | Come sopra | Restare collegati, proteggere i moduli | Browser | Fino alla chiusura della sessione |
 | Cookie `uc_dispositivo`: un codice casuale e l'hash dell'email, cifrati | Chi ha fatto un accesso completo | Non bloccare il titolare quando altri provano password sul suo account | Browser | 180 giorni |
 | Link per la password (solo l'hash) | Chi lo chiede | Reimpostare la password | Database | 30 minuti |
+| Coda delle email, solo con `QUEUE_CONNECTION=database` | Chi chiede il link per la password | Spedire l'email dopo la risposta | Database, tabelle `jobs` e `failed_jobs` | Fino all'invio, di solito meno di un minuto; un invio bloccato al massimo un giorno |
 | Contatori dei tentativi di accesso (email e IP) | Chi prova ad accedere | Bloccare chi prova password a caso | Cache nel database | Al massimo un'ora |
 | Log degli errori | Nessuno in particolare; mai password | Correggere i guasti | `storage/logs` | 30 giorni (`LOG_DAILY_DAYS`) |
 | Backup cifrati di tutto quanto sopra | Tutti | Recupero dopo un guasto | `BACKUP_LOCAL_PATH` | Circa 6 mesi (vedi [backup.md](backup.md)) |

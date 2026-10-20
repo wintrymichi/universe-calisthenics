@@ -10,10 +10,10 @@ sul server.
 | --- | --- |
 | Hash robusto, mai in chiaro né nei log | Argon2id (64 MB, 4 iterazioni; `config/hashing.php`, `.env`). Le password non finiscono mai nei log, nel registro attività o nella sessione dopo un errore (`bootstrap/app.php`, `dontFlash`). Test: `AuthenticationTest`, `ClientManagementTest`. |
 | Policy minima | Almeno 12 caratteri, al massimo 128; in produzione si rifiutano le password comparse in violazioni note, inviando al servizio solo i primi 5 caratteri dell'hash SHA-1 (`app/Support/PasswordRules.php`). Test: `PasswordTest`. |
-| Limite ai tentativi per IP e per account | Per account e IP: 5 al minuto. Per account da qualunque IP: 10 ogni 15 minuti. Per IP su qualunque account: 60 all'ora. Il browser in cui l'account ha già fatto un accesso completo riceve un cookie «dispositivo» e ha un limite suo (5 al minuto, 20 all'ora): così chi prova password a caso su un'email non blocca il titolare dal suo solito browser (`app/Support/LoginThrottle.php`). Anche i codici 2FA e le richieste di reset hanno un limite. I blocchi finiscono nel registro attività. Test: `AuthenticationTest`, `TwoFactorTest`. |
+| Limite ai tentativi per IP e per account | Per account e IP: 5 al minuto. Per account da qualunque IP: 10 ogni 15 minuti. Per IP su qualunque account: 60 all'ora. Il browser in cui l'account ha già fatto un accesso completo riceve un cookie «dispositivo» e ha un limite suo (5 al minuto, 20 all'ora): così chi prova password a caso su un'email non blocca il titolare dal suo solito browser (`app/Support/LoginThrottle.php`). Anche i codici 2FA e le richieste di reset hanno un limite. I blocchi finiscono nel registro attività. Vale solo l'email identica a quella registrata: MySQL e MariaDB troverebbero l'account anche con una variante accentata o con caratteri larghi (michéle@ per michele@), che così avrebbe un limite suo; una variante non apre l'account e non riceve il link (`User::findByEmail`). Test: `AuthenticationTest`, `TwoFactorTest`, `PasswordTest`, anche su MariaDB. |
 | 2FA (TOTP) obbligatoria per gli amministratori | Laravel Fortify con conferma del primo codice e 8 codici di recupero monouso. Un amministratore senza 2FA attiva può solo attivarla: il resto del pannello è bloccato (`EnsureTwoFactorIsConfirmed`). Il segreto è cifrato nel database. Se un amministratore perde il telefono, un altro amministratore azzera 2FA e password dal pannello, oppure si usa `php artisan uc:sblocca-admin` sul server. Test: `TwoFactorTest`, `AdminManagementTest`, `ConsoleCommandsTest`. |
 | Password temporanea da cambiare al primo accesso | Generata a caso per ogni account (16 caratteri, mai uguale tra due account), mostrata una sola volta a chi crea l'account, valida 7 giorni. Finché non viene cambiata si apre solo la pagina per cambiarla (`EnsurePasswordIsChanged`). Test: `PasswordTest`, `ClientManagementTest`. |
-| Reset con link monouso e scadenza breve | Token monouso salvato come hash, valido 30 minuti, senza l'email nell'indirizzo. La risposta è la stessa e arriva nello stesso tempo che l'email sia registrata o no: il link si prepara e si spedisce dopo aver risposto (`app/Http/Controllers/Auth/PasswordResetLinkController.php`). Gli account disattivati non ricevono email. Dopo il reset le altre sessioni si chiudono. Test: `PasswordTest`. |
+| Reset con link monouso e scadenza breve | Token monouso salvato come hash, valido 30 minuti, senza l'email nell'indirizzo. La risposta è la stessa e arriva nello stesso tempo che l'email sia registrata o no: il link si prepara e si spedisce dopo aver risposto, o dalla coda con `QUEUE_CONNECTION=database` (`app/Http/Controllers/Auth/PasswordResetLinkController.php`). Gli account disattivati non ricevono email. Dopo il reset le altre sessioni si chiudono. Test: `PasswordTest`. |
 
 ## Sessioni
 
@@ -64,7 +64,7 @@ sul server.
 | --- | --- |
 | Nessuna credenziale nel repository | Configurazione solo da `.env`, escluso da `.gitignore`; `.env.example` contiene solo nomi e commenti. Seeder e factory non contengono password fisse. |
 | Segreti già committati | Il vecchio sito in `legacy/sito-attuale` contiene in chiaro la password dell'amministratore del vecchio pannello e la password iniziale uguale per tutti i clienti. Vanno considerate pubbliche: vedi [legacy/README.md](../legacy/README.md). Nessuna chiave di servizi esterni trovata. |
-| Dipendenze aggiornate, audit, versioni bloccate | `composer.lock` e `package-lock.json` nel repository, versioni esatte in `package.json`. La CI esegue `composer audit` e `npm audit` a ogni push; Dependabot propone gli aggiornamenti ogni settimana. Alla consegna: nessuna vulnerabilità nota. |
+| Dipendenze aggiornate, audit, versioni bloccate | `composer.lock` e `package-lock.json` nel repository, versioni esatte in `package.json`. A ogni pull request e sul ramo principale la CI esegue `composer audit`, `npm audit` e i test, sia su SQLite sia su MariaDB 10.11; le azioni di GitHub sono fissate a un commit. Dependabot propone gli aggiornamenti ogni settimana, azioni comprese. Alla consegna: nessuna vulnerabilità nota. |
 
 ## Dati personali (LPD e GDPR)
 
@@ -103,7 +103,10 @@ dal livello `warning`. Test: `AuthenticationTest`, `HttpSecurityTest`.
 6. **Controllo delle password violate.** Usa il servizio Have I Been Pwned: se il server non lo raggiunge,
    la password viene accettata se rispetta le altre regole.
 7. **Email dopo la risposta.** Con PHP-FPM (il caso più comune) l'email per la password parte dopo che la
-   pagina è già arrivata al browser. Con `mod_php` la connessione può restare aperta qualche istante in più.
+   pagina è già arrivata al browser. Con `mod_php` la risposta si chiude solo dopo l'invio, e la differenza di
+   tempo tra email registrate e no resta misurabile: in quel caso nel `.env` va messo `QUEUE_CONNECTION=database`,
+   e l'email parte dalla coda con il cron, entro un minuto. Da controllare quando si sceglie l'hosting
+   (vedi [installazione.md](installazione.md)).
 8. **Cancellazione su richiesta.** Il cliente non cancella da solo il proprio account: lo chiede alla
    palestra e lo fa un amministratore (l'esportazione invece è autonoma).
 9. **Vecchio sito.** Va spento e le sue credenziali vanno cambiate: vedi [legacy/README.md](../legacy/README.md).

@@ -127,6 +127,38 @@ class PasswordTest extends TestCase
         );
     }
 
+    public function test_a_variant_of_the_email_with_accents_or_wide_letters_gets_no_reset_link(): void
+    {
+        Notification::fake();
+        $client = $this->client(['email' => 'lara@example.test']);
+
+        foreach (['lára@example.test', 'ｌara@example.test'] as $variant) {
+            $this->from('/password/dimenticata')->post('/password/dimenticata', ['email' => $variant])
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('status');
+        }
+
+        Notification::assertNothingSentTo($client);
+    }
+
+    public function test_with_the_database_queue_the_reset_link_leaves_from_the_queue(): void
+    {
+        // Come su un hosting con mod_php: la risposta non aspetta l'invio, lo fa il cron.
+        config(['queue.default' => 'database']);
+        Notification::fake();
+        $client = $this->client(['email' => 'lara@example.test']);
+
+        $this->post('/password/dimenticata', ['email' => 'lara@example.test'])->assertSessionHas('status');
+
+        Notification::assertNothingSent();
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+
+        Notification::assertSentTo($client, ResetPasswordNotification::class);
+        $this->assertSame(0, DB::table('jobs')->count());
+    }
+
     public function test_inactive_accounts_receive_no_reset_link(): void
     {
         Notification::fake();

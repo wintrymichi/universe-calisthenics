@@ -53,7 +53,7 @@ class FortifyServiceProvider extends ServiceProvider
             $email = Str::lower(trim((string) $request->input('email')));
             $password = (string) $request->input('password');
 
-            $user = User::where('email', $email)->first();
+            $user = User::findByEmail($email);
 
             // Una verifica dell'hash avviene sempre, anche se l'account non esiste,
             // così il tempo di risposta non rivela quali email sono registrate.
