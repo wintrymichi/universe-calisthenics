@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | HTTP in rete locale (solo prove)
+    |--------------------------------------------------------------------------
+    |
+    | Con ALLOW_HTTP_LAN=true il sito funziona anche senza HTTPS, per provarlo
+    | in una rete locale senza certificato. In produzione non ha effetto:
+    | vedi App\Support\HttpLan e docs/installazione-automatica.md.
+    |
+    */
+
+    'allow_http_lan' => (bool) env('ALLOW_HTTP_LAN', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

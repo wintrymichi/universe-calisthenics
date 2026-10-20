@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\HttpLan;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,7 @@ class CheckSetup extends Command
         $this->check('Chiave dell\'applicazione (APP_KEY)', filled(config('app.key')), 'error', 'genera la chiave con php artisan key:generate');
         $this->check('Indirizzo del sito in HTTPS (APP_URL)', str_starts_with((string) config('app.url'), 'https://'), $production ? 'error' : 'warn', 'APP_URL deve iniziare con https://');
 
+        $this->check('HTTP in rete locale spento (ALLOW_HTTP_LAN)', ! HttpLan::requested(), $production ? 'error' : 'warn', $production ? 'in produzione viene ignorato, ma va tolto dal .env' : 'il sito accetta HTTP: solo per prove in rete locale');
         $this->check('Cookie di sessione solo HTTPS (SESSION_SECURE_COOKIE)', (bool) config('session.secure'), $production ? 'error' : 'warn');
         $this->check('Cookie di sessione HttpOnly e SameSite=Strict', config('session.http_only') && config('session.same_site') === 'strict', 'error');
         $this->check('Sessioni cifrate (SESSION_ENCRYPT)', (bool) config('session.encrypt'), 'warn');

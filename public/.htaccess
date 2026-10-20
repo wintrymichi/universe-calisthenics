@@ -9,7 +9,11 @@
 
     # Solo HTTPS: ogni richiesta in chiaro viene spostata sull'indirizzo sicuro.
     # X-Forwarded-Proto serve quando il certificato è gestito da un proxy davanti al server.
+    # Per le prove in rete locale senza certificato la configurazione di Apache (non questo file)
+    # può impostare la variabile ALLOW_HTTP_LAN=1: vedi docs/installazione-automatica.md.
     RewriteCond %{HTTPS} !=on
+    RewriteCond %{ENV:ALLOW_HTTP_LAN} !=1
+    RewriteCond %{ENV:REDIRECT_ALLOW_HTTP_LAN} !=1
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

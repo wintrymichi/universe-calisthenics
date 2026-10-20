@@ -54,7 +54,7 @@ sul server.
 
 | Requisito | Come è fatto |
 | --- | --- |
-| Solo HTTPS con HSTS | Redirect a HTTPS in `public/.htaccess` (o nella configurazione nginx di [installazione.md](installazione.md)); HSTS di un anno con sottodomini in produzione. |
+| Solo HTTPS con HSTS | Redirect a HTTPS in `public/.htaccess` (o nella configurazione nginx di [installazione.md](installazione.md)); HSTS di un anno con sottodomini in produzione. Per le prove in rete locale `ALLOW_HTTP_LAN=true` fa funzionare il sito in HTTP, ma con `APP_ENV=production` non ha effetto e `uc:controlla` lo segnala da correggere (`app/Support/HttpLan.php`, [installazione-automatica.md](installazione-automatica.md)). Test: `HttpLanTest`. |
 | Content-Security-Policy restrittiva | Tutto da `'self'`, niente `unsafe-inline` né `unsafe-eval`, `object-src 'none'`, `base-uri` e `form-action 'self'`, `frame-ancestors 'none'` (`SecurityHeaders`). I caratteri tipografici sono sul server: nessuna risorsa esterna. |
 | X-Content-Type-Options, Referrer-Policy, clickjacking | `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Permissions-Policy e Cross-Origin-Opener-Policy su ogni pagina; gli stessi header sui file statici via `.htaccess`. Le pagine riservate hanno `Cache-Control: no-store`. Test: `HttpSecurityTest`. |
 

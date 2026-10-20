@@ -1,5 +1,8 @@
 # Installazione sul server
 
+Per installare tutto in automatico (Linux o Windows) vedi [installazione-automatica.md](installazione-automatica.md).
+Qui sotto i passi a mano, utili su un hosting condiviso o per capire che cosa fanno gli script.
+
 ## Cosa serve
 
 - PHP 8.3 con le estensioni `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd` (con supporto WebP),
@@ -116,8 +119,6 @@ server {
 
     # ssl_certificate e ssl_certificate_key: quelli dell'hosting
 
-    include snippets/universe-calisthenics-header.conf;
-
     location ~ /\.(?!well-known) { deny all; }
 
     # Solo le foto WebP generate dal sito, mai script.
@@ -137,6 +138,7 @@ server {
     }
 
     location / {
+        include snippets/universe-calisthenics-header.conf;
         try_files $uri $uri/ /index.php?$query_string;
     }
 
@@ -153,7 +155,8 @@ server {
 ```
 
 In nginx un blocco `location` che ha i suoi `add_header` perde quelli del blocco `server`: per questo gli
-header comuni stanno in un file a parte, incluso in tutti e tre i punti. Crea il file
+header comuni stanno in un file a parte, incluso nei tre blocchi che servono file statici (non in quello di
+`index.php`, dove li manda già l'app: sarebbero doppi). Crea il file
 `/etc/nginx/snippets/universe-calisthenics-header.conf`:
 
 ```nginx
