@@ -1,0 +1,9 @@
+# Ricostruito (non scaricato dal server): fa sì che /about, /services, /contact, ...
+# carichino index.html, come serve a un'app React con React Router.
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/api/
+RewriteRule . /index.html [L]
