@@ -87,7 +87,7 @@ body {
 }
 
 .admin-nav a[aria-current='page'] {
-    background: var(--ink);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -228,7 +228,7 @@ body {
     margin-top: 16px;
     padding: 12px 16px;
     border: var(--line);
-    background: #fbfaf7;
+    background: var(--paper-soft);
     font-size: 15px;
 }
 
@@ -435,7 +435,8 @@ body {
 }
 
 .tabs a[aria-current='true'] {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -462,7 +463,8 @@ body {
 }
 
 .pagination [aria-current='page'] span {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -673,7 +675,7 @@ body {
 /* Editor di testo (Tiptap) */
 .richtext {
     border: 2px solid var(--ink);
-    background: #fbfaf7;
+    background: var(--paper);
 }
 
 .richtext__toolbar {
@@ -696,7 +698,8 @@ body {
 }
 
 .richtext__toolbar button[aria-pressed='true'] {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
