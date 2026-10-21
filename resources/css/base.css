@@ -1,6 +1,7 @@
 /*
  * Universe Calisthenics: base comune a sito, area clienti e pannello.
- * Carta chiara, inchiostro nero, righe al posto delle ombre. Font serviti dal sito stesso.
+ * Fondo bianco, inchiostro blu notte, righe al posto delle ombre; il blu del logo per pulsanti e
+ * link. Font serviti dal sito stesso.
  */
 @import '@fontsource/big-shoulders-display/latin-700';
 @import '@fontsource/big-shoulders-display/latin-900';
@@ -12,11 +13,12 @@
 @import '@fontsource/ibm-plex-mono/latin-600';
 
 :root {
-    --paper: #efede8;
-    --paper-deep: #e3e0d8;
-    --ink: #121212;
-    --ink-soft: #45443f;
-    --stone: #c9c6be;
+    --paper: #ffffff;
+    --paper-soft: #f3f6fc;
+    --paper-deep: #e8eef9;
+    --ink: #0d2a5c;
+    --ink-soft: #435270;
+    --stone: #d5e1f3;
     --blue: #0f56d0;
     --blue-ink: #0a1f6e;
     --red: #b3261e;
@@ -209,8 +211,8 @@ mark.todo {
     gap: 8px;
     min-height: 44px;
     padding: 10px 18px;
-    border: 2px solid var(--ink);
-    background: var(--ink);
+    border: 2px solid var(--blue);
+    background: var(--blue);
     color: var(--paper);
     font: 600 16px/1.2 var(--font-body);
     text-decoration: none;
@@ -224,6 +226,7 @@ mark.todo {
 }
 
 .btn--ghost {
+    border-color: var(--ink);
     background: transparent;
     color: var(--ink);
 }
@@ -295,7 +298,7 @@ textarea {
     padding: 9px 12px;
     border: 2px solid var(--ink);
     border-radius: 0;
-    background: #fbfaf7;
+    background: var(--paper);
     color: var(--ink);
     font: 400 16px/1.4 var(--font-body);
 }
@@ -329,7 +332,7 @@ textarea:focus {
     width: 22px;
     height: 22px;
     margin: 1px 0 0;
-    accent-color: var(--ink);
+    accent-color: var(--blue);
     flex: none;
 }
 
@@ -349,7 +352,7 @@ textarea:focus {
 .notice {
     border: var(--rule);
     padding: 12px 16px;
-    background: #fbfaf7;
+    background: var(--paper-soft);
     font-weight: 600;
 }
 

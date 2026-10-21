@@ -108,7 +108,7 @@
 
 .site-nav .site-nav__cta {
     padding: 10px 14px;
-    background: var(--ink);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -671,11 +671,25 @@
     padding-bottom: 18px;
 }
 
-/* Riquadro scuro */
+/* Riquadro blu */
 .callout {
-    background: var(--ink);
+    background: var(--blue);
     color: var(--paper);
     padding: 28px var(--gutter);
+}
+
+/* Sul blu il rosso dei segnaposto non si legge: diventa un'etichetta rossa con il testo bianco. */
+.callout mark.todo {
+    padding: 0 0.15em;
+    background: var(--red);
+    color: var(--paper);
+}
+
+/* Sui fondi colorati l'anello blu del focus non si vede: diventa bianco. */
+.preview-bar :focus-visible,
+.callout :focus-visible,
+.site-footer :focus-visible {
+    outline-color: var(--paper);
 }
 
 .callout h2 {
