@@ -815,7 +815,8 @@ fi
 
 # Backup cifrati in una cartella fuori dal sito (docs/backup.md).
 mkdir -p "$CARTELLA_BACKUP"
-chown "$UTENTE_WEB:$UTENTE_WEB" "$CARTELLA_BACKUP"
+# -R: le versioni precedenti facevano i backup con www-data, e ora l'utente del sito deve poterli gestire.
+chown -R "$UTENTE_WEB:$UTENTE_WEB" "$CARTELLA_BACKUP"
 chmod 700 "$CARTELLA_BACKUP"
 [[ -n "$(env_leggi "$ENV" BACKUP_LOCAL_PATH)" ]] || env_scrivi "$ENV" BACKUP_LOCAL_PATH "$CARTELLA_BACKUP"
 [[ -n "$(env_leggi "$ENV" BACKUP_ARCHIVE_PASSWORD)" ]] || env_scrivi "$ENV" BACKUP_ARCHIVE_PASSWORD "$(casuale 40)"
@@ -1250,7 +1251,7 @@ fi
 cat >/usr/local/bin/universe-artisan <<COMANDO
 #!/bin/sh
 # Scritto da scripts/linux/installa.sh. Uso: sudo universe-artisan uc:sblocca-admin EMAIL
-cd ${CARTELLA} && exec runuser -u ${UTENTE_WEB} -- ${PHP} artisan "\$@"
+cd '${CARTELLA}' && exec runuser -u '${UTENTE_WEB}' -- '${PHP}' artisan "\$@"
 COMANDO
 chmod 755 /usr/local/bin/universe-artisan
 
