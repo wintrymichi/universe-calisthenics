@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installa Universe Calisthenics su un server Linux, con tutte le dipendenze:
-# PHP 8.3 con le estensioni, Composer, Node 22, MariaDB, nginx o Apache, certificato HTTPS,
-# cron, firewall e avvio automatico. Si può rilanciare: aggiorna senza perdere dati e segreti.
+# PHP 8.3 con le estensioni, Composer, Node 22, MariaDB (o il MySQL già presente), nginx o Apache,
+# certificato HTTPS, cron, firewall e avvio automatico. Si può rilanciare: aggiorna senza perdere dati
+# e segreti. Su un server che ospita già altro non toglie pacchetti e non tocca gli altri siti.
 #
 #   sudo scripts/linux/installa.sh --help
 #
@@ -20,7 +21,9 @@ NODE_MAGGIORE=22
 # Valori predefiniti, cambiabili con le opzioni.
 CARTELLA=/var/www/universe-calisthenics
 DOMINIO=""
-SERVER_WEB=nginx
+SERVER_WEB=""
+PORTA_HTTP=""
+PORTA_HTTPS=""
 HTTP_LAN=no
 AMBIENTE=""
 LETSENCRYPT_EMAIL=""
@@ -42,8 +45,9 @@ aiuto() {
     cat <<'TESTO'
 Uso: sudo scripts/linux/installa.sh [opzioni]
 
-Senza opzioni installa il sito in HTTPS (certificato autofirmato) su questo server, con nginx,
-usando come indirizzo il primo IP della macchina.
+Senza opzioni installa il sito in HTTPS (certificato autofirmato) su questo server, usando come
+indirizzo il primo IP della macchina. Usa il server web e il database che ci sono già (Apache o nginx,
+MySQL o MariaDB); se mancano installa nginx e MariaDB.
 
   --dominio NOME            Nome o IP del sito (es. universecalisthenics.ch o 192.168.1.20)
   --letsencrypt EMAIL       Certificato gratuito Let's Encrypt per --dominio (serve un dominio
@@ -51,7 +55,10 @@ usando come indirizzo il primo IP della macchina.
   --http-lan                Niente HTTPS: solo per prove in una rete locale (APP_ENV=staging,
                             ALLOW_HTTP_LAN=true). Mai su un server raggiungibile da Internet.
   --ambiente NOME           production (predefinito) o staging. Con --http-lan è sempre staging.
-  --server nginx|apache     Server web (predefinito: nginx)
+  --server nginx|apache     Server web (predefinito: quello già presente, altrimenti nginx)
+  --porta-http NUMERO       Porta HTTP (predefinita: 80). Utile se la 80 è già usata da un altro
+                            programma, per esempio --porta-http 8080
+  --porta-https NUMERO      Porta HTTPS (predefinita: 443), per esempio --porta-https 8443
   --cartella PERCORSO       Dove installare il sito (predefinito: /var/www/universe-calisthenics)
   --admin-email EMAIL       Crea il primo amministratore (con --admin-nome e --admin-cognome)
   --admin-nome NOME
@@ -105,6 +112,8 @@ while [[ $# -gt 0 ]]; do
         --http-lan) HTTP_LAN=si ;;
         --ambiente) AMBIENTE=$(valore "$@"); shift ;;
         --server) SERVER_WEB=$(valore "$@"); shift ;;
+        --porta-http) PORTA_HTTP=$(valore "$@"); shift ;;
+        --porta-https) PORTA_HTTPS=$(valore "$@"); shift ;;
         --cartella) CARTELLA=$(valore "$@"); shift ;;
         --admin-email) ADMIN_EMAIL=$(valore "$@"); shift ;;
         --admin-nome) ADMIN_NOME=$(valore "$@"); shift ;;
@@ -126,7 +135,14 @@ done
 [[ $EUID -eq 0 ]] || errore "lancia lo script come root: sudo $0 [opzioni]"
 [[ -t 0 ]] || INTERATTIVO=no
 
-case "$SERVER_WEB" in nginx|apache) ;; *) errore "--server deve essere nginx o apache" ;; esac
+case "$SERVER_WEB" in ''|nginx|apache) ;; *) errore "--server deve essere nginx o apache" ;; esac
+for porta in "$PORTA_HTTP" "$PORTA_HTTPS"; do
+    [[ -z "$porta" ]] || { [[ "$porta" =~ ^[0-9]+$ ]] && (( porta >= 1 && porta <= 65535 )); } \
+        || errore "porta non valida: $porta"
+done
+PORTA_HTTP=${PORTA_HTTP:-80}
+PORTA_HTTPS=${PORTA_HTTPS:-443}
+[[ $PORTA_HTTP != "$PORTA_HTTPS" ]] || errore "--porta-http e --porta-https devono essere diverse"
 
 # La password SMTP non passa mai dalla riga di comando (finirebbe nella cronologia e nel registro di sudo).
 if [[ -n "$MAIL_PASSWORD_FILE" ]]; then
@@ -151,6 +167,9 @@ if [[ $HTTP_LAN == si && -n "$LETSENCRYPT_EMAIL" ]]; then
 fi
 if [[ -n "$LETSENCRYPT_EMAIL" && -z "$DOMINIO" ]]; then
     errore "--letsencrypt richiede --dominio"
+fi
+if [[ -n "$LETSENCRYPT_EMAIL" && $PORTA_HTTP != 80 ]]; then
+    errore "--letsencrypt richiede la porta 80: Let's Encrypt controlla il dominio solo lì"
 fi
 if [[ -n "$ADMIN_EMAIL" && ( -z "$ADMIN_NOME" || -z "$ADMIN_COGNOME" ) ]]; then
     errore "con --admin-email servono anche --admin-nome e --admin-cognome"
@@ -240,7 +259,7 @@ env_scrivi() {
         valore=${valore//\\/\\\\}; valore=${valore//\"/\\\"}; valore=${valore//\$/\\\$}
         riga="${chiave}=\"${valore}\""
     fi
-    CHIAVE="$chiave" RIGA="$riga" php -r '
+    CHIAVE="$chiave" RIGA="$riga" "$PHP" -r '
         $file = $argv[1];
         $chiave = getenv("CHIAVE");
         $riga = getenv("RIGA");
@@ -260,7 +279,7 @@ scarica() {
 }
 
 artisan() {
-    (cd "$CARTELLA" && runuser -u "$UTENTE_WEB" -- php artisan "$@")
+    (cd "$CARTELLA" && runuser -u "$UTENTE_WEB" -- "$PHP" artisan "$@")
 }
 
 # --- Sistema operativo ------------------------------------------------------------------------
@@ -302,22 +321,171 @@ fi
 [[ "$DOMINIO" =~ ^[A-Za-z0-9.-]+$ ]] || errore "--dominio non valido: $DOMINIO"
 
 if [[ $DOMINIO =~ ^[0-9.]+$ ]]; then DOMINIO_IP=si; else DOMINIO_IP=no; fi
+# ":8443" quando la porta non è quella normale, altrimenti niente.
+SUFFISSO_HTTP=""; [[ $PORTA_HTTP == 80 ]] || SUFFISSO_HTTP=":$PORTA_HTTP"
+SUFFISSO_HTTPS=""; [[ $PORTA_HTTPS == 443 ]] || SUFFISSO_HTTPS=":$PORTA_HTTPS"
 if [[ $HTTP_LAN == si ]]; then
-    URL_SITO="http://$DOMINIO"
+    URL_SITO="http://$DOMINIO$SUFFISSO_HTTP"
     avviso "modalità HTTP per la rete locale: il traffico non è cifrato. Solo per prove."
 else
-    URL_SITO="https://$DOMINIO"
+    URL_SITO="https://$DOMINIO$SUFFISSO_HTTPS"
 fi
 
 # --- Pacchetti di sistema ---------------------------------------------------------------------
 
-passo "Pacchetti di sistema (PHP, MariaDB, server web, cron)"
+passo "Pacchetti di base"
+
+if [[ $FAMIGLIA == debian ]]; then
+    export DEBIAN_FRONTEND=noninteractive
+    # --no-remove: se un pacchetto ne dovesse togliere un altro (per esempio MariaDB al posto di MySQL),
+    # apt si ferma invece di toglierlo. Sul server può esserci altro che lo usa.
+    APT=(apt-get install -y -q --no-remove)
+    apt-get update -q
+    "${APT[@]}" ca-certificates curl gnupg unzip git rsync openssl xz-utils cron lsb-release procps iproute2
+else
+    DNF=(dnf -y -q)
+    # curl c'è quasi sempre (anche come curl-minimal, che va in conflitto con il pacchetto curl).
+    "${DNF[@]}" install ca-certificates unzip git rsync openssl xz tar cronie procps-ng findutils iproute
+    command -v curl >/dev/null || "${DNF[@]}" install curl
+fi
+
+# --- Programmi già presenti -------------------------------------------------------------------
+
+passo "Programmi già presenti sul server"
+
+pacchetto_installato() {
+    if [[ $FAMIGLIA == debian ]]; then
+        # dpkg-query esce con errore se uno dei nomi non esiste: conta solo quello che stampa.
+        { dpkg-query -W -f='${Status}\n' "$@" 2>/dev/null || true; } | grep '^install ok installed' >/dev/null
+    else
+        local nome
+        for nome in "$@"; do rpm -q "$nome" >/dev/null 2>&1 && return 0; done
+        return 1
+    fi
+}
+
+# Nome del programma in ascolto su una porta TCP (vuoto se è libera).
+chi_ascolta() {
+    { ss -ltnpH "sport = :$1" 2>/dev/null || true; } | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -n1
+}
+
+# Siti dell'altro software già configurati in nginx o Apache, oltre a questo e alle pagine di benvenuto.
+altri_siti() {
+    local server=$1 file nome n=0
+    local -a file_siti
+    if [[ $server == nginx ]]; then
+        file_siti=(/etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf)
+    else
+        file_siti=(/etc/apache2/sites-enabled/* /etc/httpd/conf.d/*.conf)
+    fi
+    for file in "${file_siti[@]}"; do
+        [[ -e $file ]] || continue
+        nome=$(basename "$file")
+        [[ $nome == universe-calisthenics.conf ]] && continue
+        if [[ $server == nginx ]]; then
+            grep -E '^\s*server\s*\{' "$file" >/dev/null || continue
+        else
+            grep -i '<VirtualHost' "$file" >/dev/null || continue
+        fi
+        case "$nome" in
+            default|000-default.conf|default-ssl.conf|ssl.conf|welcome.conf)
+                # Il sito predefinito conta solo se in /var/www/html c'è qualcosa oltre alla pagina di benvenuto.
+                [[ -n "$(find /var/www/html -mindepth 1 -maxdepth 1 ! -name index.html ! -name index.nginx-debian.html 2>/dev/null | head -n1)" ]] || continue ;;
+        esac
+        n=$((n + 1))
+    done
+    echo "$n"
+}
+
+# Database: si usa quello che c'è. MySQL non va mai sostituito da MariaDB (i dati non sono compatibili).
+if pacchetto_installato 'mysql-server-core*' 'percona-server-server*' mysql-server mysql-community-server; then
+    DB_MOTORE=mysql
+    DB_CLI=mysql
+    DB_ADMIN=mysqladmin
+    if [[ $FAMIGLIA == debian ]]; then SERVIZIO_DB=mysql; else SERVIZIO_DB=mysqld; fi
+    DB_CONDIVISO=si
+    info "database: MySQL già installato, lo uso (un database e un utente in più, nient'altro)"
+else
+    DB_MOTORE=mariadb
+    DB_CLI=mariadb
+    DB_ADMIN=mariadb-admin
+    SERVIZIO_DB=mariadb
+    if pacchetto_installato mariadb-server; then
+        info "database: MariaDB già installato, lo uso"
+        # Condiviso se c'è già qualche database oltre a quelli di sistema e a quello del sito.
+        DB_CONDIVISO=no
+        if mariadb -N -B -e 'SHOW DATABASES' 2>/dev/null \
+            | grep -v -E '^(information_schema|mysql|performance_schema|sys|universe_calisthenics)$' | grep . >/dev/null; then
+            DB_CONDIVISO=si
+        fi
+    else
+        DB_CONDIVISO=no
+        occupata=$(chi_ascolta 3306)
+        if [[ -n "$occupata" ]]; then
+            errore "la porta 3306 del database è già usata da $occupata (forse un container): lo script non sa ancora usare un database esterno"
+        fi
+        info "database: installo MariaDB"
+    fi
+fi
+
+# Server web: quello che risponde già sulle porte, altrimenti quello installato, altrimenti nginx.
+ASCOLTO_HTTP=$(chi_ascolta "$PORTA_HTTP")
+ASCOLTO_HTTPS=""
+[[ $HTTP_LAN == si ]] || ASCOLTO_HTTPS=$(chi_ascolta "$PORTA_HTTPS")
+SERVER_PRECEDENTE=""
+[[ -r $CONFIGURAZIONE ]] && SERVER_PRECEDENTE=$(sed -n 's/^SERVER_WEB_SCELTO=//p' "$CONFIGURAZIONE")
+if [[ -z "$SERVER_WEB" ]]; then
+    case " $ASCOLTO_HTTP $ASCOLTO_HTTPS " in
+        *" apache2 "*|*" httpd "*) SERVER_WEB=apache ;;
+        *" nginx "*) SERVER_WEB=nginx ;;
+        *)
+            # Un Apache installato ma spento non conta: di solito è rimasto da un pacchetto (per esempio mod_php)
+            # e ascolterebbe comunque sulla 80.
+            if [[ -n "$SERVER_PRECEDENTE" ]]; then SERVER_WEB=$SERVER_PRECEDENTE
+            elif pgrep -x apache2 >/dev/null || pgrep -x httpd >/dev/null; then SERVER_WEB=apache
+            else SERVER_WEB=nginx
+            fi ;;
+    esac
+fi
+info "server web: $SERVER_WEB"
+
+# Apache ascolta sempre anche sulle porte 80 e 443 (ports.conf, ssl.conf): se sono di un altro programma non parte.
+if [[ $SERVER_WEB == apache ]] && ! pgrep -x apache2 >/dev/null && ! pgrep -x httpd >/dev/null; then
+    for porta in 80 443; do
+        programma=$(chi_ascolta "$porta")
+        if [[ -n "$programma" && $programma != apache2 && $programma != httpd ]]; then
+            errore "la porta $porta è usata da $programma e Apache ci ascolta sempre: usa --server nginx con --porta-http e --porta-https"
+        fi
+    done
+fi
+
+# Le porte devono essere libere o già del server web scelto (o del server che lo script sta sostituendo).
+for coppia in "$PORTA_HTTP:$ASCOLTO_HTTP" "$PORTA_HTTPS:$ASCOLTO_HTTPS"; do
+    porta=${coppia%%:*}; programma=${coppia#*:}
+    [[ -n "$programma" ]] || continue
+    case "$programma" in
+        nginx) [[ $SERVER_WEB == nginx || $SERVER_PRECEDENTE == nginx ]] && continue ;;
+        apache2|httpd) [[ $SERVER_WEB == apache || $SERVER_PRECEDENTE == apache ]] && continue ;;
+    esac
+    errore "la porta $porta è già usata da $programma. Lascialo com'è e scegli altre porte per il sito, per esempio: --porta-http 8080 --porta-https 8443"
+done
+
+# Se il server web ospita già altri siti, lo script aggiunge il suo e non tocca il resto.
+WEB_CONDIVISO=no
+[[ "$(altri_siti "$SERVER_WEB")" -gt 0 ]] && WEB_CONDIVISO=si
+if [[ $WEB_CONDIVISO == si ]]; then
+    info "$SERVER_WEB ospita già altri siti: aggiungo solo questo, senza cambiare gli altri"
+    # Con un indirizzo IP sulle porte normali il sito prenderebbe il posto di quello che risponde a quell'IP.
+    if [[ $DOMINIO_IP == si ]] && { [[ $PORTA_HTTP == 80 ]] || [[ $HTTP_LAN == no && $PORTA_HTTPS == 443 ]]; }; then
+        errore "con un indirizzo IP il sito coprirebbe gli altri siti di $SERVER_WEB. Usa un nome (--dominio) oppure altre porte, per esempio: --porta-http 8080 --porta-https 8443"
+    fi
+fi
+
+# --- Pacchetti di sistema ---------------------------------------------------------------------
+
+passo "Pacchetti di sistema (PHP, database, server web)"
 
 installa_debian() {
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get update -q
-    apt-get install -y -q ca-certificates curl gnupg unzip git rsync openssl xz-utils cron lsb-release procps
-
     PHP_VERSIONE=""
     for versione in 8.3 8.4; do
         if apt-cache show "php${versione}-fpm" >/dev/null 2>&1; then PHP_VERSIONE=$versione; break; fi
@@ -326,7 +494,7 @@ installa_debian() {
     if [[ -z "$PHP_VERSIONE" ]]; then
         info "PHP 8.3 non è nei pacchetti del sistema: aggiungo il repository di Ondřej Surý"
         if [[ $DISTRO_ID == ubuntu ]]; then
-            apt-get install -y -q software-properties-common
+            "${APT[@]}" software-properties-common
             add-apt-repository -y ppa:ondrej/php
         else
             scarica https://packages.sury.org/debsuryorg-archive-keyring.deb /tmp/debsuryorg-archive-keyring.deb
@@ -341,12 +509,15 @@ installa_debian() {
 
     local v=$PHP_VERSIONE
     local pacchetti=("php${v}-fpm" "php${v}-cli" "php${v}-common" "php${v}-curl" "php${v}-gd" "php${v}-mbstring"
-        "php${v}-mysql" "php${v}-xml" "php${v}-zip" "php${v}-sqlite3" "php${v}-opcache" "php${v}-readline"
-        mariadb-server mariadb-client)
+        "php${v}-mysql" "php${v}-xml" "php${v}-zip" "php${v}-sqlite3" "php${v}-opcache" "php${v}-readline")
+    [[ $DB_MOTORE == mariadb ]] && pacchetti+=(mariadb-server mariadb-client)
     if [[ $SERVER_WEB == nginx ]]; then pacchetti+=(nginx); else pacchetti+=(apache2); fi
     [[ -n "$LETSENCRYPT_EMAIL" ]] && pacchetti+=(certbot)
-    apt-get install -y -q --no-install-recommends "${pacchetti[@]}"
+    "${APT[@]}" --no-install-recommends "${pacchetti[@]}" \
+        || errore "apt non è riuscito a installare i pacchetti senza toglierne altri: leggi qui sopra quali sono in conflitto"
 
+    # Il comando "php" può essere un'altra versione (per esempio la 8.5 di un altro programma): si usa sempre la stessa di PHP-FPM.
+    PHP="/usr/bin/php${v}"
     UTENTE_WEB=www-data
     SERVIZIO_PHP="php${v}-fpm"
     SOCKET_PHP="/run/php/php${v}-fpm.sock"
@@ -356,36 +527,34 @@ installa_debian() {
 }
 
 installa_rhel() {
-    local dnf=(dnf -y -q)
-    # curl c'è quasi sempre (anche come curl-minimal, che va in conflitto con il pacchetto curl).
-    "${dnf[@]}" install ca-certificates unzip git rsync openssl xz tar cronie procps-ng findutils
-    command -v curl >/dev/null || "${dnf[@]}" install curl
-
     if [[ $FAMIGLIA == rhel ]]; then
         local maggiore=${DISTRO_VERSIONE%%.*}
         if ! rpm -q epel-release >/dev/null 2>&1; then
-            "${dnf[@]}" install epel-release 2>/dev/null \
-                || "${dnf[@]}" install "https://dl.fedoraproject.org/pub/epel/epel-release-latest-${maggiore}.noarch.rpm"
+            "${DNF[@]}" install epel-release 2>/dev/null \
+                || "${DNF[@]}" install "https://dl.fedoraproject.org/pub/epel/epel-release-latest-${maggiore}.noarch.rpm"
         fi
         if [[ $maggiore == 8 || $maggiore == 9 ]]; then
             # Il PHP 8.3 del sistema non ha l'estensione sodium (serve per la 2FA): si usa il repository Remi.
             info "PHP 8.3 dal repository Remi"
             rpm -q remi-release >/dev/null 2>&1 \
-                || "${dnf[@]}" install "https://rpms.remirepo.net/enterprise/remi-release-${maggiore}.rpm"
+                || "${DNF[@]}" install "https://rpms.remirepo.net/enterprise/remi-release-${maggiore}.rpm"
             if ! dnf module list --enabled php 2>/dev/null | grep 'remi-8.3' >/dev/null; then
-                "${dnf[@]}" module reset php
-                "${dnf[@]}" module enable php:remi-8.3
+                "${DNF[@]}" module reset php
+                "${DNF[@]}" module enable php:remi-8.3
             fi
         fi
     fi
 
     local pacchetti=(php-fpm php-cli php-common php-gd php-mbstring php-mysqlnd php-pdo php-xml php-sodium
-        php-opcache php-process php-pecl-zip mariadb-server mariadb policycoreutils-python-utils)
+        php-opcache php-process php-pecl-zip policycoreutils-python-utils)
+    [[ $DB_MOTORE == mariadb ]] && pacchetti+=(mariadb-server mariadb)
     if [[ $SERVER_WEB == nginx ]]; then pacchetti+=(nginx); else pacchetti+=(httpd mod_ssl); fi
     [[ -n "$LETSENCRYPT_EMAIL" ]] && pacchetti+=(certbot)
-    "${dnf[@]}" install "${pacchetti[@]}"
+    # Senza --allowerasing dnf non toglie mai pacchetti già installati.
+    "${DNF[@]}" install "${pacchetti[@]}"
 
-    PHP_VERSIONE=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+    PHP=php
+    PHP_VERSIONE=$("$PHP" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
     UTENTE_WEB=apache
     SERVIZIO_PHP=php-fpm
     SOCKET_PHP=/run/php-fpm/www.sock
@@ -395,18 +564,17 @@ installa_rhel() {
 }
 
 if [[ $FAMIGLIA == debian ]]; then installa_debian; else installa_rhel; fi
-SERVIZIO_DB=mariadb
 
-php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' \
-    || errore "serve PHP 8.3 o più recente, c'è $(php -r 'echo PHP_VERSION;')"
-info "PHP $(php -r 'echo PHP_VERSION;')"
+"$PHP" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' \
+    || errore "serve PHP 8.3 o più recente, c'è $("$PHP" -r 'echo PHP_VERSION;')"
+info "PHP $("$PHP" -r 'echo PHP_VERSION;') ($PHP)"
 
 for estensione in ctype curl dom fileinfo filter gd mbstring openssl pdo_mysql session sodium tokenizer xml zip; do
-    php -r "exit(extension_loaded('$estensione') ? 0 : 1);" || errore "manca l'estensione PHP $estensione"
+    "$PHP" -r "exit(extension_loaded('$estensione') ? 0 : 1);" || errore "manca l'estensione PHP $estensione"
 done
-php -r 'exit(function_exists("imagewebp") ? 0 : 1);' || errore "la libreria GD di PHP non supporta WebP"
+"$PHP" -r 'exit(function_exists("imagewebp") ? 0 : 1);' || errore "la libreria GD di PHP non supporta WebP"
 
-if php -r 'exit(defined("PASSWORD_ARGON2ID") ? 0 : 1);'; then
+if "$PHP" -r 'exit(defined("PASSWORD_ARGON2ID") ? 0 : 1);'; then
     HASH_DRIVER=argon2id
 else
     HASH_DRIVER=bcrypt
@@ -438,7 +606,7 @@ if [[ "$(node_versione "$CARTELLA_NODE/bin/node")" == "$NODE_MAGGIORE" ]]; then
 else
     temporanea=$(mktemp -d)
     scarica https://nodejs.org/dist/index.json "$temporanea/index.json"
-    VERSIONE_NODE=$(php -r '
+    VERSIONE_NODE=$("$PHP" -r '
         foreach (json_decode(file_get_contents($argv[1]), true) as $r) {
             if (str_starts_with($r["version"], "v".$argv[2].".")) { echo $r["version"]; break; }
         }' "$temporanea/index.json" "$NODE_MAGGIORE")
@@ -465,17 +633,17 @@ export PATH="$CARTELLA_NODE/bin:$PATH"
 
 passo "Composer"
 
-if command -v composer >/dev/null && composer --version 2>/dev/null | grep 'Composer version 2' >/dev/null; then
-    info "già presente: $(composer --version 2>/dev/null | head -n1)"
+if command -v composer >/dev/null && "$PHP" "$(command -v composer)" --version 2>/dev/null | grep 'Composer version 2' >/dev/null; then
+    info "già presente: $("$PHP" "$(command -v composer)" --version 2>/dev/null | head -n1)"
 else
     temporanea=$(mktemp -d)
     scarica https://getcomposer.org/installer "$temporanea/composer-setup.php"
     checksum=$(curl -fsSL --retry 4 https://composer.github.io/installer.sig)
-    [[ "$(php -r 'echo hash_file("sha384", $argv[1]);' "$temporanea/composer-setup.php")" == "$checksum" ]] \
+    [[ "$("$PHP" -r 'echo hash_file("sha384", $argv[1]);' "$temporanea/composer-setup.php")" == "$checksum" ]] \
         || errore "l'installatore di Composer non corrisponde al checksum pubblicato"
-    php "$temporanea/composer-setup.php" --quiet --2 --install-dir=/usr/local/bin --filename=composer
+    "$PHP" "$temporanea/composer-setup.php" --quiet --2 --install-dir=/usr/local/bin --filename=composer
     rm -rf "$temporanea"
-    info "installato: $(composer --version 2>/dev/null | head -n1)"
+    info "installato: $("$PHP" /usr/local/bin/composer --version 2>/dev/null | head -n1)"
 fi
 
 # Composer e npm non girano come root: gli script dei pacchetti avrebbero tutto il server.
@@ -506,7 +674,9 @@ if [[ "$(realpath -m "$CARTELLA")" != "$SORGENTE" ]]; then
     rsync -a --delete \
         --exclude='/.env' --exclude='/storage/' --exclude='/public/media/' --exclude='/bootstrap/cache/' \
         --exclude='/vendor/' --exclude='/node_modules/' --exclude='/public/build/' --exclude='/public/hot' --exclude='/.windows/' \
-        "$SORGENTE/" "$CARTELLA/"
+        --exclude='/.git/' "$SORGENTE/" "$CARTELLA/"
+    # La copia del sito non è un repository: si aggiorna rilanciando lo script dalla cartella del progetto.
+    rm -rf "$CARTELLA/.git"
     # Struttura delle cartelle scrivibili, senza toccare i file che ci sono già.
     rsync -a --ignore-existing --exclude='*.log' "$SORGENTE/storage/" "$CARTELLA/storage/"
     rsync -a --ignore-existing "$SORGENTE/bootstrap/cache/" "$CARTELLA/bootstrap/cache/"
@@ -534,11 +704,13 @@ fi
 
 # --- Database ---------------------------------------------------------------------------------
 
-passo "Database MariaDB"
+if [[ $DB_MOTORE == mysql ]]; then passo "Database (MySQL già presente)"; else passo "Database MariaDB"; fi
 
 servizio start "$SERVIZIO_DB"
-for _ in $(seq 1 30); do mariadb-admin ping >/dev/null 2>&1 && break; sleep 1; done
-mariadb-admin ping >/dev/null 2>&1 || errore "MariaDB non risponde"
+for _ in $(seq 1 30); do "$DB_ADMIN" ping >/dev/null 2>&1 && break; sleep 1; done
+"$DB_ADMIN" ping >/dev/null 2>&1 || errore "il database ($SERVIZIO_DB) non risponde"
+"$DB_CLI" -e 'SELECT 1' >/dev/null 2>&1 \
+    || errore "non riesco a entrare nel database come root: scrivi utente e password di un amministratore di $DB_MOTORE in /root/.my.cnf (sezione [client]) e rilancia"
 
 [[ -f "$CARTELLA/.env" ]] || cp "$CARTELLA/.env.example" "$CARTELLA/.env"
 chown root:"$UTENTE_WEB" "$CARTELLA/.env"
@@ -547,12 +719,13 @@ ENV="$CARTELLA/.env"
 
 DB_NOME=$(env_leggi "$ENV" DB_DATABASE); DB_NOME=${DB_NOME:-universe_calisthenics}
 DB_UTENTE=$(env_leggi "$ENV" DB_USERNAME); DB_UTENTE=${DB_UTENTE:-universe}
-DB_PASSWORD=$(env_leggi "$ENV" DB_PASSWORD); DB_PASSWORD=${DB_PASSWORD:-$(casuale 32)}
+# Con lettere maiuscole e minuscole, numeri e un simbolo: passa anche il controllo delle password di MySQL.
+DB_PASSWORD=$(env_leggi "$ENV" DB_PASSWORD); DB_PASSWORD=${DB_PASSWORD:-$(casuale 32)-Uc7}
 [[ "$DB_NOME" =~ ^[A-Za-z0-9_]+$ && "$DB_UTENTE" =~ ^[A-Za-z0-9_]+$ ]] || errore "DB_DATABASE e DB_USERNAME nel .env devono contenere solo lettere, numeri e _"
 DB_PASSWORD_SQL=${DB_PASSWORD//\\/\\\\}; DB_PASSWORD_SQL=${DB_PASSWORD_SQL//\'/\\\'}
 
 # Il sito usa un utente con i soli permessi sul suo database (root resta accessibile solo da root).
-mariadb <<SQL
+"$DB_CLI" <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NOME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_UTENTE}'@'localhost' IDENTIFIED BY '${DB_PASSWORD_SQL}';
 CREATE USER IF NOT EXISTS '${DB_UTENTE}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_SQL}';
@@ -616,7 +789,7 @@ fi
 
 passo "Dipendenze PHP (composer install)"
 # Senza gli script di Composer: l'unico che serve (package:discover) parte dopo, come utente del sito.
-come_build "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+come_build "$PHP" "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
 rm -f "$CARTELLA/bootstrap/cache/packages.php" "$CARTELLA/bootstrap/cache/services.php"
 
 passo "Dipendenze JavaScript e build (npm ci, npm run build)"
@@ -632,7 +805,7 @@ passo "Preparazione del sito (chiave, tabelle, contenuti)"
 artisan package:discover >/dev/null
 artisan config:clear >/dev/null
 if [[ -z "$(env_leggi "$ENV" APP_KEY)" ]]; then
-    (cd "$CARTELLA" && php artisan key:generate --force)
+    (cd "$CARTELLA" && "$PHP" artisan key:generate --force)
 fi
 
 if [[ $PRIMA_INSTALLAZIONE == no ]] && artisan migrate:status >/dev/null 2>&1; then
@@ -643,7 +816,7 @@ fi
 artisan migrate --force
 artisan db:seed --force
 
-amministratori=$(mariadb -N -B "$DB_NOME" -e "SELECT COUNT(*) FROM users WHERE role = 'admin'" 2>/dev/null || echo 0)
+amministratori=$("$DB_CLI" -N -B "$DB_NOME" -e "SELECT COUNT(*) FROM users WHERE role = 'admin'" 2>/dev/null || echo 0)
 if [[ "$amministratori" == 0 && -z "$ADMIN_EMAIL" && $INTERATTIVO == si ]]; then
     printf '\nNessun amministratore: creo il primo (Invio vuoto per saltare).\n'
     read -r -p "    Email: " ADMIN_EMAIL
@@ -668,7 +841,7 @@ if [[ -n "$ADMIN_EMAIL" ]]; then
     fi
     [[ -n "$(env_leggi "$ENV" BACKUP_NOTIFICATION_EMAIL)" ]] || env_scrivi "$ENV" BACKUP_NOTIFICATION_EMAIL "$ADMIN_EMAIL"
 elif [[ "$amministratori" == 0 ]]; then
-    avviso "nessun amministratore: crealo con  cd $CARTELLA && sudo -u $UTENTE_WEB php artisan uc:crea-admin"
+    avviso "nessun amministratore: crealo con  cd $CARTELLA && sudo -u $UTENTE_WEB $PHP artisan uc:crea-admin"
 fi
 
 artisan config:cache
@@ -710,14 +883,21 @@ passo "Server web ($SERVER_WEB)"
 
 PUBBLICA="$CARTELLA/public"
 
+# Su un server condiviso il sito risponde solo al suo nome: "localhost" resta agli altri siti.
+NOMI_SITO=$DOMINIO
+[[ $WEB_CONDIVISO == si ]] || NOMI_SITO="$DOMINIO localhost"
+
 scrivi_nginx() {
     local conf intestazioni
     if [[ $FAMIGLIA == debian ]]; then
         conf=/etc/nginx/sites-available/universe-calisthenics.conf
-        rm -f /etc/nginx/sites-enabled/default
+        # Il sito d'esempio occuperebbe la porta 80; se nginx serve già altri siti resta tutto com'è.
+        [[ $WEB_CONDIVISO == si ]] || rm -f /etc/nginx/sites-enabled/default
         ln -sfn "$conf" /etc/nginx/sites-enabled/universe-calisthenics.conf
+        SITO_ATTIVO=/etc/nginx/sites-enabled/universe-calisthenics.conf
     else
         conf=/etc/nginx/conf.d/universe-calisthenics.conf
+        SITO_ATTIVO=$conf
     fi
     intestazioni=/etc/nginx/universe-calisthenics-header.conf
 
@@ -787,26 +967,26 @@ NGINX
         if [[ $HTTP_LAN == si ]]; then
             echo '# Modalità HTTP per prove in rete locale (--http-lan): nessuna cifratura.'
             echo 'server {'
-            echo '    listen 80;'
-            [[ $IPV6 == si ]] && echo '    listen [::]:80;'
-            echo "    server_name ${DOMINIO} localhost;"
+            echo "    listen ${PORTA_HTTP};"
+            [[ $IPV6 == si ]] && echo "    listen [::]:${PORTA_HTTP};"
+            echo "    server_name ${NOMI_SITO};"
             echo "$sito"
             echo '}'
         else
             echo 'server {'
-            echo '    listen 80;'
-            [[ $IPV6 == si ]] && echo '    listen [::]:80;'
-            echo "    server_name ${DOMINIO} localhost;"
+            echo "    listen ${PORTA_HTTP};"
+            [[ $IPV6 == si ]] && echo "    listen [::]:${PORTA_HTTP};"
+            echo "    server_name ${NOMI_SITO};"
             echo '    server_tokens off;'
             echo "    location ^~ /.well-known/acme-challenge/ { root ${PUBBLICA}; default_type text/plain; }"
-            echo "    location / { return 301 https://${DOMINIO}\$request_uri; }"
+            echo "    location / { return 301 https://${DOMINIO}${SUFFISSO_HTTPS}\$request_uri; }"
             echo '}'
             echo ''
             echo 'server {'
-            echo '    listen 443 ssl;'
-            [[ $IPV6 == si ]] && echo '    listen [::]:443 ssl;'
+            echo "    listen ${PORTA_HTTPS} ssl;"
+            [[ $IPV6 == si ]] && echo "    listen [::]:${PORTA_HTTPS} ssl;"
             echo '    http2 on;'
-            echo "    server_name ${DOMINIO} localhost;"
+            echo "    server_name ${NOMI_SITO};"
             echo "    ssl_certificate ${CERTIFICATO};"
             echo "    ssl_certificate_key ${CHIAVE_CERTIFICATO};"
             echo '    ssl_protocols TLSv1.2 TLSv1.3;'
@@ -820,7 +1000,7 @@ NGINX
     local prova
     prova=$(nginx -t 2>&1 || true)
     if [[ $prova == *'unknown directive "http2"'* ]]; then
-        sed -i -e '/^    http2 on;$/d' -e 's/^    listen 443 ssl;/    listen 443 ssl http2;/' -e 's/^    listen \[::\]:443 ssl;/    listen [::]:443 ssl http2;/' "$conf"
+        sed -i -e '/^    http2 on;$/d' -e 's/^\(    listen [^;]* ssl\);/\1 http2;/' "$conf"
     fi
     nginx -t
 }
@@ -829,26 +1009,48 @@ scrivi_apache() {
     local conf log
     if [[ $FAMIGLIA == debian ]]; then
         conf=/etc/apache2/sites-available/universe-calisthenics.conf
+        SITO_ATTIVO=/etc/apache2/sites-enabled/universe-calisthenics.conf
         log='${APACHE_LOG_DIR}'
-        a2dismod -q "php${PHP_VERSIONE}" mpm_prefork >/dev/null 2>&1 || true
-        a2enmod -q mpm_event proxy_fcgi setenvif rewrite headers ssl http2 >/dev/null
-        a2enconf -q "php${PHP_VERSIONE}-fpm" >/dev/null
-        a2dissite -q 000-default >/dev/null 2>&1 || true
+        # Moduli che si aggiungono senza cambiare gli altri siti; PHP passa da PHP-FPM solo per questo sito.
+        a2enmod -q proxy_fcgi setenvif rewrite headers ssl >/dev/null
+        if [[ $WEB_CONDIVISO == no ]]; then
+            # Apache solo per questo sito: mpm_event e HTTP/2 al posto di mod_php.
+            a2dismod -q "php${PHP_VERSIONE}" mpm_prefork >/dev/null 2>&1 || true
+            a2enmod -q mpm_event http2 >/dev/null
+            a2dissite -q 000-default >/dev/null 2>&1 || true
+        fi
     else
         conf=/etc/httpd/conf.d/universe-calisthenics.conf
+        SITO_ATTIVO=$conf
         log=logs
-        # La pagina di benvenuto e l'host HTTPS d'esempio di mod_ssl coprirebbero il sito.
-        [[ -f /etc/httpd/conf.d/welcome.conf ]] && : >/etc/httpd/conf.d/welcome.conf
-        if [[ -f /etc/httpd/conf.d/ssl.conf ]]; then
-            sed -i '/^<VirtualHost _default_:443>/,/^<\/VirtualHost>/d' /etc/httpd/conf.d/ssl.conf
+        if [[ $WEB_CONDIVISO == no ]]; then
+            # La pagina di benvenuto e l'host HTTPS d'esempio di mod_ssl coprirebbero il sito.
+            [[ -f /etc/httpd/conf.d/welcome.conf ]] && : >/etc/httpd/conf.d/welcome.conf
+            if [[ -f /etc/httpd/conf.d/ssl.conf ]]; then
+                sed -i '/^<VirtualHost _default_:443>/,/^<\/VirtualHost>/d' /etc/httpd/conf.d/ssl.conf
+            fi
         fi
     fi
+
+    # Le porte non standard vanno aperte in Apache, se nessun'altra configurazione lo fa già.
+    local ascolto=() porta
+    for porta in "$PORTA_HTTP" "$PORTA_HTTPS"; do
+        [[ $porta == "$PORTA_HTTPS" && $HTTP_LAN == si ]] && continue
+        [[ $porta == 80 || $porta == 443 ]] && continue
+        if ! grep -rhE "^\s*Listen\s+(\S+:)?${porta}(\s|$)" /etc/apache2 /etc/httpd --include='*.conf' 2>/dev/null \
+            | grep -v universe-calisthenics >/dev/null; then
+            ascolto+=("Listen ${porta}")
+        fi
+    done
 
     local cartella_pubblica
     cartella_pubblica=$(cat <<APACHE
     ServerName ${DOMINIO}
-    ServerAlias localhost
+$([[ $WEB_CONDIVISO == si ]] || echo '    ServerAlias localhost')
     DocumentRoot ${PUBBLICA}
+    <FilesMatch "\.php\$">
+        SetHandler "proxy:unix:${SOCKET_PHP}|fcgi://localhost"
+    </FilesMatch>
     <Directory ${PUBBLICA}>
         Options -Indexes +FollowSymLinks
         AllowOverride All
@@ -867,22 +1069,28 @@ APACHE
         echo '# Scritto da scripts/linux/installa.sh: le modifiche a mano si perdono a ogni installazione.'
         echo 'ServerTokens Prod'
         echo 'ServerSignature Off'
-        echo '<VirtualHost *:80>'
+        [[ ${#ascolto[@]} -eq 0 ]] || printf '%s\n' "${ascolto[@]}"
+        echo "<VirtualHost *:${PORTA_HTTP}>"
         echo "$cartella_pubblica"
         if [[ $HTTP_LAN == si ]]; then
             echo '    # Modalità HTTP per prove in rete locale (--http-lan): public/.htaccess non sposta su HTTPS.'
             echo '    SetEnvIf Request_URI "." ALLOW_HTTP_LAN=1'
+        else
+            echo '    # Tutto su HTTPS (anche con una porta diversa dalla 443), tranne la verifica di Let'"'"'s Encrypt.'
+            echo '    RewriteEngine On'
+            echo '    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/'
+            echo "    RewriteRule ^ https://${DOMINIO}${SUFFISSO_HTTPS}%{REQUEST_URI} [R=301,L]"
         fi
         echo '</VirtualHost>'
         if [[ $HTTP_LAN == no ]]; then
             echo ''
-            echo '<VirtualHost *:443>'
+            echo "<VirtualHost *:${PORTA_HTTPS}>"
             echo "$cartella_pubblica"
             echo '    SSLEngine on'
             echo "    SSLCertificateFile ${CERTIFICATO}"
             echo "    SSLCertificateKeyFile ${CHIAVE_CERTIFICATO}"
             echo '    SSLProtocol -all +TLSv1.2 +TLSv1.3'
-            echo '    Protocols h2 http/1.1'
+            [[ $WEB_CONDIVISO == si ]] || echo '    Protocols h2 http/1.1'
             echo '</VirtualHost>'
         fi
     } >"$conf"
@@ -899,12 +1107,18 @@ else
     ALTRO_SERVIZIO=nginx
     ALTRE_CONFIGURAZIONI=(/etc/nginx/sites-enabled/universe-calisthenics.conf /etc/nginx/sites-available/universe-calisthenics.conf /etc/nginx/conf.d/universe-calisthenics.conf)
 fi
+if [[ $SERVER_WEB == nginx ]]; then ALTRO_SERVER=apache; else ALTRO_SERVER=nginx; fi
 for file in "${ALTRE_CONFIGURAZIONI[@]}"; do
     if [[ -e $file || -L $file ]]; then
         rm -f "$file"
         info "tolta la configurazione precedente per $ALTRO_SERVIZIO: $file"
-        servizio stop "$ALTRO_SERVIZIO" 2>/dev/null || true
-        servizio disable "$ALTRO_SERVIZIO" 2>/dev/null || true
+        # Si spegne solo se serviva soltanto a questo sito.
+        if [[ "$(altri_siti "$ALTRO_SERVER")" -eq 0 ]]; then
+            servizio stop "$ALTRO_SERVIZIO" 2>/dev/null || true
+            servizio disable "$ALTRO_SERVIZIO" 2>/dev/null || true
+        else
+            servizio reload "$ALTRO_SERVIZIO" 2>/dev/null || true
+        fi
     fi
 done
 
@@ -921,6 +1135,11 @@ if command -v selinuxenabled >/dev/null && selinuxenabled; then
     restorecon -RF "$CARTELLA" "$CARTELLA_CERTIFICATO" 2>/dev/null || restorecon -RF "$CARTELLA"
     setsebool -P httpd_can_network_connect_db 1
     setsebool -P httpd_can_network_connect 1
+    for porta in "$PORTA_HTTP" "$PORTA_HTTPS"; do
+        [[ $porta == 80 || $porta == 443 ]] && continue
+        semanage port -a -t http_port_t -p tcp "$porta" 2>/dev/null \
+            || semanage port -m -t http_port_t -p tcp "$porta" 2>/dev/null || true
+    done
 fi
 
 servizio restart "$SERVIZIO_PHP"
@@ -946,7 +1165,7 @@ cat >/etc/cron.d/universe-calisthenics <<CRON
 # Scritto da scripts/linux/installa.sh: backup, pulizie ed email in coda (docs/installazione.md).
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-* * * * * ${UTENTE_WEB} cd ${CARTELLA} && php artisan schedule:run >> /dev/null 2>&1
+* * * * * ${UTENTE_WEB} cd ${CARTELLA} && ${PHP} artisan schedule:run >> /dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/universe-calisthenics
 servizio start "$SERVIZIO_CRON"
@@ -956,19 +1175,22 @@ servizio start "$SERVIZIO_CRON"
 if [[ $FIREWALL == si ]]; then
     if command -v ufw >/dev/null && ufw status 2>/dev/null | grep 'Status: active' >/dev/null; then
         passo "Firewall (ufw)"
-        ufw allow 80/tcp >/dev/null
-        [[ $HTTP_LAN == no ]] && ufw allow 443/tcp >/dev/null
-        info "porte aperte: 80$([[ $HTTP_LAN == no ]] && echo ' e 443')"
+        ufw allow "$PORTA_HTTP/tcp" >/dev/null
+        [[ $HTTP_LAN == no ]] && ufw allow "$PORTA_HTTPS/tcp" >/dev/null
+        info "porte aperte: $PORTA_HTTP$([[ $HTTP_LAN == no ]] && echo " e $PORTA_HTTPS")"
     elif command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
         passo "Firewall (firewalld)"
-        firewall-cmd --permanent --add-service=http >/dev/null
-        [[ $HTTP_LAN == no ]] && firewall-cmd --permanent --add-service=https >/dev/null
+        firewall-cmd --permanent --add-port="$PORTA_HTTP/tcp" >/dev/null
+        [[ $HTTP_LAN == no ]] && firewall-cmd --permanent --add-port="$PORTA_HTTPS/tcp" >/dev/null
         firewall-cmd --reload >/dev/null
-        info "porte aperte: 80$([[ $HTTP_LAN == no ]] && echo ' e 443')"
+        info "porte aperte: $PORTA_HTTP$([[ $HTTP_LAN == no ]] && echo " e $PORTA_HTTPS")"
     fi
 fi
 
 # --- Avvio automatico -------------------------------------------------------------------------
+
+# Dopo una reinstallazione il sito è acceso: un vecchio "servizi.sh ferma" non vale più.
+rm -f /etc/universe-calisthenics.sito-spento /etc/universe-calisthenics.cron-spento
 
 cat >"$CONFIGURAZIONE" <<CONF
 # Scritto da scripts/linux/installa.sh, letto da scripts/linux/servizi.sh.
@@ -978,6 +1200,11 @@ SERVIZIO_WEB=${SERVIZIO_WEB}
 SERVIZIO_PHP=${SERVIZIO_PHP}
 SERVIZIO_DB=${SERVIZIO_DB}
 SERVIZIO_CRON=${SERVIZIO_CRON}
+SERVER_WEB_SCELTO=${SERVER_WEB}
+# "si": il servizio serve anche ad altro su questo server, servizi.sh non lo ferma.
+WEB_CONDIVISO=${WEB_CONDIVISO}
+DB_CONDIVISO=${DB_CONDIVISO}
+SITO_ATTIVO=${SITO_ATTIVO}
 CONF
 chmod 644 "$CONFIGURAZIONE"
 
@@ -996,9 +1223,9 @@ artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
 passo "Prova del sito"
 for _ in $(seq 1 10); do
     if [[ $HTTP_LAN == si ]]; then
-        codice=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -H "Host: $DOMINIO" http://127.0.0.1/ || true)
+        codice=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -H "Host: $DOMINIO" "http://127.0.0.1:$PORTA_HTTP/" || true)
     else
-        codice=$(curl --noproxy '*' -sk -o /dev/null -w '%{http_code}' --resolve "$DOMINIO:443:127.0.0.1" "https://$DOMINIO/" || true)
+        codice=$(curl --noproxy '*' -sk -o /dev/null -w '%{http_code}' --resolve "$DOMINIO:$PORTA_HTTPS:127.0.0.1" "https://$DOMINIO:$PORTA_HTTPS/" || true)
     fi
     [[ "$codice" == 200 ]] && break
     sleep 1

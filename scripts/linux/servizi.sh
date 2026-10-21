@@ -11,6 +11,7 @@ set -Eeuo pipefail
 CONFIGURAZIONE=/etc/universe-calisthenics.conf
 CRON=/etc/cron.d/universe-calisthenics
 CRON_SPENTO=/etc/universe-calisthenics.cron-spento
+SITO_SPENTO=/etc/universe-calisthenics.sito-spento
 
 errore() { printf 'ERRORE: %s\n' "$*" >&2; exit 1; }
 
@@ -24,9 +25,29 @@ uso() {
 [[ $EUID -eq 0 ]] || errore "lancia lo script come root: sudo $0 $*"
 [[ -r $CONFIGURAZIONE ]] || errore "manca $CONFIGURAZIONE: prima installa il sito con scripts/linux/installa.sh"
 
+WEB_CONDIVISO=no
+DB_CONDIVISO=no
+SITO_ATTIVO=""
 # shellcheck disable=SC1090
 . "$CONFIGURAZIONE"
 SERVIZI=("$SERVIZIO_DB" "$SERVIZIO_PHP" "$SERVIZIO_WEB" "$SERVIZIO_CRON")
+
+# I servizi che servono anche ad altro su questo server (altri siti, altri database) non si fermano mai:
+# per il server web si spegne solo la configurazione di questo sito.
+PROPRI=()
+[[ $DB_CONDIVISO == si ]] || PROPRI+=("$SERVIZIO_DB")
+if [[ $WEB_CONDIVISO == no ]]; then PROPRI+=("$SERVIZIO_PHP" "$SERVIZIO_WEB"); fi
+
+sito_spegni() {
+    [[ $WEB_CONDIVISO == si && -n $SITO_ATTIVO && ( -e $SITO_ATTIVO || -L $SITO_ATTIVO ) ]] || return 0
+    mv "$SITO_ATTIVO" "$SITO_SPENTO"
+    systemctl reload "$SERVIZIO_WEB"
+}
+
+sito_accendi() {
+    [[ -e $SITO_SPENTO || -L $SITO_SPENTO ]] || return 0
+    if [[ -e $SITO_ATTIVO || -L $SITO_ATTIVO ]]; then rm -f "$SITO_SPENTO"; else mv "$SITO_SPENTO" "$SITO_ATTIVO"; fi
+}
 
 systemd_attivo() { [[ -d /run/systemd/system ]]; }
 
@@ -43,12 +64,22 @@ case "$1" in
                 "$(systemctl is-enabled "$nome" 2>/dev/null || true)"
         done
         if [[ -f $CRON ]]; then echo "  operazioni pianificate (cron del sito): attive"; else echo "  operazioni pianificate (cron del sito): spente"; fi
+        if [[ $WEB_CONDIVISO == si ]]; then
+            if [[ -e $SITO_SPENTO || -L $SITO_SPENTO ]]; then echo "  sito in $SERVIZIO_WEB: spento"; else echo "  sito in $SERVIZIO_WEB: acceso"; fi
+        fi
         ;;
 
     avvia|riavvia)
         richiede_systemd
         [[ -f $CRON || ! -f $CRON_SPENTO ]] || mv "$CRON_SPENTO" "$CRON"
-        if [[ $1 == avvia ]]; then systemctl start "${SERVIZI[@]}"; else systemctl restart "${SERVIZI[@]}"; fi
+        sito_accendi
+        if [[ $1 == avvia ]]; then
+            systemctl start "${SERVIZI[@]}"
+        else
+            [[ ${#PROPRI[@]} -eq 0 ]] || systemctl restart "${PROPRI[@]}"
+        fi
+        # Quelli condivisi si ricaricano soltanto, senza interrompere gli altri siti.
+        [[ $WEB_CONDIVISO == no ]] || systemctl reload "$SERVIZIO_PHP" "$SERVIZIO_WEB"
         echo "Servizi avviati. Sito in $CARTELLA."
         ;;
 
@@ -56,7 +87,8 @@ case "$1" in
         richiede_systemd
         # Il cron resta acceso per il resto del sistema: si sospendono solo le operazioni del sito.
         [[ ! -f $CRON ]] || mv "$CRON" "$CRON_SPENTO"
-        systemctl stop "$SERVIZIO_WEB" "$SERVIZIO_PHP" "$SERVIZIO_DB"
+        sito_spegni
+        [[ ${#PROPRI[@]} -eq 0 ]] || systemctl stop "${PROPRI[@]}"
         echo "Sito fermo. Per riavviarlo: sudo $0 avvia"
         ;;
 
@@ -73,10 +105,14 @@ case "$1" in
                 ;;
             disattiva)
                 if systemd_attivo; then
-                    # Il cron serve anche al resto del sistema e resta attivo.
-                    systemctl disable --quiet "$SERVIZIO_WEB" "$SERVIZIO_PHP" "$SERVIZIO_DB"
-                    echo "Avvio automatico spento: dopo un riavvio del server lancia  sudo $0 avvia"
-                    echo "Nota: $SERVIZIO_WEB, $SERVIZIO_PHP e $SERVIZIO_DB non partono più da soli anche per eventuali altri siti di questo server."
+                    # Il cron serve anche al resto del sistema e resta attivo, come i servizi condivisi.
+                    [[ ${#PROPRI[@]} -eq 0 ]] || systemctl disable --quiet "${PROPRI[@]}"
+                    if [[ $WEB_CONDIVISO == si || $DB_CONDIVISO == si ]]; then
+                        echo "Avvio automatico spento per ${PROPRI[*]:-nessun servizio}."
+                        echo "Il server web o il database servono anche ad altro e ripartono comunque: per tenere spento il sito usa  sudo $0 ferma"
+                    else
+                        echo "Avvio automatico spento: dopo un riavvio del server lancia  sudo $0 avvia"
+                    fi
                 else
                     echo "Questo sistema non usa systemd: nulla da cambiare."
                 fi

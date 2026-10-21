@@ -32,10 +32,34 @@ mentre gira, oppure la legge da un file con `--mail-password-file /percorso/file
 Senza opzioni installa in HTTPS con un certificato autofirmato, usando come indirizzo l'IP del server.
 Tutte le opzioni: `scripts/linux/installa.sh --help`.
 
+### Su un server che fa già altro
+
+Lo script non toglie mai pacchetti e non ferma né cambia quello che c'è già:
+
+- **database**: se c'è MySQL usa quello (crea solo un database e un utente in più); se c'è MariaDB usa
+  MariaDB; se non c'è nulla installa MariaDB. Root deve poter entrare con `sudo mysql` (è così di serie su
+  Debian e Ubuntu); altrimenti scrivi utente e password di un amministratore in `/root/.my.cnf`;
+- **server web**: usa quello che risponde già sulle porte 80/443 (Apache o nginx) e aggiunge solo il sito;
+  se ospita altri siti non tocca le loro impostazioni, i moduli e il sito predefinito;
+- **porte occupate da altro** (per esempio Caddy, Traefik o un container): lo script si ferma prima di
+  installare e chiede altre porte:
+
+  ```sh
+  sudo scripts/linux/installa.sh --porta-http 8080 --porta-https 8443
+  ```
+
+  Il sito risponde su `https://IP-DEL-SERVER:8443` (la 8080 rimanda lì);
+- con un server web condiviso e un indirizzo IP servono altre porte o un nome (`--dominio`), perché con
+  l'IP il sito prenderebbe il posto di quello che risponde ora;
+- **PHP**: usa sempre `php8.3` (o la versione di PHP-FPM installata), anche se il comando `php` del
+  server è un'altra versione;
+- `servizi.sh ferma` spegne solo il sito: il database e il server web condivisi restano accesi.
+
 Che cosa fa, in ordine:
 
 1. installa PHP 8.3 con le estensioni (dai pacchetti del sistema; se non c'è, dal repository di Ondřej Surý
-   su Debian e Ubuntu o da Remi su Rocky/Alma), MariaDB, nginx (o Apache con `--server apache`) e cron;
+   su Debian e Ubuntu o da Remi su Rocky/Alma), MariaDB (se non c'è già MySQL o MariaDB), nginx (o Apache
+   con `--server apache`, oppure quello già presente) e cron;
 2. installa Node 22 in `/opt/universe-calisthenics/node` e Composer 2, confrontandoli con il checksum
    SHA pubblicato sul sito ufficiale (scopre un download rovinato o manomesso per strada);
 3. copia il progetto in `/var/www/universe-calisthenics` (si cambia con `--cartella`): solo `storage/`,
@@ -49,7 +73,8 @@ Che cosa fa, in ordine:
 7. certificato HTTPS (autofirmato, oppure Let's Encrypt con `--letsencrypt`, che si rinnova da solo),
    configurazione del server web come in [installazione.md](installazione.md), SELinux dove c'è
    (il sito predefinito di nginx o di Apache viene disattivato: il server risponde solo per questo sito);
-8. cron ogni minuto per backup, pulizie ed email in coda; porte 80 e 443 aperte in ufw o firewalld;
+8. cron ogni minuto per backup, pulizie ed email in coda; porte del sito (80 e 443, o quelle scelte)
+   aperte in ufw o firewalld;
 9. avvio automatico all'accensione, `php artisan uc:controlla` e una prova della pagina iniziale.
 
 Alla fine scrive l'indirizzo del sito e la password temporanea dell'amministratore (solo sullo schermo e
@@ -72,7 +97,8 @@ sudo /var/www/universe-calisthenics/scripts/linux/servizi.sh avvio-automatico at
 ```
 
 L'avvio automatico è attivo dopo l'installazione (per non attivarlo: `--senza-avvio-automatico`).
-Spegnerlo vale per nginx/Apache, PHP-FPM e MariaDB, quindi anche per altri siti dello stesso server.
+Spegnerlo vale per nginx/Apache, PHP-FPM e MariaDB solo se servono soltanto a questo sito; quelli
+condivisi con altro restano come sono.
 
 ### Aggiornare
 
