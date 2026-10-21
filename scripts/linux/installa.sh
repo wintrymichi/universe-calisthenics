@@ -340,6 +340,11 @@ if [[ $FAMIGLIA == debian ]]; then
     # --no-remove: se un pacchetto ne dovesse togliere un altro (per esempio MariaDB al posto di MySQL),
     # apt si ferma invece di toglierlo. Sul server può esserci altro che lo usa.
     APT=(apt-get install -y -q --no-remove)
+    # Il PPA ondrej/php esiste solo fino a Ubuntu 24.04: aggiunto su versioni più recenti (lo faceva una
+    # versione precedente dello script) fa fallire ogni apt-get update.
+    if [[ $DISTRO_ID == ubuntu && $DISTRO_NOME != jammy && $DISTRO_NOME != noble ]]; then
+        rm -f /etc/apt/sources.list.d/ondrej-ubuntu-php-*
+    fi
     apt-get update -q
     "${APT[@]}" ca-certificates curl gnupg unzip git rsync openssl xz-utils cron lsb-release procps iproute2
 else
@@ -418,6 +423,22 @@ else
             | grep -v -E '^(information_schema|mysql|performance_schema|sys|universe_calisthenics)$' | grep . >/dev/null; then
             DB_CONDIVISO=si
         fi
+    elif [[ -f /var/lib/mysql/mysql.ibd ]]; then
+        # Dati di MySQL 8 senza MySQL installato (per esempio tolto da apt): MariaDB non li legge, e chi li usava
+        # resterebbe senza database. Si reinstalla MySQL, che riprende i suoi dati, e il sito usa quello.
+        info "database: in /var/lib/mysql ci sono dati di MySQL ma MySQL non è installato: lo reinstallo"
+        if [[ $FAMIGLIA == debian ]] && apt-cache show mysql-server 2>/dev/null | grep '^Depends:.*mysql-server-' >/dev/null; then
+            "${APT[@]}" mysql-server
+        elif [[ $FAMIGLIA != debian ]] && dnf -q list --available mysql-server >/dev/null 2>&1; then
+            "${DNF[@]}" install mysql-server
+        else
+            errore "in /var/lib/mysql ci sono i dati di MySQL 8, ma MySQL non è installato e non lo trovo nei pacchetti: reinstallalo e rilancia"
+        fi
+        DB_MOTORE=mysql
+        DB_CLI=mysql
+        DB_ADMIN=mysqladmin
+        if [[ $FAMIGLIA == debian ]]; then SERVIZIO_DB=mysql; else SERVIZIO_DB=mysqld; fi
+        DB_CONDIVISO=si
     else
         DB_CONDIVISO=no
         occupata=$(chi_ascolta 3306)
@@ -500,7 +521,10 @@ installa_debian() {
 
     if [[ -z "$PHP_VERSIONE" ]]; then
         info "PHP 8.3 non è nei pacchetti del sistema: aggiungo il repository di Ondřej Surý"
-        if [[ $DISTRO_ID == ubuntu ]]; then
+        if grep -rs 'packages.sury.org/php' /etc/apt/sources.list /etc/apt/sources.list.d/ >/dev/null; then
+            errore "il repository packages.sury.org/php c'è già ma non ha PHP 8.3 per ${DISTRO_NOME}: controlla le sorgenti di apt"
+        elif [[ $DISTRO_ID == ubuntu && ( $DISTRO_NOME == jammy || $DISTRO_NOME == noble ) ]]; then
+            # Per Ubuntu 22.04 e 24.04 il repository di Ondřej Surý è ancora il PPA; dalle versioni dopo è packages.sury.org.
             "${APT[@]}" software-properties-common
             add-apt-repository -y ppa:ondrej/php
         else
