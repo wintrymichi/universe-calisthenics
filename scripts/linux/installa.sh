@@ -428,7 +428,19 @@ else
         # resterebbe senza database. Si reinstalla MySQL, che riprende i suoi dati, e il sito usa quello.
         info "database: in /var/lib/mysql ci sono dati di MySQL ma MySQL non è installato: lo reinstallo"
         if [[ $FAMIGLIA == debian ]] && apt-cache show mysql-server 2>/dev/null | grep '^Depends:.*mysql-server-' >/dev/null; then
-            "${APT[@]}" mysql-server
+            # MySQL va in conflitto con i pacchetti di MariaDB rimasti (client, server-core, ...): apt li deve togliere,
+            # ma solo quelli. I dati di MariaDB (/var/lib/mariadb) e la sua configurazione restano.
+            rimossi=$(apt-get install -s mysql-server 2>/dev/null | sed -n 's/^Remv \([^ ]*\).*/\1/p')
+            estranei=$(grep -v -E '^(lib)?mariadb' <<<"$rimossi" || true)
+            [[ -z "$estranei" ]] || errore "per reinstallare MySQL apt toglierebbe anche: $(echo $estranei). Installa mysql-server a mano e rilancia"
+            [[ -z "$rimossi" ]] || info "tolgo i pacchetti di MariaDB rimasti, che impediscono di installare MySQL: $(echo $rimossi)"
+            apt-get install -y -q mysql-server
+            # Se my.cnf punta ancora alla configurazione di MariaDB, MySQL 8.4 la rifiuta (expire_logs_days) e non parte.
+            if [[ -f /etc/mysql/mysql.cnf ]] && ! update-alternatives --query my.cnf 2>/dev/null | grep -q '^Value: /etc/mysql/mysql.cnf$'; then
+                update-alternatives --set my.cnf /etc/mysql/mysql.cnf
+            fi
+            mysqld --validate-config --user=mysql \
+                || errore "MySQL è installato ma la sua configurazione non è valida (vedi sopra): sistema /etc/mysql/my.cnf e rilancia"
         elif [[ $FAMIGLIA != debian ]] && dnf -q list --available mysql-server >/dev/null 2>&1; then
             "${DNF[@]}" install mysql-server
         else
@@ -528,9 +540,15 @@ installa_debian() {
             "${APT[@]}" software-properties-common
             add-apt-repository -y ppa:ondrej/php
         else
-            scarica https://packages.sury.org/debsuryorg-archive-keyring.deb /tmp/debsuryorg-archive-keyring.deb
-            dpkg -i /tmp/debsuryorg-archive-keyring.deb
-            rm -f /tmp/debsuryorg-archive-keyring.deb
+            # Senza questo controllo una versione che sury non ha lascerebbe una sorgente rotta e apt bloccato.
+            curl --proto '=https' -fsI "https://packages.sury.org/php/dists/${DISTRO_NOME}/Release" >/dev/null \
+                || errore "PHP 8.3 non c'è per ${DISTRO_ID} ${DISTRO_VERSIONE} (${DISTRO_NOME}), né nel sistema né su packages.sury.org"
+            # Cartella temporanea propria: un file con lo stesso nome lasciato in /tmp da un altro utente
+            # non è sovrascrivibile neanche da root (fs.protected_regular) e curl fallisce con codice 23.
+            temporanea=$(mktemp -d)
+            scarica https://packages.sury.org/debsuryorg-archive-keyring.deb "$temporanea/debsuryorg-archive-keyring.deb"
+            dpkg -i "$temporanea/debsuryorg-archive-keyring.deb"
+            rm -rf "$temporanea"
             echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ ${DISTRO_NOME} main" \
                 > /etc/apt/sources.list.d/php-sury.list
         fi
