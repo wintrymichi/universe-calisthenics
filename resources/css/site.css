@@ -685,6 +685,13 @@
     color: var(--paper);
 }
 
+/* Sui fondi colorati l'anello blu del focus non si vede: diventa bianco. */
+.preview-bar :focus-visible,
+.callout :focus-visible,
+.site-footer :focus-visible {
+    outline-color: var(--paper);
+}
+
 .callout h2 {
     font-family: var(--font-display);
     font-weight: 900;
