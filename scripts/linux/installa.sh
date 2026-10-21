@@ -434,6 +434,12 @@ else
             estranei=$(grep -v -E '^(lib)?mariadb' <<<"$rimossi" || true)
             [[ -z "$estranei" ]] || errore "per reinstallare MySQL apt toglierebbe anche: $(echo $estranei). Installa mysql-server a mano e rilancia"
             [[ -z "$rimossi" ]] || info "tolgo i pacchetti di MariaDB rimasti, che impediscono di installare MySQL: $(echo $rimossi)"
+            # Già durante l'installazione mysql-server prova ad avviare mysqld: se my.cnf punta ancora a MariaDB
+            # (stessa priorità di mysql.cnf) legge opzioni che MySQL 8.4 rifiuta e apt fallisce.
+            if update-alternatives --query my.cnf 2>/dev/null | grep -q '^Value: /etc/mysql/mariadb.cnf$' \
+                && [[ -f /etc/mysql/my.cnf.fallback ]]; then
+                update-alternatives --set my.cnf /etc/mysql/my.cnf.fallback
+            fi
             apt-get install -y -q mysql-server
             # Se my.cnf punta ancora alla configurazione di MariaDB, MySQL 8.4 la rifiuta (expire_logs_days) e non parte.
             if [[ -f /etc/mysql/mysql.cnf ]] && ! update-alternatives --query my.cnf 2>/dev/null | grep -q '^Value: /etc/mysql/mysql.cnf$'; then
@@ -788,7 +794,14 @@ if [[ $DB_MOTORE == mysql ]]; then passo "Database (MySQL già presente)"; else 
 
 servizio start "$SERVIZIO_DB"
 for _ in $(seq 1 30); do "$DB_ADMIN" ping >/dev/null 2>&1 && break; sleep 1; done
-"$DB_ADMIN" ping >/dev/null 2>&1 || errore "il database ($SERVIZIO_DB) non risponde"
+if ! "$DB_ADMIN" ping >/dev/null 2>&1; then
+    # apt blocca MySQL (FROZEN) quando i dati sono di una versione più recente di quella dei pacchetti.
+    if [[ -f /etc/mysql/FROZEN ]]; then
+        cat /etc/mysql/FROZEN >&2
+        errore "MySQL è bloccato da apt (/etc/mysql/FROZEN, motivo qui sopra): i dati in /var/lib/mysql sono di un'altra versione"
+    fi
+    errore "il database ($SERVIZIO_DB) non risponde"
+fi
 "$DB_CLI" -e 'SELECT 1' >/dev/null 2>&1 \
     || errore "non riesco a entrare nel database come root: scrivi utente e password di un amministratore di $DB_MOTORE in /root/.my.cnf (sezione [client]) e rilancia"
 
