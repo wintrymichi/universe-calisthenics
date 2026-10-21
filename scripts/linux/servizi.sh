@@ -27,6 +27,7 @@ uso() {
 
 WEB_CONDIVISO=no
 DB_CONDIVISO=no
+PHP_CONDIVISO=no
 SITO_ATTIVO=""
 # shellcheck disable=SC1090
 . "$CONFIGURAZIONE"
@@ -36,7 +37,8 @@ SERVIZI=("$SERVIZIO_DB" "$SERVIZIO_PHP" "$SERVIZIO_WEB" "$SERVIZIO_CRON")
 # per il server web si spegne solo la configurazione di questo sito.
 PROPRI=()
 [[ $DB_CONDIVISO == si ]] || PROPRI+=("$SERVIZIO_DB")
-if [[ $WEB_CONDIVISO == no ]]; then PROPRI+=("$SERVIZIO_PHP" "$SERVIZIO_WEB"); fi
+[[ $PHP_CONDIVISO == si || $WEB_CONDIVISO == si ]] || PROPRI+=("$SERVIZIO_PHP")
+[[ $WEB_CONDIVISO == si ]] || PROPRI+=("$SERVIZIO_WEB")
 
 sito_spegni() {
     [[ $WEB_CONDIVISO == si && -n $SITO_ATTIVO && ( -e $SITO_ATTIVO || -L $SITO_ATTIVO ) ]] || return 0
@@ -79,7 +81,8 @@ case "$1" in
             [[ ${#PROPRI[@]} -eq 0 ]] || systemctl restart "${PROPRI[@]}"
         fi
         # Quelli condivisi si ricaricano soltanto, senza interrompere gli altri siti.
-        [[ $WEB_CONDIVISO == no ]] || systemctl reload "$SERVIZIO_PHP" "$SERVIZIO_WEB"
+        [[ $WEB_CONDIVISO == no ]] || systemctl reload "$SERVIZIO_WEB"
+        [[ $PHP_CONDIVISO == no && $WEB_CONDIVISO == no ]] || systemctl reload "$SERVIZIO_PHP"
         echo "Servizi avviati. Sito in $CARTELLA."
         ;;
 
@@ -107,7 +110,7 @@ case "$1" in
                 if systemd_attivo; then
                     # Il cron serve anche al resto del sistema e resta attivo, come i servizi condivisi.
                     [[ ${#PROPRI[@]} -eq 0 ]] || systemctl disable --quiet "${PROPRI[@]}"
-                    if [[ $WEB_CONDIVISO == si || $DB_CONDIVISO == si ]]; then
+                    if [[ $WEB_CONDIVISO == si || $DB_CONDIVISO == si || $PHP_CONDIVISO == si ]]; then
                         echo "Avvio automatico spento per ${PROPRI[*]:-nessun servizio}."
                         echo "Il server web o il database servono anche ad altro e ripartono comunque: per tenere spento il sito usa  sudo $0 ferma"
                     else

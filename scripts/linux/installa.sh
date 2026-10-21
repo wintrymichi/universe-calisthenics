@@ -433,7 +433,11 @@ ASCOLTO_HTTP=$(chi_ascolta "$PORTA_HTTP")
 ASCOLTO_HTTPS=""
 [[ $HTTP_LAN == si ]] || ASCOLTO_HTTPS=$(chi_ascolta "$PORTA_HTTPS")
 SERVER_PRECEDENTE=""
-[[ -r $CONFIGURAZIONE ]] && SERVER_PRECEDENTE=$(sed -n 's/^SERVER_WEB_SCELTO=//p' "$CONFIGURAZIONE")
+PHP_CONDIVISO_PRECEDENTE=""
+if [[ -r $CONFIGURAZIONE ]]; then
+    SERVER_PRECEDENTE=$(sed -n 's/^SERVER_WEB_SCELTO=//p' "$CONFIGURAZIONE")
+    PHP_CONDIVISO_PRECEDENTE=$(sed -n 's/^PHP_CONDIVISO=//p' "$CONFIGURAZIONE")
+fi
 if [[ -z "$SERVER_WEB" ]]; then
     case " $ASCOLTO_HTTP $ASCOLTO_HTTPS " in
         *" apache2 "*|*" httpd "*) SERVER_WEB=apache ;;
@@ -449,9 +453,12 @@ if [[ -z "$SERVER_WEB" ]]; then
 fi
 info "server web: $SERVER_WEB"
 
-# Apache ascolta sempre anche sulle porte 80 e 443 (ports.conf, ssl.conf): se sono di un altro programma non parte.
-if [[ $SERVER_WEB == apache ]] && ! pgrep -x apache2 >/dev/null && ! pgrep -x httpd >/dev/null; then
-    for porta in 80 443; do
+# Apache ascolta sempre sulla 80 (ports.conf) e, con il modulo ssl, sulla 443 (anche se il sito usa altre porte):
+# se una delle due è di un altro programma, Apache non riparte e si fermerebbero anche gli altri suoi siti.
+if [[ $SERVER_WEB == apache ]]; then
+    porte_apache=(80)
+    if [[ $HTTP_LAN == no || -e /etc/apache2/mods-enabled/ssl.load ]] || pacchetto_installato mod_ssl; then porte_apache+=(443); fi
+    for porta in "${porte_apache[@]}"; do
         programma=$(chi_ascolta "$porta")
         if [[ -n "$programma" && $programma != apache2 && $programma != httpd ]]; then
             errore "la porta $porta è usata da $programma e Apache ci ascolta sempre: usa --server nginx con --porta-http e --porta-https"
@@ -508,6 +515,11 @@ installa_debian() {
     fi
 
     local v=$PHP_VERSIONE
+    # PHP-FPM che c'era già serve anche ad altre applicazioni: il sito usa un suo pool e non lo ferma mai.
+    if [[ -n "$PHP_CONDIVISO_PRECEDENTE" ]]; then PHP_CONDIVISO=$PHP_CONDIVISO_PRECEDENTE
+    elif pacchetto_installato "php${v}-fpm"; then PHP_CONDIVISO=si
+    else PHP_CONDIVISO=no
+    fi
     local pacchetti=("php${v}-fpm" "php${v}-cli" "php${v}-common" "php${v}-curl" "php${v}-gd" "php${v}-mbstring"
         "php${v}-mysql" "php${v}-xml" "php${v}-zip" "php${v}-sqlite3" "php${v}-opcache" "php${v}-readline")
     [[ $DB_MOTORE == mariadb ]] && pacchetti+=(mariadb-server mariadb-client)
@@ -518,10 +530,10 @@ installa_debian() {
 
     # Il comando "php" può essere un'altra versione (per esempio la 8.5 di un altro programma): si usa sempre la stessa di PHP-FPM.
     PHP="/usr/bin/php${v}"
-    UTENTE_WEB=www-data
+    UTENTE_SERVER=www-data
     SERVIZIO_PHP="php${v}-fpm"
-    SOCKET_PHP="/run/php/php${v}-fpm.sock"
-    CARTELLA_INI_PHP=("/etc/php/${v}/fpm/conf.d" "/etc/php/${v}/cli/conf.d")
+    SOCKET_PHP=/run/php/universe-calisthenics.sock
+    POOL_PHP="/etc/php/${v}/fpm/pool.d/universe-calisthenics.conf"
     SERVIZIO_CRON=cron
     if [[ $SERVER_WEB == nginx ]]; then SERVIZIO_WEB=nginx; else SERVIZIO_WEB=apache2; fi
 }
@@ -545,20 +557,29 @@ installa_rhel() {
         fi
     fi
 
+    if [[ -n "$PHP_CONDIVISO_PRECEDENTE" ]]; then PHP_CONDIVISO=$PHP_CONDIVISO_PRECEDENTE
+    elif pacchetto_installato php-fpm; then PHP_CONDIVISO=si
+    else PHP_CONDIVISO=no
+    fi
     local pacchetti=(php-fpm php-cli php-common php-gd php-mbstring php-mysqlnd php-pdo php-xml php-sodium
         php-opcache php-process php-pecl-zip policycoreutils-python-utils)
     [[ $DB_MOTORE == mariadb ]] && pacchetti+=(mariadb-server mariadb)
-    if [[ $SERVER_WEB == nginx ]]; then pacchetti+=(nginx); else pacchetti+=(httpd mod_ssl); fi
+    if [[ $SERVER_WEB == nginx ]]; then
+        pacchetti+=(nginx)
+    else
+        pacchetti+=(httpd)
+        [[ $HTTP_LAN == si ]] || pacchetti+=(mod_ssl)
+    fi
     [[ -n "$LETSENCRYPT_EMAIL" ]] && pacchetti+=(certbot)
     # Senza --allowerasing dnf non toglie mai pacchetti già installati.
     "${DNF[@]}" install "${pacchetti[@]}"
 
     PHP=php
     PHP_VERSIONE=$("$PHP" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
-    UTENTE_WEB=apache
+    if [[ $SERVER_WEB == nginx ]]; then UTENTE_SERVER=nginx; else UTENTE_SERVER=apache; fi
     SERVIZIO_PHP=php-fpm
-    SOCKET_PHP=/run/php-fpm/www.sock
-    CARTELLA_INI_PHP=(/etc/php.d)
+    SOCKET_PHP=/run/php-fpm/universe-calisthenics.sock
+    POOL_PHP=/etc/php-fpm.d/universe-calisthenics.conf
     SERVIZIO_CRON=crond
     if [[ $SERVER_WEB == nginx ]]; then SERVIZIO_WEB=nginx; else SERVIZIO_WEB=httpd; fi
 }
@@ -581,18 +602,35 @@ else
     avviso "questo PHP non supporta Argon2id: le password useranno bcrypt (vedi docs/sicurezza.md)"
 fi
 
+# Il sito gira con un utente suo, in un pool di PHP-FPM suo: le altre applicazioni del server (anche con
+# www-data) non leggono il .env, e le impostazioni di PHP valgono solo per il sito.
+UTENTE_WEB=universe-calisthenics
+if ! id "$UTENTE_WEB" >/dev/null 2>&1; then
+    useradd --system --no-create-home --home-dir /nonexistent --shell "$(command -v nologin || echo /bin/false)" "$UTENTE_WEB"
+fi
+# Le versioni precedenti dello script mettevano queste impostazioni in tutto PHP.
+rm -f /etc/php/*/fpm/conf.d/99-universe-calisthenics.ini /etc/php/*/cli/conf.d/99-universe-calisthenics.ini /etc/php.d/99-universe-calisthenics.ini
+
 # Impostazioni di PHP consigliate in docs/installazione.md.
-for cartella_ini in "${CARTELLA_INI_PHP[@]}"; do
-    cat >"$cartella_ini/99-universe-calisthenics.ini" <<'INI'
-; Scritto da scripts/linux/installa.sh
-upload_max_filesize = 16M
-post_max_size = 64M
-max_file_uploads = 20
-memory_limit = 256M
-expose_php = Off
-display_errors = Off
-INI
-done
+cat >"$POOL_PHP" <<POOL
+; Scritto da scripts/linux/installa.sh: le modifiche a mano si perdono a ogni installazione.
+[universe-calisthenics]
+user = ${UTENTE_WEB}
+group = ${UTENTE_WEB}
+listen = ${SOCKET_PHP}
+listen.owner = ${UTENTE_SERVER}
+listen.group = ${UTENTE_SERVER}
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 10
+pm.process_idle_timeout = 60s
+php_admin_value[upload_max_filesize] = 16M
+php_admin_value[post_max_size] = 64M
+php_admin_value[max_file_uploads] = 20
+php_admin_value[memory_limit] = 256M
+php_admin_flag[expose_php] = off
+php_admin_flag[display_errors] = off
+POOL
 
 # --- Node e Composer --------------------------------------------------------------------------
 
@@ -841,7 +879,7 @@ if [[ -n "$ADMIN_EMAIL" ]]; then
     fi
     [[ -n "$(env_leggi "$ENV" BACKUP_NOTIFICATION_EMAIL)" ]] || env_scrivi "$ENV" BACKUP_NOTIFICATION_EMAIL "$ADMIN_EMAIL"
 elif [[ "$amministratori" == 0 ]]; then
-    avviso "nessun amministratore: crealo con  cd $CARTELLA && sudo -u $UTENTE_WEB $PHP artisan uc:crea-admin"
+    avviso "nessun amministratore: crealo con  sudo universe-artisan uc:crea-admin"
 fi
 
 artisan config:cache
@@ -1002,7 +1040,14 @@ NGINX
     if [[ $prova == *'unknown directive "http2"'* ]]; then
         sed -i -e '/^    http2 on;$/d' -e 's/^\(    listen [^;]* ssl\);/\1 http2;/' "$conf"
     fi
-    nginx -t
+    nginx -t || ritira_sito "nginx rifiuta la configurazione del sito (vedi qui sopra)"
+}
+
+ritira_sito() {
+    # La configurazione del sito non va: la si toglie subito, così al prossimo avvio il server web
+    # parte ancora e gli altri siti continuano a funzionare.
+    rm -f "$SITO_ATTIVO"
+    errore "$1: ho tolto la configurazione del sito, gli altri siti di $SERVER_WEB non cambiano"
 }
 
 scrivi_apache() {
@@ -1012,7 +1057,8 @@ scrivi_apache() {
         SITO_ATTIVO=/etc/apache2/sites-enabled/universe-calisthenics.conf
         log='${APACHE_LOG_DIR}'
         # Moduli che si aggiungono senza cambiare gli altri siti; PHP passa da PHP-FPM solo per questo sito.
-        a2enmod -q proxy_fcgi setenvif rewrite headers ssl >/dev/null
+        a2enmod -q proxy_fcgi setenvif rewrite headers >/dev/null
+        [[ $HTTP_LAN == si ]] || a2enmod -q ssl >/dev/null
         if [[ $WEB_CONDIVISO == no ]]; then
             # Apache solo per questo sito: mpm_event e HTTP/2 al posto di mod_php.
             a2dismod -q "php${PHP_VERSIONE}" mpm_prefork >/dev/null 2>&1 || true
@@ -1096,7 +1142,12 @@ APACHE
     } >"$conf"
 
     [[ $FAMIGLIA == debian ]] && a2ensite -q universe-calisthenics >/dev/null
-    apachectl configtest
+    apachectl configtest || ritira_sito "Apache rifiuta la configurazione del sito (vedi qui sopra)"
+}
+
+ricarica_o_avvia() {
+    # Su un servizio condiviso e già acceso basta ricaricare: le richieste in corso degli altri siti non si interrompono.
+    if systemd_attivo && systemctl is-active --quiet "$1"; then servizio reload "$1"; else servizio restart "$1"; fi
 }
 
 # Passando da nginx ad Apache (o il contrario) l'altro server lascerebbe occupate le porte 80 e 443.
@@ -1142,8 +1193,14 @@ if command -v selinuxenabled >/dev/null && selinuxenabled; then
     done
 fi
 
-servizio restart "$SERVIZIO_PHP"
-servizio restart "$SERVIZIO_WEB"
+if [[ $PHP_CONDIVISO == si ]]; then ricarica_o_avvia "$SERVIZIO_PHP"; else servizio restart "$SERVIZIO_PHP"; fi
+if [[ $WEB_CONDIVISO == si ]]; then azione_web=ricarica_o_avvia; else azione_web="servizio restart"; fi
+if ! $azione_web "$SERVIZIO_WEB"; then
+    # Si toglie il sito e si riaccende il server web com'era, per gli altri siti.
+    rm -f "$SITO_ATTIVO"
+    $azione_web "$SERVIZIO_WEB" || true
+    errore "$SERVIZIO_WEB non è ripartito con il sito: ho tolto la sua configurazione. Dettagli: journalctl -u $SERVIZIO_WEB"
+fi
 
 if [[ -n "$LETSENCRYPT_EMAIL" && ! -f /etc/letsencrypt/live/$DOMINIO/fullchain.pem ]]; then
     passo "Certificato Let's Encrypt per $DOMINIO"
@@ -1153,7 +1210,7 @@ if [[ -n "$LETSENCRYPT_EMAIL" && ! -f /etc/letsencrypt/live/$DOMINIO/fullchain.p
     CERTIFICATO=/etc/letsencrypt/live/$DOMINIO/fullchain.pem
     CHIAVE_CERTIFICATO=/etc/letsencrypt/live/$DOMINIO/privkey.pem
     if [[ $SERVER_WEB == nginx ]]; then scrivi_nginx; else scrivi_apache; fi
-    servizio reload "$SERVIZIO_WEB"
+    ricarica_o_avvia "$SERVIZIO_WEB"
     info "certificato installato; si rinnova da solo (timer di certbot)"
 fi
 
@@ -1189,6 +1246,14 @@ fi
 
 # --- Avvio automatico -------------------------------------------------------------------------
 
+# Comando per artisan da qualsiasi cartella, con l'utente e la versione di PHP giusti.
+cat >/usr/local/bin/universe-artisan <<COMANDO
+#!/bin/sh
+# Scritto da scripts/linux/installa.sh. Uso: sudo universe-artisan uc:sblocca-admin EMAIL
+cd ${CARTELLA} && exec runuser -u ${UTENTE_WEB} -- ${PHP} artisan "\$@"
+COMANDO
+chmod 755 /usr/local/bin/universe-artisan
+
 # Dopo una reinstallazione il sito è acceso: un vecchio "servizi.sh ferma" non vale più.
 rm -f /etc/universe-calisthenics.sito-spento /etc/universe-calisthenics.cron-spento
 
@@ -1196,6 +1261,7 @@ cat >"$CONFIGURAZIONE" <<CONF
 # Scritto da scripts/linux/installa.sh, letto da scripts/linux/servizi.sh.
 CARTELLA=${CARTELLA}
 UTENTE_WEB=${UTENTE_WEB}
+PHP_CONDIVISO=${PHP_CONDIVISO}
 SERVIZIO_WEB=${SERVIZIO_WEB}
 SERVIZIO_PHP=${SERVIZIO_PHP}
 SERVIZIO_DB=${SERVIZIO_DB}
@@ -1265,6 +1331,7 @@ fi
 echo "  Segreti:        $CREDENZIALI (solo root): copiali altrove e cancella il file"
 echo "  Registro:       $LOG"
 echo "  Servizi:        sudo $CARTELLA/scripts/linux/servizi.sh stato"
+echo "  Comandi:        sudo universe-artisan ...   (per esempio uc:sblocca-admin EMAIL, uc:crea-admin, uc:controlla)"
 if [[ $HTTP_LAN == no && -z "$LETSENCRYPT_EMAIL" ]]; then
     echo
     echo "  Il certificato è autofirmato: il browser chiede di confermare l'eccezione."

@@ -53,7 +53,12 @@ Lo script non toglie mai pacchetti e non ferma né cambia quello che c'è già:
   l'IP il sito prenderebbe il posto di quello che risponde ora;
 - **PHP**: usa sempre `php8.3` (o la versione di PHP-FPM installata), anche se il comando `php` del
   server è un'altra versione;
-- `servizi.sh ferma` spegne solo il sito: il database e il server web condivisi restano accesi.
+- **PHP-FPM**: il sito ha un suo pool (`universe-calisthenics`) con un suo utente e un suo socket, e le
+  impostazioni di PHP (dimensione dei caricamenti, memoria) valgono solo lì: le altre applicazioni non
+  cambiano e non possono leggere il `.env`;
+- se nginx o Apache rifiutano la configurazione del sito, lo script la toglie subito e gli altri siti
+  continuano a funzionare; su un server condiviso li ricarica invece di riavviarli;
+- `servizi.sh ferma` spegne solo il sito: database, PHP-FPM e server web condivisi restano accesi.
 
 Che cosa fa, in ordine:
 
@@ -65,7 +70,7 @@ Che cosa fa, in ordine:
 3. copia il progetto in `/var/www/universe-calisthenics` (si cambia con `--cartella`): solo `storage/`,
    `bootstrap/cache/` e `public/media/` sono scrivibili dal server web;
 4. crea il database e un utente con una password casuale, solo per il sito;
-5. compila il file `.env` (leggibile solo da root e dal server web, fin da subito): ambiente, indirizzo, database,
+5. compila il file `.env` (leggibile solo da root e dall'utente del sito, `universe-calisthenics`, fin da subito): ambiente, indirizzo, database,
    Argon2id, posta, backup cifrati in `/var/backups/universe-calisthenics` con una password casuale;
 6. `composer install`, `npm ci`, `npm run build` con un utente apposito senza privilegi (`universe-build`,
    che non legge il `.env`), poi chiave dell'app, tabelle, contenuti del vecchio sito, primo amministratore,
@@ -99,6 +104,17 @@ sudo /var/www/universe-calisthenics/scripts/linux/servizi.sh avvio-automatico at
 L'avvio automatico è attivo dopo l'installazione (per non attivarlo: `--senza-avvio-automatico`).
 Spegnerlo vale per nginx/Apache, PHP-FPM e MariaDB solo se servono soltanto a questo sito; quelli
 condivisi con altro restano come sono.
+
+### Comandi del sito
+
+I comandi `php artisan` vanno lanciati nella copia installata, con l'utente del sito. Lo script prepara
+un comando che lo fa da solo, da qualsiasi cartella:
+
+```sh
+sudo universe-artisan uc:sblocca-admin nome@universecalisthenics.ch   # sblocca un amministratore
+sudo universe-artisan uc:crea-admin                                  # crea un amministratore
+sudo universe-artisan uc:controlla                                   # controlla la configurazione
+```
 
 ### Aggiornare
 
