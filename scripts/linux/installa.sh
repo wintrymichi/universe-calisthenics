@@ -755,6 +755,12 @@ PRIMA_INSTALLAZIONE=no
 [[ -f "$CARTELLA/.env" ]] || PRIMA_INSTALLAZIONE=si
 
 if [[ "$(realpath -m "$CARTELLA")" != "$SORGENTE" ]]; then
+    # rsync --delete toglie tutto quello che non è del sito: in una cartella che contiene altro ci si ferma.
+    # (vendor da solo è ammesso: è quello che si copia per installare senza scaricare i pacchetti.)
+    if [[ -d "$CARTELLA" && ! -f "$CARTELLA/artisan" ]] \
+        && [[ -n "$(find "$CARTELLA" -mindepth 1 -maxdepth 1 ! -name vendor -print -quit)" ]]; then
+        errore "$CARTELLA esiste già e contiene altri file: scegli un'altra cartella con --cartella"
+    fi
     mkdir -p "$CARTELLA"
     # Il codice si aggiorna; .env, allegati, foto, cache e pacchetti già installati restano.
     rsync -a --delete \
@@ -792,7 +798,24 @@ fi
 
 if [[ $DB_MOTORE == mysql ]]; then passo "Database (MySQL già presente)"; else passo "Database MariaDB"; fi
 
-servizio start "$SERVIZIO_DB"
+if [[ $DB_MOTORE == mariadb ]]; then
+    # Dopo un MySQL tolto my.cnf può puntare ancora alla sua configurazione: MariaDB va con la propria.
+    if [[ -f /etc/mysql/mariadb.cnf ]] && ! update-alternatives --query my.cnf 2>/dev/null | grep -q '^Value: /etc/mysql/mariadb.cnf$'; then
+        update-alternatives --set my.cnf /etc/mysql/mariadb.cnf
+    fi
+    # Se l'utente mysql è stato tolto e ricreato (rimozione dei pacchetti), i dati rimasti appartengono al vecchio
+    # numero utente e MariaDB non parte (Permission denied). Si ridanno all'utente mysql; non si cancella niente.
+    dati_db=$(mariadbd --verbose --help 2>/dev/null | awk '$1 == "datadir" {print $2}')
+    if [[ -n "$dati_db" && -d "$dati_db" ]] && [[ -n "$(find "$dati_db" ! -user mysql -print -quit)" ]]; then
+        info "i dati di MariaDB in $dati_db non appartengono all'utente mysql: li riassegno"
+        chown -R mysql:mysql "$dati_db"
+    fi
+fi
+
+if ! servizio start "$SERVIZIO_DB"; then
+    systemd_attivo && journalctl -u "$SERVIZIO_DB" -n 20 --no-pager >&2
+    errore "il database ($SERVIZIO_DB) non parte: il motivo è nelle righe qui sopra"
+fi
 for _ in $(seq 1 30); do "$DB_ADMIN" ping >/dev/null 2>&1 && break; sleep 1; done
 if ! "$DB_ADMIN" ping >/dev/null 2>&1; then
     # apt blocca MySQL (FROZEN) quando i dati sono di una versione più recente di quella dei pacchetti.
