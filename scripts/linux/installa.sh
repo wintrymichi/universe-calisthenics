@@ -399,6 +399,20 @@ altri_siti() {
         esac
         n=$((n + 1))
     done
+    if [[ $server == apache ]]; then
+        # Anche le applicazioni pubblicate senza un VirtualHost proprio (phpMyAdmin, Alias, ProxyPass) usano Apache.
+        for file in /etc/apache2/conf-enabled/*.conf /etc/httpd/conf.d/*.conf; do
+            [[ -e $file ]] || continue
+            case "$(basename "$file")" in
+                universe-calisthenics*|charset.conf|localized-error-pages.conf|other-vhosts-access-log.conf|security.conf \
+                    |serve-cgi-bin.conf|javascript-common.conf|php*-fpm.conf|php.conf|autoindex.conf|userdir.conf|welcome.conf|ssl.conf)
+                    continue ;;
+            esac
+            grep -i '<VirtualHost' "$file" >/dev/null && continue  # già contato sopra
+            grep -iE '^\s*(Alias|AliasMatch|ScriptAlias|ProxyPass|ProxyPassMatch|RewriteRule|<Directory|<Location)' "$file" >/dev/null || continue
+            n=$((n + 1))
+        done
+    fi
     echo "$n"
 }
 
@@ -711,7 +725,9 @@ fi
 
 # Comandi node e npm per gli aggiornamenti a mano, se nel sistema non ce n'è già un altro.
 for comando in node npm npx; do
-    if [[ ! -e /usr/local/bin/$comando || -L /usr/local/bin/$comando ]]; then
+    # Un link si sostituisce solo se è già nostro (o rotto): un altro Node installato a mano resta.
+    if [[ ! -e /usr/local/bin/$comando && ! -L /usr/local/bin/$comando ]] \
+        || [[ -L /usr/local/bin/$comando && ( "$(readlink "/usr/local/bin/$comando")" == "$CARTELLA_NODE"/* || ! -e /usr/local/bin/$comando ) ]]; then
         ln -sfn "$CARTELLA_NODE/bin/$comando" "/usr/local/bin/$comando"
     fi
 done
@@ -755,18 +771,22 @@ PRIMA_INSTALLAZIONE=no
 [[ -f "$CARTELLA/.env" ]] || PRIMA_INSTALLAZIONE=si
 
 if [[ "$(realpath -m "$CARTELLA")" != "$SORGENTE" ]]; then
-    # rsync --delete toglie tutto quello che non è del sito: in una cartella che contiene altro ci si ferma.
-    # (vendor da solo è ammesso: è quello che si copia per installare senza scaricare i pacchetti.)
-    if [[ -d "$CARTELLA" && ! -f "$CARTELLA/artisan" ]] \
-        && [[ -n "$(find "$CARTELLA" -mindepth 1 -maxdepth 1 ! -name vendor -print -quit)" ]]; then
-        errore "$CARTELLA esiste già e contiene altri file: scegli un'altra cartella con --cartella"
+    # rsync --delete toglie tutto quello che non è del sito: si va avanti solo se la cartella non c'è, è vuota
+    # (o ha solo vendor, copiato per installare senza scaricare i pacchetti) oppure è già di questo sito.
+    if [[ -d "$CARTELLA" ]] && [[ -n "$(find "$CARTELLA" -mindepth 1 -maxdepth 1 ! -name vendor -print -quit)" ]]; then
+        cartella_nota=no
+        [[ -f "$CARTELLA/.universe-calisthenics" ]] && cartella_nota=si
+        [[ -r $CONFIGURAZIONE ]] && [[ "$(sed -n 's/^CARTELLA=//p' "$CONFIGURAZIONE")" == "$CARTELLA" ]] && cartella_nota=si
+        grep -q '"name": *"universe-calisthenics/sito"' "$CARTELLA/composer.json" 2>/dev/null && cartella_nota=si
+        [[ $cartella_nota == si ]] || errore "$CARTELLA esiste già e contiene altri file: scegli un'altra cartella con --cartella"
     fi
     mkdir -p "$CARTELLA"
     # Il codice si aggiorna; .env, allegati, foto, cache e pacchetti già installati restano.
     rsync -a --delete \
         --exclude='/.env' --exclude='/storage/' --exclude='/public/media/' --exclude='/bootstrap/cache/' \
         --exclude='/vendor/' --exclude='/node_modules/' --exclude='/public/build/' --exclude='/public/hot' --exclude='/.windows/' \
-        --exclude='/.git/' "$SORGENTE/" "$CARTELLA/"
+        --exclude='/.git/' --exclude='/.universe-calisthenics' "$SORGENTE/" "$CARTELLA/"
+    echo "Cartella del sito Universe Calisthenics, gestita da scripts/linux/installa.sh" > "$CARTELLA/.universe-calisthenics"
     # La copia del sito non è un repository: si aggiorna rilanciando lo script dalla cartella del progetto.
     rm -rf "$CARTELLA/.git"
     # Struttura delle cartelle scrivibili, senza toccare i file che ci sono già.
@@ -808,7 +828,7 @@ if [[ $DB_MOTORE == mariadb ]]; then
     # Si tocca il datadir solo se è una cartella propria sotto /var/lib (mai /, /var/lib o un mount altrui).
     dati_db=$(mariadbd --verbose --help 2>/dev/null | awk '$1 == "datadir" {print $2}')
     dati_db=${dati_db%/}
-    [[ "$dati_db" =~ ^/var/lib/[A-Za-z0-9._-]+$ ]] || dati_db=""
+    [[ "$dati_db" =~ ^/var/lib/[A-Za-z0-9._-]+$ && ${dati_db##*/} != .* ]] || dati_db=""
     dati_mariadb=no
     [[ -n "$dati_db" ]] && { [[ -f "$dati_db/aria_log_control" ]] || [[ -f "$dati_db/mariadb_upgrade_info" ]]; } && dati_mariadb=si
     if [[ $dati_mariadb == si ]] \
@@ -818,16 +838,31 @@ if [[ $DB_MOTORE == mariadb ]]; then
     fi
     # Dati senza tabelle di sistema (inizializzazione interrotta, per esempio da un primo tentativo fallito): MariaDB
     # non parte. Non contengono database usabili; si spostano accanto, senza cancellarli, e si riparte da capo.
+    # Ma mariadbd crea aria_log_control anche partendo su dati di MySQL: con segni di MySQL o di database veri ci si ferma.
     if [[ $dati_mariadb == si && ! -f "$dati_db/mysql/db.frm" ]]; then
+        motivo=""
+        for segno in mysql.ibd undo_001 '#innodb_redo' auto.cnf mysql_upgrade_info mariadb_upgrade_info; do
+            [[ -e "$dati_db/$segno" ]] && motivo="c'è $dati_db/$segno"
+        done
+        compgen -G "$dati_db/debian-*.flag" >/dev/null && motivo="c'è un file debian-*.flag di MySQL"
+        [[ -n "$motivo" ]] || motivo=$(find "$dati_db" -mindepth 2 -maxdepth 2 \( -name '*.frm' -o -name '*.ibd' -o -name '*.MAD' \) \
+            ! -path "$dati_db/mysql/*" ! -path "$dati_db/performance_schema/*" ! -path "$dati_db/sys/*" ! -path "$dati_db/test/*" \
+            -printf "c'è un database: %p\n" -quit)
+        if [[ -n "$motivo" ]]; then
+            errore "MariaDB non trova le sue tabelle di sistema in $dati_db, ma lì ci sono dati da non toccare ($motivo): controlla a mano"
+        fi
         parcheggio="${dati_db}.incompleti-$(date +%Y%m%d-%H%M%S)"
         servizio stop "$SERVIZIO_DB" || true
         mv "$dati_db" "$parcheggio"
         info "i dati di MariaDB in $dati_db erano incompleti (senza tabelle di sistema): spostati in $parcheggio"
     fi
-    if [[ -n "$dati_db" && ! -e "$dati_db" ]]; then
-        mkdir -p "$dati_db"
-        chown mysql:mysql "$dati_db"
-        mariadb-install-db --user=mysql --datadir="$dati_db" >/dev/null
+    # Cartella mancante o vuota (anche da un'inizializzazione fallita): si crea il database di sistema.
+    if [[ -n "$dati_db" ]] && [[ ! -e "$dati_db" || -z "$(ls -A "$dati_db" 2>/dev/null)" ]]; then
+        install -d -o mysql -g mysql -m 750 "$dati_db"
+        # Come utente mysql e non root: il profilo AppArmor di mariadbd non permette a root di cambiare utente
+        # né di scrivere nella cartella di mysql ("Cannot change uid/gid", "Permission denied").
+        (cd / && TMPDIR="" runuser -u mysql -- mariadb-install-db --datadir="$dati_db" --rpm --cross-bootstrap --disable-log-bin --skip-test-db >/dev/null) \
+            || errore "non riesco a inizializzare MariaDB in $dati_db (vedi sopra)"
     fi
 fi
 
@@ -1050,7 +1085,8 @@ scrivi_nginx() {
     # Su un server senza IPv6 nginx non parte se ascolta anche su [::] (anche nel sito d'esempio di Fedora e RHEL).
     local IPV6=no
     [[ -s /proc/net/if_inet6 ]] && IPV6=si
-    if [[ $IPV6 == no ]]; then
+    if [[ $IPV6 == no ]] && grep -E '^\s*listen\s*\[::\]:80' /etc/nginx/nginx.conf >/dev/null; then
+        info "server senza IPv6: commento listen [::]:80 in /etc/nginx/nginx.conf"
         sed -i 's/^\(\s*listen\s*\[::\]:80.*\)$/#\1/' /etc/nginx/nginx.conf
     fi
 
