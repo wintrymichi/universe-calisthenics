@@ -805,10 +805,29 @@ if [[ $DB_MOTORE == mariadb ]]; then
     fi
     # Se l'utente mysql è stato tolto e ricreato (rimozione dei pacchetti), i dati rimasti appartengono al vecchio
     # numero utente e MariaDB non parte (Permission denied). Si ridanno all'utente mysql; non si cancella niente.
+    # Si tocca il datadir solo se è una cartella propria sotto /var/lib (mai /, /var/lib o un mount altrui).
     dati_db=$(mariadbd --verbose --help 2>/dev/null | awk '$1 == "datadir" {print $2}')
-    if [[ -n "$dati_db" && -d "$dati_db" ]] && [[ -n "$(find "$dati_db" ! -user mysql -print -quit)" ]]; then
+    dati_db=${dati_db%/}
+    [[ "$dati_db" =~ ^/var/lib/[A-Za-z0-9._-]+$ ]] || dati_db=""
+    dati_mariadb=no
+    [[ -n "$dati_db" ]] && { [[ -f "$dati_db/aria_log_control" ]] || [[ -f "$dati_db/mariadb_upgrade_info" ]]; } && dati_mariadb=si
+    if [[ $dati_mariadb == si ]] \
+        && [[ -n "$(find "$dati_db" -path "$dati_db/lost+found" -prune -o ! -user mysql -print -quit)" ]]; then
         info "i dati di MariaDB in $dati_db non appartengono all'utente mysql: li riassegno"
-        chown -R mysql:mysql "$dati_db"
+        find "$dati_db" -path "$dati_db/lost+found" -prune -o -exec chown -h mysql:mysql {} +
+    fi
+    # Dati senza tabelle di sistema (inizializzazione interrotta, per esempio da un primo tentativo fallito): MariaDB
+    # non parte. Non contengono database usabili; si spostano accanto, senza cancellarli, e si riparte da capo.
+    if [[ $dati_mariadb == si && ! -f "$dati_db/mysql/db.frm" ]]; then
+        parcheggio="${dati_db}.incompleti-$(date +%Y%m%d-%H%M%S)"
+        servizio stop "$SERVIZIO_DB" || true
+        mv "$dati_db" "$parcheggio"
+        info "i dati di MariaDB in $dati_db erano incompleti (senza tabelle di sistema): spostati in $parcheggio"
+    fi
+    if [[ -n "$dati_db" && ! -e "$dati_db" ]]; then
+        mkdir -p "$dati_db"
+        chown mysql:mysql "$dati_db"
+        mariadb-install-db --user=mysql --datadir="$dati_db" >/dev/null
     fi
 fi
 
