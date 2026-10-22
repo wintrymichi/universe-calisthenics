@@ -41,18 +41,25 @@ class WorkoutPlanController extends Controller
             'publish' => ['nullable', 'boolean'],
         ], PlanFileStorage::messages(), ['title' => 'titolo', 'starts_on' => 'valida dal', 'ends_on' => 'valida fino al', 'notes' => 'note', 'pdf' => 'PDF']);
 
-        // Se il PDF non passa i controlli, la scheda non viene creata.
+        // Se il PDF non passa i controlli, la scheda non viene creata; se qualcosa va storto dopo, il file salvato si toglie.
         $plan = DB::transaction(function () use ($request, $client, $data) {
             $plan = $client->workoutPlans()->create();
-            $file = $this->files->store($plan, $request->file('pdf'), $request->user());
-            $plan->saveDraft([
-                'title' => $data['title'],
-                'starts_on' => $data['starts_on'] ?? null,
-                'ends_on' => $data['ends_on'] ?? null,
-                'trainer' => $request->user()->first_name,
-                'notes' => ($data['notes'] ?? null) ?: null,
-                'pdf' => $file->getKey(),
-            ], $request->user());
+
+            try {
+                $file = $this->files->store($plan, $request->file('pdf'), $request->user());
+                $plan->saveDraft([
+                    'title' => $data['title'],
+                    'starts_on' => $data['starts_on'] ?? null,
+                    'ends_on' => $data['ends_on'] ?? null,
+                    'trainer' => $request->user()->first_name,
+                    'notes' => ($data['notes'] ?? null) ?: null,
+                    'pdf' => $file->getKey(),
+                ], $request->user());
+            } catch (\Throwable $e) {
+                $this->files->deleteFor($plan);
+
+                throw $e;
+            }
 
             return $plan;
         });
