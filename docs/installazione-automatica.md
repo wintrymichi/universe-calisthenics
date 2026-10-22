@@ -119,11 +119,35 @@ sudo universe-artisan uc:controlla                                   # controlla
 ### Aggiornare
 
 ```sh
-cd universe-calisthenics && git pull
-sudo scripts/linux/installa.sh --si          # con le stesse opzioni della prima volta
+sudo scripts/linux/aggiorna.sh               # dalla cartella clonata: aggiorna se c'è una versione nuova
+sudo scripts/linux/aggiorna.sh --controlla   # dice solo se c'è una versione nuova
 ```
 
-Prima di aggiornare le tabelle lo script fa un backup del database.
+`aggiorna.sh` fa tutto da solo:
+
+1. scarica le novità con `git fetch`, usando l'utente a cui appartiene la cartella clonata e le sue
+   credenziali. Se la versione installata è già l'ultima si ferma lì. Se ci sono file modificati a mano
+   nella cartella clonata non tocca niente;
+2. fa un backup del database e del codice installato (con `vendor`, la build e il `.env`) in
+   `/var/backups/universe-calisthenics-aggiornamenti/DATA`. Tiene le ultime 3 copie, perché ognuna
+   pesa qualche centinaio di MB;
+3. mette il sito in manutenzione, porta la cartella clonata alla versione nuova (`git merge --ff-only`)
+   e rilancia `installa.sh` con le stesse opzioni dell'ultima installazione;
+4. riaccende il sito e controlla che la pagina iniziale risponda.
+
+Se un passo non riesce (una migrazione, la build, il server web, la pagina che non risponde), rimette
+da solo il codice e il database di prima e riaccende il sito. Le foto e i file caricati (`storage`,
+`public/media`) non si toccano mai. La cartella clonata resta alla versione nuova: risolto il problema,
+basta rilanciare `aggiorna.sh`.
+
+Le opzioni della prima installazione (porte, dominio, server web) sono salvate in
+`/etc/universe-calisthenics.conf`. Le installazioni fatte prima di questo script non le hanno: la
+prima volta ripassale ad `aggiorna.sh`, per esempio
+`sudo scripts/linux/aggiorna.sh --porta-http 8080 --porta-https 8443`. Se `git fetch` non può usare le
+credenziali (per esempio una chiave SSH con passphrase), fai `git pull` a mano e poi
+`sudo scripts/linux/aggiorna.sh --senza-scaricare`.
+
+Rilanciare `installa.sh` aggiorna lo stesso, ma senza il backup del codice e senza il ripristino automatico.
 
 ## Windows
 
@@ -146,7 +170,8 @@ poi accende il sito con l'utente normale e lo apre nel browser. MariaDB ascolta 
 
 | File | A cosa serve |
 | --- | --- |
-| `installa.bat` | Installa o aggiorna |
+| `installa.bat` | Installa (rilanciato, aggiorna senza ripristino) |
+| `aggiorna.bat` | Scarica la versione nuova con git, fa un backup e aggiorna; se qualcosa va storto rimette la versione di prima. `-Controlla` dice solo se c'è una versione nuova |
 | `avvia.bat` / `ferma.bat` | Accende o spegne il sito |
 | `stato.bat` | Dice se il sito è acceso, a quale indirizzo e se parte da solo |
 | `avvio-automatico.bat attiva` | Il sito parte da solo all'accensione del computer, anche senza accedere a Windows |
@@ -160,6 +185,14 @@ installa.bat -Indirizzo 192.168.1.20 -Porta 8443
 installa.bat -AdminEmail nome@universecalisthenics.ch -AdminNome Nome -AdminCognome Cognome
 installa.bat -SenzaAvvioAutomatico
 ```
+
+`aggiorna.bat` funziona come su Linux: controlla con git se c'è una versione nuova, fa un backup del
+database e del `.env` in `.windows\backup\aggiornamento-DATA` (tiene le ultime 5 copie), aggiorna con
+le stesse scelte dell'installazione (indirizzo, porta, HTTP o HTTPS, avvio automatico) e riaccende il sito.
+Se l'aggiornamento non riesce, rimette il codice di prima (`git reset`), il database e il `.env`, e
+reinstalla le dipendenze della versione di prima. Servono Git per Windows e il progetto preso con
+`git clone`. Senza git: estrai il nuovo ZIP sopra la cartella e lancia `aggiorna.bat -Forza`. Così fa
+il backup e aggiorna, ma se qualcosa va storto rimette solo il database: il codice va rimesso a mano.
 
 L'avvio automatico è un'attività pianificata di Windows («Universe Calisthenics») che parte
 all'accensione con l'utente che ha installato il sito (senza permessi di amministratore e senza salvarne
