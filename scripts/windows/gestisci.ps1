@@ -1129,6 +1129,8 @@ if ($Comando -eq 'aiuto') { Aiuto; exit 0 }
 $serveAmministratore = $Comando -eq 'installa' -or ($Comando -eq 'aggiorna' -and -not $Controlla) -or ($Comando -eq 'avvio-automatico' -and $Azione -in @('attiva', 'disattiva'))
 if ($serveAmministratore -and -not (E-Amministratore)) {
     $codice = Rilancia-ComeAmministratore
+    # 3: aggiorna.bat non ha trovato niente da aggiornare, il sito resta com'è.
+    if ($Comando -eq 'aggiorna' -and $codice -eq 3) { exit 0 }
     if ($codice -ne 0 -or $Comando -notin @('installa', 'aggiorna')) { exit $codice }
     # Installazione riuscita: il sito lo accende questa finestra, con l'utente normale.
     $codiceUscita = 0
@@ -1190,6 +1192,9 @@ try {
     Write-Host 'Si può rilanciare lo script dopo aver corretto il problema: riprende da dove serve.'
     $codiceUscita = 1
 }
+
+# Da amministratore, un aggiornamento senza novità lo dice alla finestra normale, che così non riaccende il sito.
+if ($Elevato -and $Comando -eq 'aggiorna' -and $codiceUscita -eq 0 -and -not $Aggiornato) { $codiceUscita = 3 }
 
 if (($Elevato -or $Pausa) -and $Comando -ne 'supervisore' -and -not $Si) {
     Write-Host ''

@@ -14,9 +14,12 @@
 #                                                privato e lo ricorda per le volte dopo
 #   sudo scripts/linux/aggiorna.sh --token-file FILE   come --token, leggendolo da un file
 #   sudo scripts/linux/aggiorna.sh --dimentica-token   cancella il token salvato
+#   sudo scripts/linux/aggiorna.sh --opzioni-predefinite
+#                                                per le installazioni fatte prima di questo script
+#                                                senza opzioni (porte 80 e 443)
 #
-# Le altre opzioni (per esempio --porta-http 8080) passano a installa.sh; senza, si usano quelle
-# dell'ultima installazione. Guida: docs/installazione-automatica.md
+# Le altre opzioni (per esempio --porta-http 8080) passano a installa.sh e si aggiungono a quelle
+# dell'ultima installazione, salvate in /etc/universe-calisthenics.conf. Guida: docs/installazione-automatica.md
 
 set -Eeuo pipefail
 umask 022
@@ -47,7 +50,7 @@ info() { printf '    %s\n' "$*"; }
 avviso() { printf '%s    ATTENZIONE: %s%s\n' "$GIALLO" "$*" "$NORMALE"; }
 errore() { printf '%sERRORE: %s%s\n' "$ROSSO" "$*" "$NORMALE" >&2; exit 1; }
 
-aiuto() { sed -n '2,21p' "$SORGENTE/scripts/linux/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,24p' "$SORGENTE/scripts/linux/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
 
 CONTROLLA=no
 FORZA=no
@@ -56,6 +59,7 @@ OPZIONI_EXTRA=()
 CHIEDI_TOKEN=no
 FILE_TOKEN_NUOVO=""
 DIMENTICA_TOKEN=no
+OPZIONI_PREDEFINITE=no
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --token) CHIEDI_TOKEN=si ;;
@@ -63,6 +67,7 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 && -n "$2" ]] || errore "manca il file di --token-file"
             FILE_TOKEN_NUOVO=$2; shift ;;
         --dimentica-token) DIMENTICA_TOKEN=si ;;
+        --opzioni-predefinite) OPZIONI_PREDEFINITE=si ;;
         --controlla) CONTROLLA=si ;;
         --forza) FORZA=si ;;
         --senza-scaricare) SCARICA=no ;;
@@ -219,7 +224,7 @@ if [[ "$INSTALLATA" == "$NUOVA" && $FORZA == no ]]; then
     printf '\n%sIl sito è già all'"'"'ultima versione.%s\n' "$VERDE" "$NORMALE"
     exit 0
 fi
-if [[ -n "$INSTALLATA" ]] && git_repo cat-file -e "$INSTALLATA^{commit}" 2>/dev/null \
+if [[ -n "$INSTALLATA" && "$INSTALLATA" != "$NUOVA" ]] && git_repo cat-file -e "$INSTALLATA^{commit}" 2>/dev/null \
     && git_repo merge-base --is-ancestor "$INSTALLATA" "$NUOVA"; then
     info "novità:"
     git_repo log -n 30 --format='      %h %s' "$INSTALLATA..$NUOVA"
@@ -229,15 +234,17 @@ if [[ $CONTROLLA == si ]]; then
     exit 0
 fi
 
-# Opzioni dell'installazione: quelle date ora, altrimenti quelle salvate dall'ultima installazione.
+# Opzioni dell'installazione: quelle salvate dall'ultima installazione, più quelle date ora (che per
+# le opzioni con un valore vincono, perché installa.sh tiene l'ultima).
 OPZIONI=()
-if [[ ${#OPZIONI_EXTRA[@]} -gt 0 ]]; then
-    OPZIONI=("${OPZIONI_EXTRA[@]}")
-elif [[ -n "${OPZIONI_INSTALLAZIONE:-}" ]]; then
+if [[ -n "${OPZIONI_INSTALLAZIONE:-}" ]]; then
     eval "OPZIONI=($OPZIONI_INSTALLAZIONE)"
-elif [[ -z "${OPZIONI_INSTALLAZIONE+x}" ]]; then
-    avviso "le opzioni della prima installazione non sono registrate: se avevi usato opzioni (per esempio --porta-http), ripassale a questo script"
+elif [[ -z "${OPZIONI_INSTALLAZIONE+x}" && ${#OPZIONI_EXTRA[@]} -eq 0 && $OPZIONI_PREDEFINITE == no ]]; then
+    # Senza le opzioni di prima (porte, dominio) l'installazione cambierebbe il sito: meglio fermarsi
+    # prima di toccare qualcosa.
+    errore "le opzioni della prima installazione non sono registrate (installazione precedente a questo script). Ripassale, per esempio: sudo $SORGENTE/scripts/linux/aggiorna.sh --porta-http 8080 --porta-https 8443. Se non ne avevi usate: --opzioni-predefinite"
 fi
+OPZIONI+=("${OPZIONI_EXTRA[@]}")
 info "opzioni dell'installazione: ${OPZIONI[*]:-(nessuna)}"
 
 # --- Backup -----------------------------------------------------------------------------------
@@ -248,30 +255,51 @@ COPIA="$CARTELLA_COPIE/$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$CARTELLA_COPIE"
 install -d -m 700 "$COPIA"
 
+# In manutenzione prima del backup: così niente cambia nel database tra il backup e l'aggiornamento.
+universe-artisan down --retry=60 >/dev/null 2>&1 && info "sito in manutenzione" \
+    || avviso "non riesco a mettere il sito in manutenzione: aggiorno lo stesso"
+# Se il backup non riesce si riaccende il sito senza aver cambiato niente.
+errore_backup() {
+    universe-artisan up >/dev/null 2>&1 || true
+    errore "$1: non aggiorno (il sito è di nuovo acceso)"
+}
+
 DB_NOME=$(env_leggi DB_DATABASE)
 [[ -n "$DB_NOME" ]] || errore "nel .env manca DB_DATABASE"
 if command -v mariadb-dump >/dev/null; then DUMP=mariadb-dump; else DUMP=mysqldump; fi
 if command -v mariadb >/dev/null; then DB_CLI=mariadb; else DB_CLI=mysql; fi
 "$DUMP" --single-transaction --routines --triggers --events --databases "$DB_NOME" | gzip >"$COPIA/database.sql.gz" \
-    || errore "backup del database non riuscito: non aggiorno"
+    || errore_backup "backup del database non riuscito"
 gzip -t "$COPIA/database.sql.gz" && zgrep -q 'CREATE TABLE' "$COPIA/database.sql.gz" \
-    || errore "il backup del database è vuoto o rovinato: non aggiorno"
+    || errore_backup "il backup del database è vuoto o rovinato"
 info "database $DB_NOME: $COPIA/database.sql.gz"
 
 # Il codice installato così com'è (con vendor, build e .env); i dati caricati (storage, foto) non
 # cambiano con l'aggiornamento e restano dove sono.
 tar -C "$CARTELLA" -czf "$COPIA/codice.tar.gz" \
     --exclude='./storage' --exclude='./public/media' --exclude='./node_modules' . \
-    || errore "backup del codice non riuscito: non aggiorno"
+    || errore_backup "backup del codice non riuscito"
 info "codice: $COPIA/codice.tar.gz"
+# La configurazione di sistema scritta da installa.sh (server web, PHP, cron, certificato, comandi).
+FILE_SISTEMA() {
+    find /etc -name '*universe-calisthenics*' -print 2>/dev/null || true
+    if [[ -e /usr/local/bin/universe-artisan ]]; then echo /usr/local/bin/universe-artisan; fi
+}
+FILE_SISTEMA | sort >"$COPIA/sistema.elenco"
+tar -czPf "$COPIA/sistema.tar.gz" -T "$COPIA/sistema.elenco" \
+    || errore_backup "backup della configurazione di sistema non riuscito"
+info "configurazione di sistema: $COPIA/sistema.tar.gz"
+
+# Si tengono solo le ultime copie fatte da questo script, compresa questa (le altre cartelle non si toccano).
+find "$CARTELLA_COPIE" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}-[0-9]{6}' -printf '%f\n' \
+    | sort -r | tail -n +$((COPIE_DA_TENERE + 1)) | while read -r vecchia; do
+        rm -rf "${CARTELLA_COPIE:?}/$vecchia"
+    done
 printf '%s\n' "$PRIMA" >"$COPIA/commit-repository"
 
 # --- Aggiornamento ----------------------------------------------------------------------------
 
 passo "Aggiornamento"
-
-universe-artisan down --retry=60 >/dev/null 2>&1 && info "sito in manutenzione" \
-    || avviso "non riesco a mettere il sito in manutenzione: aggiorno lo stesso"
 
 ripristina() {
     local motivo=$1
@@ -288,6 +316,21 @@ ripristina() {
         riuscito=no; avviso "non riesco a leggere $COPIA/codice.tar.gz"
     fi
     rm -rf "$estratta"
+    # Configurazione di sistema: si tolgono i file che l'aggiornamento ha aggiunto e si rimettono gli altri.
+    local file
+    while read -r file; do
+        grep -qxF -- "$file" "$COPIA/sistema.elenco" || rm -rf -- "$file"
+    done < <(FILE_SISTEMA)
+    if tar -xzPpf "$COPIA/sistema.tar.gz"; then
+        info "configurazione di sistema rimessa com'era"
+    else
+        riuscito=no; avviso "configurazione di sistema non ripristinata: è in $COPIA/sistema.tar.gz"
+    fi
+    # shellcheck disable=SC1090
+    . "$CONFIGURAZIONE"
+    if [[ -n "${SERVIZIO_WEB:-}" ]]; then
+        servizio reload "$SERVIZIO_WEB" >/dev/null 2>&1 || { riuscito=no; avviso "il server web ($SERVIZIO_WEB) non accetta la configurazione di prima"; }
+    fi
     if "$DB_CLI" -e "DROP DATABASE IF EXISTS \`$DB_NOME\`" && zcat "$COPIA/database.sql.gz" | "$DB_CLI"; then
         info "database rimesso com'era prima dell'aggiornamento"
     else
@@ -295,6 +338,10 @@ ripristina() {
     fi
     # PHP tiene in memoria il codice compilato: si ricarica.
     [[ -n "${SERVIZIO_PHP:-}" ]] && servizio reload "$SERVIZIO_PHP" >/dev/null 2>&1
+    # Le viste compilate stanno in storage (fuori dal backup) e i file rimessi hanno la data di prima:
+    # senza pulirle resterebbero quelle della versione nuova.
+    universe-artisan view:clear >/dev/null 2>&1
+    universe-artisan view:cache >/dev/null 2>&1
     universe-artisan queue:restart >/dev/null 2>&1
     universe-artisan up >/dev/null 2>&1 && info "sito riacceso"
     local codice
@@ -324,14 +371,6 @@ bash "$SORGENTE/scripts/linux/installa.sh" --si "${OPZIONI[@]}" || ripristina "l
 universe-artisan up >/dev/null 2>&1 || true
 codice=$(prova_sito)
 [[ "$codice" == 200 ]] || ripristina "dopo l'aggiornamento la pagina iniziale risponde con il codice $codice"
-
-# --- Pulizia ----------------------------------------------------------------------------------
-
-# Si tengono solo le ultime copie fatte da questo script (le altre cartelle non si toccano).
-find "$CARTELLA_COPIE" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}-[0-9]{6}' -printf '%f\n' \
-    | sort -r | tail -n +$((COPIE_DA_TENERE + 1)) | while read -r vecchia; do
-        rm -rf "${CARTELLA_COPIE:?}/$vecchia"
-    done
 
 printf '\n%sAggiornamento completato:%s %s\n' "$VERDE" "$NORMALE" "$(git_repo log -1 --format='%h %s' "$NUOVA")"
 printf '  Backup di prima:  %s (si tengono le ultime %s)\n' "$COPIA" "$COPIE_DA_TENERE"
