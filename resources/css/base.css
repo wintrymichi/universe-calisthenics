@@ -29,15 +29,18 @@
     --font-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
     --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-    --wrap: 1200px;
+    /* Il contenuto segue la larghezza dello schermo; il tetto serve solo per i monitor
+       molto larghi. I testi lunghi hanno una loro misura (--measure) per restare leggibili. */
+    --wrap: 2400px;
+    --measure: 72ch;
     --gutter: 16px;
     --space: 56px;
 }
 
 @media (min-width: 720px) {
     :root {
-        --gutter: 24px;
-        --space: 72px;
+        --gutter: clamp(24px, 3.5vw, 64px);
+        --space: clamp(72px, 6vw, 104px);
     }
 }
 
@@ -145,6 +148,10 @@ blockquote {
 }
 
 /* Testo scritto dal pannello */
+.prose {
+    max-width: var(--measure);
+}
+
 .prose > * + * {
     margin-top: 0.9em;
 }

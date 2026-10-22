@@ -199,7 +199,7 @@
     position: relative;
     flex: 999 1 560px;
     min-width: 0;
-    min-height: 420px;
+    min-height: clamp(420px, 34vw, 680px);
     display: flex;
     align-items: flex-end;
     background: var(--stone);
@@ -219,7 +219,7 @@
 
 .opening__title {
     position: relative;
-    max-width: 580px;
+    max-width: max(580px, 36vw);
     padding: 20px 24px 0 0;
     background: var(--paper);
 }
@@ -227,7 +227,7 @@
 .opening__title h1 {
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: clamp(52px, 11vw, 88px);
+    font-size: clamp(52px, 11vw, min(128px, max(88px, 6vw)));
     line-height: 0.88;
     text-transform: uppercase;
 }
@@ -238,7 +238,7 @@
 }
 
 .week {
-    flex: 1 1 300px;
+    flex: 1 1 clamp(300px, 24vw, 440px);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -340,7 +340,7 @@
 }
 
 .text-block {
-    max-width: 760px;
+    max-width: var(--measure);
 }
 
 .text-block .section__title {
@@ -667,7 +667,7 @@
 }
 
 .faq details > div {
-    max-width: 760px;
+    max-width: var(--measure);
     padding-bottom: 18px;
 }
 
@@ -827,7 +827,7 @@
 
 .workout__notes {
     margin-top: 18px;
-    max-width: 760px;
+    max-width: var(--measure);
 }
 
 .workout-day {
