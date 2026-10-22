@@ -147,6 +147,21 @@ prima volta ripassale ad `aggiorna.sh`, per esempio
 credenziali (per esempio una chiave SSH con passphrase), fai `git pull` a mano e poi
 `sudo scripts/linux/aggiorna.sh --senza-scaricare`.
 
+Il repository è privato: per scaricare serve un accesso. Il modo più semplice è un token GitHub (PAT).
+Crealo su GitHub in *Settings → Developer settings → Personal access tokens → Fine-grained tokens*, con
+accesso solo a questo repository, il permesso *Contents: Read-only* e una scadenza. Poi:
+
+```sh
+sudo scripts/linux/aggiorna.sh --token        # chiede il token (non si vede mentre lo incolli)
+```
+
+Lo script lo usa solo per scaricare, lo salva in `/root/.config/universe-calisthenics/github-token`
+(leggibile solo da root) e lo riusa le volte dopo. Non finisce nella configurazione di git, nella riga
+di comando o nei registri. Se manca e il download non riesce, lo script lo chiede da solo. Quando il
+token scade se ne crea un altro e si rilancia con `--token`; `--dimentica-token` lo cancella.
+`--token-file FILE` lo legge da un file, utile per gli aggiornamenti pianificati. Funziona anche se la
+cartella è stata clonata con un indirizzo SSH (`git@github.com:...`).
+
 Rilanciare `installa.sh` aggiorna lo stesso, ma senza il backup del codice e senza il ripristino automatico.
 
 ## Windows

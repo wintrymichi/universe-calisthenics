@@ -10,6 +10,10 @@
 #   sudo scripts/linux/aggiorna.sh --senza-scaricare
 #                                                usa il codice già presente nella cartella
 #                                                (dopo un git pull fatto a mano)
+#   sudo scripts/linux/aggiorna.sh --token       chiede un token GitHub (PAT) per il repository
+#                                                privato e lo ricorda per le volte dopo
+#   sudo scripts/linux/aggiorna.sh --token-file FILE   come --token, leggendolo da un file
+#   sudo scripts/linux/aggiorna.sh --dimentica-token   cancella il token salvato
 #
 # Le altre opzioni (per esempio --porta-http 8080) passano a installa.sh; senza, si usano quelle
 # dell'ultima installazione. Guida: docs/installazione-automatica.md
@@ -30,6 +34,8 @@ LOG=/var/log/universe-calisthenics-aggiornamento.log
 CONFIGURAZIONE=/etc/universe-calisthenics.conf
 CARTELLA_COPIE=/var/backups/universe-calisthenics-aggiornamenti
 COPIE_DA_TENERE=3
+# Token GitHub per il repository privato: leggibile solo da root, mai nel repository né nei registri.
+FILE_TOKEN=/root/.config/universe-calisthenics/github-token
 
 if [[ -t 1 ]]; then
     VERDE=$'\e[32m'; GIALLO=$'\e[33m'; ROSSO=$'\e[31m'; GRASSETTO=$'\e[1m'; NORMALE=$'\e[0m'
@@ -41,14 +47,22 @@ info() { printf '    %s\n' "$*"; }
 avviso() { printf '%s    ATTENZIONE: %s%s\n' "$GIALLO" "$*" "$NORMALE"; }
 errore() { printf '%sERRORE: %s%s\n' "$ROSSO" "$*" "$NORMALE" >&2; exit 1; }
 
-aiuto() { sed -n '2,16p' "$SORGENTE/scripts/linux/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,21p' "$SORGENTE/scripts/linux/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
 
 CONTROLLA=no
 FORZA=no
 SCARICA=si
 OPZIONI_EXTRA=()
+CHIEDI_TOKEN=no
+FILE_TOKEN_NUOVO=""
+DIMENTICA_TOKEN=no
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --token) CHIEDI_TOKEN=si ;;
+        --token-file)
+            [[ $# -ge 2 && -n "$2" ]] || errore "manca il file di --token-file"
+            FILE_TOKEN_NUOVO=$2; shift ;;
+        --dimentica-token) DIMENTICA_TOKEN=si ;;
         --controlla) CONTROLLA=si ;;
         --forza) FORZA=si ;;
         --senza-scaricare) SCARICA=no ;;
@@ -60,6 +74,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ $EUID -eq 0 ]] || errore "lancia lo script come root: sudo $SORGENTE/scripts/linux/aggiorna.sh"
+if [[ $DIMENTICA_TOKEN == si ]]; then
+    rm -f "$FILE_TOKEN"
+    info "token GitHub cancellato"
+    exit 0
+fi
 [[ -r $CONFIGURAZIONE ]] || errore "il sito non è installato: prima sudo scripts/linux/installa.sh"
 # shellcheck disable=SC1090
 . "$CONFIGURAZIONE"
@@ -81,10 +100,45 @@ PROPRIETARIO=$(stat -c %U "$SORGENTE")
 CASA=$(getent passwd "$PROPRIETARIO" | cut -d: -f6)
 git_repo() {
     if [[ $PROPRIETARIO == root ]]; then
-        git -C "$SORGENTE" "$@"
+        GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}" git -C "$SORGENTE" "$@"
     else
-        (cd / && runuser -u "$PROPRIETARIO" -- env HOME="$CASA" GIT_TERMINAL_PROMPT=0 git -C "$SORGENTE" "$@")
+        (cd / && runuser -u "$PROPRIETARIO" -- env HOME="$CASA" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}" git -C "$SORGENTE" "$@")
     fi
+}
+
+# Con un token, i comandi che parlano con GitHub lo passano in un'intestazione HTTP data per
+# variabili d'ambiente: non finisce nella configurazione del repository, nella riga di comando o nei
+# registri. Un remoto SSH (git@github.com:...) si raggiunge in HTTPS, dove il token vale.
+TOKEN=""
+git_remoto() {
+    if [[ -z "$TOKEN" ]]; then git_repo "$@"; return; fi
+    (
+        GIT_CONFIG_COUNT=3
+        GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader
+        GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+        GIT_CONFIG_KEY_1=url.https://github.com/.insteadOf
+        GIT_CONFIG_VALUE_1=git@github.com:
+        GIT_CONFIG_KEY_2=url.https://github.com/.insteadOf
+        GIT_CONFIG_VALUE_2=ssh://git@github.com/
+        export GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_CONFIG_KEY_2 GIT_CONFIG_VALUE_2
+        git_repo "$@"
+    )
+}
+
+salva_token() {
+    install -d -m 700 "$(dirname "$FILE_TOKEN")"
+    (umask 077 && printf '%s\n' "$TOKEN" >"$FILE_TOKEN")
+    info "token salvato in $FILE_TOKEN (lo legge solo root; si toglie con --dimentica-token)"
+}
+
+chiedi_token() {
+    [[ -t 0 ]] || return 1
+    printf '    Il repository è privato: incolla un token GitHub (PAT) con accesso in lettura al repository\n'
+    printf '    (non si vede mentre lo scrivi; Invio vuoto per annullare): '
+    IFS= read -rs TOKEN || true
+    printf '\n'
+    TOKEN=${TOKEN//[[:space:]]/}
+    [[ -n "$TOKEN" ]]
 }
 
 servizio() {
@@ -128,7 +182,24 @@ PRIMA=$(git_repo rev-parse HEAD)
 if [[ $SCARICA == si ]]; then
     git_repo rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1 \
         || errore "il ramo $RAMO non segue un ramo remoto: imposta git branch --set-upstream-to, oppure usa --senza-scaricare"
-    git_repo fetch --quiet || errore "non riesco a scaricare le novità (git fetch come $PROPRIETARIO): controlla la rete e l'accesso al repository, oppure fai git pull a mano e usa --senza-scaricare"
+    if [[ -n "$FILE_TOKEN_NUOVO" ]]; then
+        [[ -r "$FILE_TOKEN_NUOVO" ]] || errore "non riesco a leggere $FILE_TOKEN_NUOVO"
+        TOKEN=$(tr -d '[:space:]' <"$FILE_TOKEN_NUOVO")
+        [[ -n "$TOKEN" ]] || errore "$FILE_TOKEN_NUOVO è vuoto"
+    elif [[ $CHIEDI_TOKEN == si ]]; then
+        chiedi_token || errore "nessun token inserito"
+    elif [[ -r "$FILE_TOKEN" ]]; then
+        TOKEN=$(tr -d '[:space:]' <"$FILE_TOKEN")
+    fi
+    if git_remoto fetch --quiet; then
+        [[ -z "$FILE_TOKEN_NUOVO" && $CHIEDI_TOKEN == no ]] || salva_token
+    elif [[ -n "$TOKEN" ]]; then
+        errore "git fetch non riuscito con il token GitHub: controlla che non sia scaduto e che dia accesso in lettura (Contents) al repository, poi rilancia con --token"
+    elif chiedi_token && git_remoto fetch --quiet; then
+        salva_token
+    else
+        errore "non riesco a scaricare le novità (git fetch come $PROPRIETARIO): se il repository è privato rilancia con --token, altrimenti controlla la rete, oppure fai git pull a mano e usa --senza-scaricare"
+    fi
     NUOVA=$(git_repo rev-parse '@{u}')
     git_repo merge-base --is-ancestor "$PRIMA" "$NUOVA" \
         || errore "il ramo $RAMO ha commit che il remoto non ha: sistemalo a mano (git status) e rilancia"
