@@ -103,7 +103,7 @@ body {
 @media (min-width: 980px) {
     .admin-layout {
         display: grid;
-        grid-template-columns: 230px minmax(0, 1fr);
+        grid-template-columns: clamp(230px, 15vw, 280px) minmax(0, 1fr);
     }
 
     .admin-nav {
@@ -136,7 +136,6 @@ body {
 
     .admin-main {
         padding-top: 28px;
-        max-width: 1040px;
     }
 }
 
@@ -166,7 +165,7 @@ body {
 
 .admin-lead {
     margin-top: 8px;
-    max-width: 720px;
+    max-width: var(--measure);
     color: var(--ink-soft);
 }
 
@@ -500,6 +499,7 @@ body {
 
 .fields {
     display: grid;
+    max-width: 1080px;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 18px 14px;
 }
