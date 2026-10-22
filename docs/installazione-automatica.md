@@ -141,9 +141,12 @@ da solo il codice e il database di prima e riaccende il sito. Le foto e i file c
 basta rilanciare `aggiorna.sh`.
 
 Le opzioni della prima installazione (porte, dominio, server web) sono salvate in
-`/etc/universe-calisthenics.conf`. Le installazioni fatte prima di questo script non le hanno: la
-prima volta ripassale ad `aggiorna.sh`, per esempio
-`sudo scripts/linux/aggiorna.sh --porta-http 8080 --porta-https 8443`. Se `git fetch` non può usare le
+`/etc/universe-calisthenics.conf`; quelle passate ad `aggiorna.sh` si aggiungono e, se hanno un valore,
+prendono il posto di quelle salvate. Le installazioni fatte prima di questo script non le hanno:
+`aggiorna.sh` si ferma prima di toccare qualcosa e chiede di ripassarle, per esempio
+`sudo scripts/linux/aggiorna.sh --porta-http 8080 --porta-https 8443`, oppure
+`--opzioni-predefinite` se la prima volta non ne avevi usate. Anche la configurazione di sistema del sito
+(server web, PHP, cron, certificato) entra nel backup e torna com'era se l'aggiornamento non riesce. Se `git fetch` non può usare le
 credenziali (per esempio una chiave SSH con passphrase), fai `git pull` a mano e poi
 `sudo scripts/linux/aggiorna.sh --senza-scaricare`.
 
@@ -159,7 +162,8 @@ Lo script lo usa solo per scaricare, lo salva in `/root/.config/universe-calisth
 (leggibile solo da root) e lo riusa le volte dopo. Non finisce nella configurazione di git, nella riga
 di comando o nei registri. Se manca e il download non riesce, lo script lo chiede da solo. Quando il
 token scade se ne crea un altro e si rilancia con `--token`; `--dimentica-token` lo cancella.
-`--token-file FILE` lo legge da un file, utile per gli aggiornamenti pianificati. Funziona anche se la
+`--token-file FILE` lo legge da un file, utile per gli aggiornamenti pianificati: lo script ne salva una
+copia sua, quindi dopo il primo uso cancella il file di partenza. Funziona anche se la
 cartella è stata clonata con un indirizzo SSH (`git@github.com:...`).
 
 Rilanciare `installa.sh` aggiorna lo stesso, ma senza il backup del codice e senza il ripristino automatico.
