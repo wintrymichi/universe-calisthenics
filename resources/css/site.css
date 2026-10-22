@@ -417,6 +417,8 @@
 
 .plan-group__title {
     margin-bottom: 4px;
+    padding-bottom: 6px;
+    border-bottom: var(--rule);
     font-family: var(--font-mono);
     font-weight: 600;
     font-size: 14px;
@@ -425,71 +427,151 @@
 
 .plans {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    gap: 0 40px;
-    border-top: var(--rule);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 24px;
+    margin-top: 16px;
 }
 
+/* Riquadro di un abbonamento: bordo pieno, prezzo in alto, timbro in fondo. */
 .plan {
-    padding: 22px 0;
-    border-bottom: var(--line);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 22px 22px;
+    background: var(--paper);
+    border: var(--line);
+    border-top: 6px solid var(--ink);
 }
 
-.plan__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
+.plan--featured {
+    border: 2px solid var(--blue);
+    border-top: 6px solid var(--blue);
+    background: var(--paper-soft);
+}
+
+.plan__ribbon {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    padding: 3px 10px;
+    background: var(--blue);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 
 .plan__name {
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: 32px;
+    font-size: 30px;
+    line-height: 1.05;
     text-transform: uppercase;
+}
+
+.plan__meta {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.plan__pricing {
+    padding: 14px 0;
+    border-top: var(--line);
+    border-bottom: var(--line);
 }
 
 .plan__price {
     font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 22px;
-    white-space: nowrap;
+    font-size: 30px;
+    line-height: 1.1;
 }
 
-.plan__meta {
-    margin-top: 2px;
-    font-family: var(--font-mono);
-    font-size: 13px;
+.plan__price-label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 500;
     text-transform: uppercase;
+    color: var(--ink-soft);
 }
 
-.plan__desc {
-    margin-top: 10px;
-}
-
-.plan__details {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 8px 12px;
-    margin-top: 14px;
+.plan__alt {
+    margin-top: 6px;
+    padding: 0;
+    list-style: none;
     font-size: 15px;
 }
 
-.plan__details dt {
-    font-weight: 700;
+.plan__alt strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
 }
 
-.plan__details dd {
-    margin: 0;
+.plan__label {
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 
-.plan__details ul {
+.plan__includes {
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+}
+
+.plan__includes li {
+    position: relative;
+    padding-left: 22px;
+}
+
+.plan__includes li + li {
+    margin-top: 4px;
+}
+
+.plan__includes li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.45em;
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--blue);
+    border-bottom: 2px solid var(--blue);
+    transform: rotate(-45deg);
+}
+
+.plan__instalments {
     padding-left: 1.1em;
+    font-size: 15px;
+}
+
+.plan__conditions {
+    font-size: 15px;
+}
+
+.plan__conditions summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--blue);
+}
+
+.plan__conditions p {
+    margin-top: 6px;
+}
+
+.plan__foot {
+    margin-top: auto;
 }
 
 .plan .stamp {
-    margin-top: 12px;
     font-size: 12px;
 }
 
