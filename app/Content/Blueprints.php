@@ -166,6 +166,7 @@ final class Blueprints
             ], maxItems: 6, blankRows: 1),
             Field::lines('comprende', 'Cosa comprende'),
             Field::textarea('condizioni', 'Condizioni', max: 1200, help: 'Rinnovo, sospensione, disdetta, validità.'),
+            Field::text('nastro', 'Scritta in evidenza', max: 30, help: 'Facoltativa, per esempio "Il più scelto". Se la scrivi, il riquadro sul sito è messo in risalto.'),
             Field::checkbox('visibile', 'Visibile sul sito', default: true),
             Field::checkbox('da_verificare', 'Da verificare', help: 'Sul sito compare l\'avviso "da verificare" finché non togli la spunta.'),
         ];
