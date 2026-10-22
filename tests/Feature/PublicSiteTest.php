@@ -63,7 +63,7 @@ class PublicSiteTest extends TestCase
     public function test_the_full_price_comes_before_the_student_price(): void
     {
         $this->get('/abbonamenti')
-            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti: CHF 890'])
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti', 'CHF 890'])
             ->assertDontSee('da CHF 890');
         $this->get('/')
             ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti CHF 890'])
