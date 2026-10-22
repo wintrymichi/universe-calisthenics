@@ -255,19 +255,22 @@ COPIA="$CARTELLA_COPIE/$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$CARTELLA_COPIE"
 install -d -m 700 "$COPIA"
 
+DB_NOME=$(env_leggi DB_DATABASE)
+[[ -n "$DB_NOME" ]] || errore "nel .env manca DB_DATABASE"
+if command -v mariadb-dump >/dev/null; then DUMP=mariadb-dump; else DUMP=mysqldump; fi
+if command -v mariadb >/dev/null; then DB_CLI=mariadb; else DB_CLI=mysql; fi
+
 # In manutenzione prima del backup: così niente cambia nel database tra il backup e l'aggiornamento.
 universe-artisan down --retry=60 >/dev/null 2>&1 && info "sito in manutenzione" \
     || avviso "non riesco a mettere il sito in manutenzione: aggiorno lo stesso"
+# Qualunque uscita durante il backup riaccende il sito (tolto a backup finito).
+trap 'universe-artisan up >/dev/null 2>&1 || true' EXIT
 # Se il backup non riesce si riaccende il sito senza aver cambiato niente.
 errore_backup() {
     universe-artisan up >/dev/null 2>&1 || true
     errore "$1: non aggiorno (il sito è di nuovo acceso)"
 }
 
-DB_NOME=$(env_leggi DB_DATABASE)
-[[ -n "$DB_NOME" ]] || errore "nel .env manca DB_DATABASE"
-if command -v mariadb-dump >/dev/null; then DUMP=mariadb-dump; else DUMP=mysqldump; fi
-if command -v mariadb >/dev/null; then DB_CLI=mariadb; else DB_CLI=mysql; fi
 "$DUMP" --single-transaction --routines --triggers --events --databases "$DB_NOME" | gzip >"$COPIA/database.sql.gz" \
     || errore_backup "backup del database non riuscito"
 gzip -t "$COPIA/database.sql.gz" && zgrep -q 'CREATE TABLE' "$COPIA/database.sql.gz" \
@@ -289,6 +292,7 @@ FILE_SISTEMA | sort >"$COPIA/sistema.elenco"
 tar -czPf "$COPIA/sistema.tar.gz" -T "$COPIA/sistema.elenco" \
     || errore_backup "backup della configurazione di sistema non riuscito"
 info "configurazione di sistema: $COPIA/sistema.tar.gz"
+trap - EXIT
 
 # Si tengono solo le ultime copie fatte da questo script, compresa questa (le altre cartelle non si toccano).
 find "$CARTELLA_COPIE" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}-[0-9]{6}' -printf '%f\n' \
