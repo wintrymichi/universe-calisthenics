@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\WorkoutPlan;
+use App\Models\WorkoutPlanFile;
 use App\Services\Plans\PlanFileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ class WorkoutPlanController extends Controller
         return view('client.plans.index', [
             'user' => $request->user(),
             'current' => $current,
-            'currentFiles' => $current ? $this->files($current) : collect(),
+            'currentPdf' => $current ? $this->pdfFile($current) : null,
             'history' => $plans->reject(fn (WorkoutPlan $plan) => $current && $plan->is($current))->values(),
         ]);
     }
@@ -35,18 +36,19 @@ class WorkoutPlanController extends Controller
 
         return view('client.plans.show', [
             'plan' => $plan,
-            'files' => $this->files($plan),
+            'pdf' => $this->pdfFile($plan),
         ]);
     }
 
-    public function download(Request $request, string $plan, string $file, PlanFileStorage $storage): StreamedResponse
+    /**
+     * Il PDF della versione pubblicata: lo legge il visualizzatore nella pagina e lo scarica il pulsante.
+     */
+    public function pdf(Request $request, string $plan, PlanFileStorage $storage): StreamedResponse
     {
-        $plan = $this->find($request, $plan);
+        $file = $this->pdfFile($this->find($request, $plan));
+        abort_unless($file, 404);
 
-        // Solo gli allegati della versione pubblicata, non quelli caricati in una bozza.
-        abort_unless(in_array($file, $plan->publishedFileIds(), true), 404);
-
-        return $storage->download($plan->files()->whereKey($file)->firstOrFail());
+        return $storage->download($file);
     }
 
     private function find(Request $request, string $id): WorkoutPlan
@@ -66,8 +68,10 @@ class WorkoutPlanController extends Controller
             ->values();
     }
 
-    private function files(WorkoutPlan $plan): Collection
+    private function pdfFile(WorkoutPlan $plan): ?WorkoutPlanFile
     {
-        return $plan->files()->whereIn('id', $plan->publishedFileIds())->orderBy('created_at')->get();
+        $id = $plan->publishedPdfId();
+
+        return $id ? $plan->files()->whereKey($id)->first() : null;
     }
 }

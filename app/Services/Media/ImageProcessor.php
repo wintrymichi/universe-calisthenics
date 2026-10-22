@@ -22,7 +22,6 @@ class ImageProcessor
 {
     public const WIDTHS = [480, 960, 1600];
 
-    /** Vale anche per le foto allegate alle schede (PlanFileStorage). */
     public const MAX_PIXELS = 30_000_000;
 
     public function __construct(private AuditLogger $audit) {}

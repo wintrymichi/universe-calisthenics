@@ -12,7 +12,8 @@
         "@fontsource/ibm-plex-mono": "5.3.0",
         "@tiptap/core": "3.32.0",
         "@tiptap/pm": "3.32.0",
-        "@tiptap/starter-kit": "3.32.0"
+        "@tiptap/starter-kit": "3.32.0",
+        "pdfjs-dist": "6.3.289"
     },
     "devDependencies": {
         "laravel-vite-plugin": "3.2.0",

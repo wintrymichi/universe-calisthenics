@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -123,7 +124,11 @@ class ClientManagementTest extends TestCase
         $lara = $this->client(['first_name' => 'Lara', 'last_name' => 'Bianchi', 'email' => 'lara@example.test']);
         $admin = $this->actingAsAdmin();
 
-        $this->post(route('admin.plans.store', $lara), ['title' => 'Schiena e spalle'])->assertRedirect();
+        $this->post(route('admin.plans.store', $lara), [
+            'title' => 'Schiena e spalle',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n"),
+            'publish' => '0',
+        ])->assertRedirect();
         $plan = $lara->workoutPlans()->sole();
         $this->delete(route('admin.plans.destroy', [$lara, $plan]))->assertRedirect();
         $this->assertSame(2, AuditLog::where('subject_label', 'like', '%Bianchi%')->count());
