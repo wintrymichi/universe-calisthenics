@@ -849,21 +849,37 @@ body {
     margin: 0;
 }
 
-.files-list {
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
+.repeater.pdf-upload {
+    margin-bottom: 24px;
 }
 
-.files-list li {
+.pdf-current {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
-    padding: 10px 0;
+    gap: 8px 14px;
+    margin: 8px 0 16px;
+    padding: 12px 0;
+    border-top: var(--line);
     border-bottom: var(--line);
 }
 
-.files-list .check {
+.pdf-current__icon {
+    padding: 4px 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pdf-current__name {
     flex: 1 1 260px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pdf-current__name .mono {
+    font-weight: 500;
 }

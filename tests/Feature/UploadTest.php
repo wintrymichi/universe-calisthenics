@@ -20,16 +20,23 @@ class UploadTest extends TestCase
         Storage::fake('media');
     }
 
-    public function test_a_real_pdf_is_stored_privately_with_a_random_name(): void
+    public function test_a_real_pdf_is_stored_privately_with_a_random_name_and_published(): void
     {
-        [$client, $plan] = $this->planWithAdmin();
+        $this->actingAsAdmin();
+        $client = $this->client();
 
-        $this->put(route('admin.plans.update', [$client, $plan]), [
-            'data' => $this->planData(),
-            'new_file' => UploadedFile::fake()->createWithContent('Scheda Lara <script>.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n"),
-        ])->assertSessionHasNoErrors();
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Ottobre 2026',
+            'notes' => 'Riscaldamento prima di tutto.',
+            'pdf' => $this->pdf('Scheda Lara <script>.pdf'),
+            'publish' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.clients.show', $client));
 
+        $plan = $client->workoutPlans()->sole();
         $file = WorkoutPlanFile::sole();
+        $this->assertTrue($plan->isPublished());
+        $this->assertSame($file->getKey(), $plan->publishedPdfId());
+        $this->assertSame('Riscaldamento prima di tutto.', $plan->published['notes']);
         $this->assertMatchesRegularExpression('#^plans/'.$plan->getKey().'/[0-9a-z]{26}\.pdf$#', $file->path);
         $this->assertSame('scheda-lara-script.pdf', $file->original_name);
         Storage::disk('local')->assertExists($file->path);
@@ -37,36 +44,145 @@ class UploadTest extends TestCase
         $this->assertFalse(str_starts_with(config('filesystems.disks.local.root'), public_path()));
     }
 
+    public function test_without_the_publish_tick_the_plan_stays_a_draft(): void
+    {
+        $this->actingAsAdmin();
+        $client = $this->client();
+
+        $this->post(route('admin.plans.store', $client), ['title' => 'Novembre', 'pdf' => $this->pdf(), 'publish' => '0'])
+            ->assertSessionHasNoErrors();
+
+        $plan = $client->workoutPlans()->sole();
+        $this->assertFalse($plan->isPublished());
+        $this->assertNotNull($plan->workingPdfId());
+
+        $this->actingAs($client)->get(route('client.plans.index'))->assertDontSee('Novembre');
+    }
+
     public function test_files_are_checked_by_content_not_by_extension(): void
     {
-        [$client, $plan] = $this->planWithAdmin();
+        $this->actingAsAdmin();
+        $client = $this->client();
 
         $fakes = [
             'testo rinominato in pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', 'non sono un pdf'),
-            'php travestito da foto' => UploadedFile::fake()->createWithContent('foto.jpg', '<?php system($_GET["c"]); ?>'),
-            'html travestito da excel' => UploadedFile::fake()->createWithContent('scheda.xlsx', '<html><script>alert(1)</script></html>'),
-            'tipo non ammesso' => UploadedFile::fake()->createWithContent('script.php', '<?php echo 1; ?>'),
+            'pdf senza la fine' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"),
+            'pdf con javascript' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>\nendobj\n%%EOF\n"),
+            'pdf che apre programmi' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /S /Launch /F (cmd.exe) >>\nendobj\n%%EOF\n"),
+            'pdf con file incorporati' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile >>\nendobj\n%%EOF\n"),
+            'pdf con estensione diversa' => $this->pdf('scheda.txt'),
+            'foto' => UploadedFile::fake()->image('scheda.jpg', 200, 200),
+            'excel' => UploadedFile::fake()->createWithContent('scheda.xlsx', "PK\x03\x04prova"),
+            'php travestito' => UploadedFile::fake()->createWithContent('scheda.pdf', '<?php system($_GET["c"]); ?>'),
             'svg' => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'),
         ];
 
         foreach ($fakes as $case => $upload) {
-            $this->from(route('admin.plans.edit', [$client, $plan]))
-                ->put(route('admin.plans.update', [$client, $plan]), ['data' => $this->planData(), 'new_file' => $upload])
-                ->assertSessionHasErrors('new_file', "Caso: {$case}");
+            $this->from(route('admin.plans.create', $client))
+                ->post(route('admin.plans.store', $client), ['title' => 'Prova', 'pdf' => $upload, 'publish' => '1'])
+                ->assertSessionHasErrors('pdf', "Caso: {$case}");
         }
 
+        $this->assertSame(0, $client->workoutPlans()->count());
         $this->assertSame(0, WorkoutPlanFile::count());
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_too_large_files_are_refused(): void
+    public function test_too_large_files_and_missing_files_are_refused(): void
+    {
+        $this->actingAsAdmin();
+        $client = $this->client();
+
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Grande',
+            'pdf' => UploadedFile::fake()->create('grande.pdf', 16 * 1024, 'application/pdf'),
+        ])->assertSessionHasErrors('pdf');
+
+        $this->post(route('admin.plans.store', $client), ['title' => 'Senza file'])->assertSessionHasErrors('pdf');
+        $this->assertSame(0, $client->workoutPlans()->count());
+    }
+
+    public function test_a_new_pdf_goes_into_the_draft_and_the_client_keeps_the_old_one_until_publishing(): void
+    {
+        [$client, $plan] = $this->planWithAdmin();
+        $old = $this->fileFor($plan);
+        $plan->saveDraft([...$plan->working(), 'pdf' => $old->getKey()]);
+        $plan->publish($this->admin());
+
+        $this->put(route('admin.plans.update', [$client, $plan]), [
+            'data' => ['title' => 'Ottobre 2026'],
+            'pdf' => $this->pdf('nuova.pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $plan->refresh();
+        $new = $plan->workingPdfId();
+        $this->assertNotSame($old->getKey(), $new);
+        $this->assertSame($old->getKey(), $plan->publishedPdfId());
+
+        // Un secondo PDF nella stessa bozza prende il posto del primo, che nessuna versione usa più.
+        $this->put(route('admin.plans.update', [$client, $plan]), [
+            'data' => ['title' => 'Ottobre 2026'],
+            'pdf' => $this->pdf('ancora.pdf'),
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse(WorkoutPlanFile::whereKey($new)->exists());
+
+        // Salvare senza file tiene il PDF della bozza.
+        $this->put(route('admin.plans.update', [$client, $plan]), ['data' => ['title' => 'Ottobre bis']])->assertSessionHasNoErrors();
+        $draftPdf = $plan->refresh()->workingPdfId();
+        $this->assertNotNull($draftPdf);
+
+        $this->post(route('admin.plans.publish', [$client, $plan]))->assertSessionHasNoErrors();
+        $this->assertSame($draftPdf, $plan->refresh()->publishedPdfId());
+        // Il vecchio PDF resta per la versione precedente, che si può ripristinare.
+        $this->assertTrue(WorkoutPlanFile::whereKey($old->getKey())->exists());
+    }
+
+    public function test_a_plan_without_pdf_cannot_be_published(): void
     {
         [$client, $plan] = $this->planWithAdmin();
 
-        $this->put(route('admin.plans.update', [$client, $plan]), [
-            'data' => $this->planData(),
-            'new_file' => UploadedFile::fake()->create('grande.pdf', 16 * 1024, 'application/pdf'),
-        ])->assertSessionHasErrors('new_file');
+        $this->post(route('admin.plans.publish', [$client, $plan]))->assertSessionHasErrors('pdf');
+        $this->assertFalse($plan->refresh()->isPublished());
+    }
+
+    public function test_a_copy_for_another_client_gets_its_own_copy_of_the_pdf(): void
+    {
+        [$client, $plan] = $this->planWithAdmin();
+        $file = $this->fileFor($plan);
+        $plan->saveDraft([...$plan->working(), 'pdf' => $file->getKey()]);
+        $other = $this->client();
+
+        $this->post(route('admin.plans.duplicate', [$client, $plan]), ['client_id' => $other->getKey()])->assertSessionHasNoErrors();
+
+        $copy = $other->workoutPlans()->sole();
+        $copyPdf = $copy->files()->sole();
+        $this->assertSame($copyPdf->getKey(), $copy->workingPdfId());
+        $this->assertStringStartsWith('plans/'.$copy->getKey().'/', $copyPdf->path);
+        Storage::disk('local')->assertExists($copyPdf->path);
+
+        // Eliminare la scheda originale non tocca la copia.
+        $this->delete(route('admin.plans.destroy', [$client, $plan]))->assertRedirect();
+        Storage::disk('local')->assertExists($copyPdf->path);
+    }
+
+    public function test_the_client_sees_the_pdf_viewer_and_the_download_button(): void
+    {
+        $client = $this->client();
+        $plan = $this->planFor($client, ['title' => 'Forza fase 2']);
+        $file = $this->fileFor($plan);
+        $plan->saveDraft([...$plan->published, 'pdf' => $file->getKey()]);
+        $plan->publish($this->admin());
+        $empty = $this->planFor($client, ['title' => 'Vecchia', 'starts_on' => '2020-01-01', 'ends_on' => '2020-02-01']);
+
+        $this->actingAs($client);
+        $this->get(route('client.plans.index'))->assertOk()
+            ->assertSee('data-pdf-viewer', false)
+            ->assertSee('data-src="'.route('client.plans.pdf', $plan).'"', false)
+            ->assertSee('Scarica il PDF');
+        $this->get(route('client.plans.show', $empty))->assertOk()
+            ->assertDontSee('data-pdf-viewer', false)
+            ->assertSee('non è ancora disponibile');
+        $this->get(route('client.plans.pdf', $empty))->assertNotFound();
     }
 
     public function test_photos_are_re_encoded_without_exif_and_renamed(): void
@@ -110,8 +226,8 @@ class UploadTest extends TestCase
         return [$client, $this->planFor($client, publish: false)];
     }
 
-    private function planData(): array
+    private function pdf(string $name = 'scheda.pdf'): UploadedFile
     {
-        return ['title' => 'Ottobre 2026', 'trainer' => 'Patrick'];
+        return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
     }
 }

@@ -5,85 +5,80 @@ namespace App\Services\Plans;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use App\Models\WorkoutPlanFile;
-use App\Services\Media\ImageProcessor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Intervention\Image\Decoders\FilePathImageDecoder;
-use Intervention\Image\ImageManager;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use ZipArchive;
 
 /**
- * Allegati delle schede (PDF, Excel, foto). Si accettano solo questi tipi, controllando il
- * contenuto reale del file; vengono rinominati con un ID casuale e salvati nel disco privato
- * (storage/app/private), fuori dalla cartella pubblica: si scaricano solo passando dai controller
- * che verificano i permessi.
+ * Il PDF delle schede. Si accettano solo PDF veri, controllando il contenuto del file; vengono
+ * rinominati con un ID casuale e salvati nel disco privato (storage/app/private), fuori dalla
+ * cartella pubblica: si leggono solo passando dai controller che verificano i permessi.
  */
 class PlanFileStorage
 {
     public const MAX_KB = 15360;
 
-    public const TYPES = [
-        'pdf' => 'application/pdf',
-        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'jpg' => 'image/jpeg',
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-    ];
+    public const MIME = 'application/pdf';
 
-    public const MAX_FILES = 20;
+    // La bozza, la versione pubblicata e le versioni precedenti (al massimo 50) possono avere ognuna il suo PDF.
+    public const MAX_FILES = 60;
 
     public static function rules(bool $required = true): array
     {
-        return [$required ? 'required' : 'nullable', 'file', 'max:'.self::MAX_KB, 'extensions:pdf,xlsx,jpg,jpeg,png,webp'];
+        return [$required ? 'required' : 'nullable', 'file', 'max:'.self::MAX_KB, 'extensions:pdf'];
     }
 
-    public function store(WorkoutPlan $plan, UploadedFile $file, User $by): WorkoutPlanFile
+    public static function messages(string $field = 'pdf'): array
     {
-        $type = $this->detect($file);
+        return [
+            $field.'.extensions' => 'Si possono caricare solo file PDF.',
+            $field.'.max' => 'Il PDF può essere al massimo di 15 MB.',
+        ];
+    }
 
-        if ($type === null) {
+    public function store(WorkoutPlan $plan, UploadedFile $file, User $by, string $field = 'pdf'): WorkoutPlanFile
+    {
+        if (! $this->isPdf($file)) {
             throw ValidationException::withMessages([
-                'new_file' => 'Il file non è un PDF, un Excel (.xlsx) o una foto valida.',
+                $field => 'Il file non è un PDF valido, oppure contiene script o comandi: esportalo di nuovo come PDF semplice.',
+            ]);
+        }
+
+        if ($plan->files()->count() >= self::MAX_FILES) {
+            throw ValidationException::withMessages([
+                $field => 'Questa scheda ha già troppi PDF salvati nelle versioni precedenti: creane una nuova.',
             ]);
         }
 
         $id = strtolower((string) Str::ulid());
-        $path = 'plans/'.$plan->getKey().'/'.$id.'.'.$type;
+        $path = 'plans/'.$plan->getKey().'/'.$id.'.pdf';
+        Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
 
-        if (str_starts_with(self::TYPES[$type], 'image/')) {
-            // Le foto vengono ricodificate: spariscono i dati EXIF (per esempio la posizione GPS).
-            ImageProcessor::raiseMemoryLimit();
-            $image = ImageManager::gd(autoOrientation: true, decodeAnimation: false, strip: true)
-                ->read($file->getRealPath(), FilePathImageDecoder::class)
-                ->scaleDown(width: 2400);
-            Storage::disk('local')->put($path, (string) $image->encodeByExtension($type, quality: 85));
-        } else {
-            Storage::disk('local')->putFileAs(dirname($path), $file, basename($path));
-        }
-
-        $record = new WorkoutPlanFile([
-            'original_name' => $this->displayName($file->getClientOriginalName(), $type),
-            'path' => $path,
-            'mime' => self::TYPES[$type],
-            'size' => Storage::disk('local')->size($path),
-            'uploaded_by' => $by->getKey(),
-        ]);
-        $record->id = $id;
-        $plan->files()->save($record);
-
-        return $record;
+        return $this->record($plan, $id, $path, $this->displayName($file->getClientOriginalName()), $by);
     }
 
     /**
-     * Download con header che impediscono al browser di interpretare il file come pagina.
+     * Copia il PDF in un'altra scheda (per esempio quando si duplica la scheda per un altro cliente).
+     */
+    public function copy(WorkoutPlanFile $file, WorkoutPlan $to, User $by): WorkoutPlanFile
+    {
+        $id = strtolower((string) Str::ulid());
+        $path = 'plans/'.$to->getKey().'/'.$id.'.pdf';
+        Storage::disk('local')->copy($file->path, $path);
+
+        return $this->record($to, $id, $path, $file->original_name, $by);
+    }
+
+    /**
+     * Il PDF viene sempre inviato come download, con header che impediscono al browser di
+     * interpretarlo come pagina. Il visualizzatore nella pagina lo legge con fetch() dallo stesso indirizzo.
      */
     public function download(WorkoutPlanFile $file): StreamedResponse
     {
         return Storage::disk('local')->download($file->path, $file->original_name, [
-            'Content-Type' => $file->mime,
+            'Content-Type' => self::MIME,
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
             'Cache-Control' => 'no-store, private',
@@ -100,7 +95,7 @@ class PlanFileStorage
     }
 
     /**
-     * Elimina gli allegati che nessuna versione della scheda cita più.
+     * Elimina i PDF che nessuna versione della scheda cita più.
      */
     public function prune(WorkoutPlan $plan): void
     {
@@ -113,78 +108,73 @@ class PlanFileStorage
     }
 
     /**
-     * Riconosce il tipo dal contenuto: firma del file, tipo MIME letto dal server ed estensione devono coincidere.
+     * Un PDF vero: estensione, firma all'inizio, tipo MIME letto dal server e fine del file devono
+     * tornare. Si rifiutano i PDF con JavaScript o comandi che aprono altri programmi.
      */
-    public function detect(UploadedFile $file): ?string
+    public function isPdf(UploadedFile $file): bool
     {
-        if (! $file->isValid()) {
-            return null;
-        }
-
-        $path = $file->getRealPath();
-        $extension = strtolower($file->getClientOriginalExtension());
-        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
-        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-        $head = (string) file_get_contents($path, false, null, 0, 8);
-
-        return match (true) {
-            $extension === 'pdf' => str_starts_with($head, '%PDF-') && $mime === 'application/pdf' ? 'pdf' : null,
-            $extension === 'xlsx' => str_starts_with($head, "PK\x03\x04") && $this->isXlsx($path) ? 'xlsx' : null,
-            in_array($extension, ['jpg', 'png', 'webp'], true) => $this->isImage($path, $extension, $mime) ? $extension : null,
-            default => null,
-        };
-    }
-
-    private function isImage(string $path, string $extension, string $mime): bool
-    {
-        $info = @getimagesize($path);
-
-        return $info !== false
-            && $mime === self::TYPES[$extension]
-            && ($info['mime'] ?? null) === self::TYPES[$extension]
-            && $info[0] * $info[1] <= ImageProcessor::MAX_PIXELS;
-    }
-
-    /**
-     * Un .xlsx è un archivio ZIP con una struttura precisa. Si rifiutano macro e archivi
-     * che decompressi diventerebbero enormi.
-     */
-    private function isXlsx(string $path): bool
-    {
-        $zip = new ZipArchive;
-
-        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+        if (! $file->isValid() || strtolower($file->getClientOriginalExtension()) !== 'pdf') {
             return false;
         }
 
-        try {
-            if ($zip->locateName('[Content_Types].xml') === false || $zip->locateName('xl/workbook.xml') === false) {
-                return false;
-            }
+        $path = $file->getRealPath();
+        $size = (int) filesize($path);
+        $head = (string) file_get_contents($path, false, null, 0, 1024);
+        $tail = (string) file_get_contents($path, false, null, max(0, $size - 2048));
 
-            $total = 0;
-
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $stat = $zip->statIndex($i);
-                $name = strtolower((string) ($stat['name'] ?? ''));
-
-                if (str_ends_with($name, 'vbaproject.bin') || str_contains($name, '..')) {
-                    return false;
-                }
-
-                $total += (int) ($stat['size'] ?? 0);
-            }
-
-            return $total <= 100 * 1024 * 1024;
-        } finally {
-            $zip->close();
+        if (! str_starts_with($head, '%PDF-') || ! str_contains($tail, '%%EOF')) {
+            return false;
         }
+
+        if ((new \finfo(FILEINFO_MIME_TYPE))->file($path) !== self::MIME) {
+            return false;
+        }
+
+        return ! $this->containsActiveContent($path);
     }
 
-    private function displayName(string $original, string $type): string
+    private function containsActiveContent(string $path): bool
     {
-        $base = Str::slug(pathinfo($original, PATHINFO_FILENAME)) ?: 'allegato';
+        $handle = fopen($path, 'rb');
+        $carry = '';
 
-        return Str::limit($base, 80, '').'.'.$type;
+        try {
+            while (! feof($handle)) {
+                // Si tengono gli ultimi byte del blocco precedente, per non perdere una parola spezzata a metà.
+                $chunk = $carry.fread($handle, 1024 * 1024);
+
+                if (preg_match('#/(JavaScript|Launch|EmbeddedFile|RichMedia)#', $chunk) === 1) {
+                    return true;
+                }
+
+                $carry = substr($chunk, -16);
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return false;
+    }
+
+    private function record(WorkoutPlan $plan, string $id, string $path, string $name, User $by): WorkoutPlanFile
+    {
+        $record = new WorkoutPlanFile([
+            'original_name' => $name,
+            'path' => $path,
+            'mime' => self::MIME,
+            'size' => Storage::disk('local')->size($path),
+            'uploaded_by' => $by->getKey(),
+        ]);
+        $record->id = $id;
+        $plan->files()->save($record);
+
+        return $record;
+    }
+
+    private function displayName(string $original): string
+    {
+        $base = Str::slug(pathinfo($original, PATHINFO_FILENAME)) ?: 'scheda';
+
+        return Str::limit($base, 80, '').'.pdf';
     }
 }

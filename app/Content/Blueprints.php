@@ -246,17 +246,7 @@ final class Blueprints
             Field::date('starts_on', 'Valida dal'),
             Field::date('ends_on', 'Valida fino al'),
             Field::text('trainer', 'Allenatore', max: 60),
-            Field::textarea('notes', 'Note per il cliente', max: 2000),
-            Field::repeater('days', 'Giorni', [
-                Field::text('name', 'Nome del giorno', max: 60, help: 'Per esempio "Giorno A" o "Lunedì".'),
-                Field::repeater('exercises', 'Esercizi', [
-                    Field::text('name', 'Esercizio', required: true, max: 120),
-                    Field::text('sets', 'Serie', max: 20, width: 'third'),
-                    Field::text('reps', 'Ripetizioni o tempo', max: 30, width: 'third'),
-                    Field::text('rest', 'Recupero', max: 30, width: 'third'),
-                    Field::text('notes', 'Note', max: 200),
-                ], maxItems: 30, blankRows: 2),
-            ], maxItems: 7, blankRows: 1),
+            Field::textarea('notes', 'Note per il cliente', max: 2000, help: 'Facoltative: compaiono sopra il PDF.'),
         ];
     }
 }

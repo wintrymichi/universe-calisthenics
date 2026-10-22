@@ -56,10 +56,10 @@
     <section class="panel">
         <h2 class="panel__title">
             Schede
-            <a class="btn btn--small" href="{{ route('admin.plans.create', $client) }}">Nuova scheda</a>
+            <a class="btn btn--small" href="{{ route('admin.plans.create', $client) }}">Carica una scheda</a>
         </h2>
         @if ($plans->isEmpty())
-            <p>Nessuna scheda. Creane una: il cliente la vedrà quando la pubblichi.</p>
+            <p>Nessuna scheda. Carica il PDF della scheda: il cliente lo vedrà nella sua area quando la pubblichi.</p>
         @else
             <ul class="rows">
                 @foreach ($plans as $plan)

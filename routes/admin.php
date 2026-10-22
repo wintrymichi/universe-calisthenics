@@ -113,7 +113,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
 
         // Schede dei clienti
         Route::get('/clienti/{client}/schede/nuova', [WorkoutPlanController::class, 'create'])->name('plans.create');
-        Route::post('/clienti/{client}/schede', [WorkoutPlanController::class, 'store'])->name('plans.store');
+        Route::post('/clienti/{client}/schede', [WorkoutPlanController::class, 'store'])
+            ->middleware('throttle:uploads')
+            ->name('plans.store');
 
         Route::scopeBindings()->group(function () {
             Route::get('/clienti/{client}/schede/{workoutPlan}', [WorkoutPlanController::class, 'edit'])->name('plans.edit');

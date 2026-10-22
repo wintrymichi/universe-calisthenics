@@ -70,9 +70,14 @@ Dalla pagina del cliente puoi:
 - **Scarica i suoi dati**: uno ZIP con account, schede e allegati;
 - **Elimina il cliente…**: cancella tutto, in modo definitivo (vedi [privacy.md](privacy.md)).
 
-**Schede**: «Nuova scheda», poi giorni ed esercizi (serie, ripetizioni, recupero, note) e gli allegati
-(PDF, Excel o foto). Il cliente vede la scheda solo dopo **Pubblica**. «Crea la copia» duplica una scheda,
-anche per un altro cliente. Ogni pubblicazione resta nelle versioni precedenti.
+**Schede**: nella pagina del cliente, «Carica una scheda». Scegli il PDF (fino a 15 MB; da Word, Excel o
+Google Documenti usa «Esporta come PDF»), dai un titolo, le date se servono e, se vuoi, una nota. Con la
+spunta «Pubblica subito» il cliente la vede appena la carichi; senza, resta una bozza finché non premi
+**Pubblica**. Il cliente sfoglia il PDF direttamente nella pagina (anche dal telefono) o lo scarica.
+Per aggiornare una scheda aprila e carica un altro PDF: il cliente continua a vedere quello vecchio finché
+non pubblichi. «Crea la copia» duplica la scheda con il suo PDF, anche per un altro cliente. Ogni
+pubblicazione resta nelle versioni precedenti. Il sito rifiuta i file che non sono PDF veri e i PDF con
+script o file incorporati.
 
 Nelle schede scrivi solo quello che serve all'allenamento: le informazioni sulla salute sono dati
 delicati (vedi [privacy.md](privacy.md)).

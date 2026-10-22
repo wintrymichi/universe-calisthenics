@@ -66,7 +66,7 @@ class ClientDataExporter
 
     private function plan(WorkoutPlan $plan, bool $complete, ZipArchive $zip): array
     {
-        $allowed = $complete ? $plan->files->pluck('id')->all() : $plan->publishedFileIds();
+        $allowed = $complete ? $plan->files->pluck('id')->all() : array_filter([$plan->publishedPdfId()]);
         $files = [];
 
         foreach ($plan->files as $file) {
@@ -99,7 +99,7 @@ class ClientDataExporter
             return null;
         }
 
-        unset($data['files']);
+        unset($data['files'], $data['pdf']);
 
         return $data;
     }

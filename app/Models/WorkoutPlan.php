@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Scheda di allenamento di un cliente. Il cliente vede solo la versione pubblicata.
+ * Scheda di allenamento di un cliente: titolo, periodo, una nota e il PDF preparato dall'allenatore.
+ * Il cliente vede solo la versione pubblicata.
  */
 class WorkoutPlan extends Model
 {
@@ -92,33 +93,49 @@ class WorkoutPlan extends Model
     }
 
     /**
-     * Gli allegati citati nella versione pubblicata: solo questi può scaricarli il cliente.
-     *
-     * @return array<int, string>
+     * Il PDF della versione pubblicata: solo questo può aprirlo il cliente.
      */
-    public function publishedFileIds(): array
+    public function publishedPdfId(): ?string
     {
-        return array_values(array_filter((array) ($this->published['files'] ?? []), 'is_string'));
+        return self::pdfIn($this->published);
     }
 
     /**
-     * Gli allegati citati dalla bozza, dalla versione pubblicata o da una versione precedente.
+     * Il PDF di quello che l'amministratore sta modificando (bozza o versione pubblicata).
+     */
+    public function workingPdfId(): ?string
+    {
+        return self::pdfIn($this->working());
+    }
+
+    /**
+     * I PDF citati dalla bozza, dalla versione pubblicata o da una versione precedente.
+     * Conta anche "files", la lista di allegati delle schede create prima del passaggio al PDF unico.
      *
      * @return array<int, string>
      */
     public function referencedFileIds(): array
     {
-        $ids = array_merge(
-            (array) ($this->draft['files'] ?? []),
-            (array) ($this->published['files'] ?? []),
-        );
+        $versions = [(array) $this->draft, (array) $this->published];
 
         foreach ($this->revisions()->pluck('data') as $data) {
-            $data = is_array($data) ? $data : (json_decode((string) $data, true) ?: []);
-            $ids = array_merge($ids, (array) ($data['files'] ?? []));
+            $versions[] = is_array($data) ? $data : (json_decode((string) $data, true) ?: []);
+        }
+
+        $ids = [];
+
+        foreach ($versions as $data) {
+            $ids = array_merge($ids, [$data['pdf'] ?? null], (array) ($data['files'] ?? []));
         }
 
         return array_values(array_unique(array_filter($ids, 'is_string')));
+    }
+
+    private static function pdfIn(?array $data): ?string
+    {
+        $id = $data['pdf'] ?? null;
+
+        return is_string($id) && $id !== '' ? $id : null;
     }
 
     private static function date(mixed $value): ?Carbon

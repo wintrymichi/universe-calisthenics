@@ -7,7 +7,7 @@
     <h1 class="page-title">Le mie schede</h1>
 
     @if ($current)
-        @include('client.plans.workout', ['plan' => $current, 'files' => $currentFiles, 'label' => 'Scheda in corso'])
+        @include('client.plans.workout', ['plan' => $current, 'pdf' => $currentPdf, 'label' => 'Scheda in corso'])
     @elseif ($history->isNotEmpty())
         <p class="page-lead">Oggi non hai una scheda in corso. Le schede precedenti sono qui sotto; per una nuova scheda chiedi al tuo allenatore.</p>
     @else
