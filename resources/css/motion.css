@@ -1,6 +1,6 @@
 /*
  * Animazioni del sito: poche e leggere, solo CSS (il sito pubblico resta senza JavaScript).
- * - al caricamento: intestazione, foto e titolo dell'apertura, titolo della pagina;
+ * - al caricamento: foto e titolo dell'apertura, titolo della pagina (l'intestazione resta ferma);
  * - allo scroll: titoli di sezione e riquadri entrano dal basso mentre arrivano sullo schermo
  *   (animazioni legate allo scroll; dove il browser non le supporta il contenuto appare e basta);
  * - passaggio da una pagina all'altra in dissolvenza, con l'intestazione ferma;
@@ -10,12 +10,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
     /* ---------- Caricamento della pagina ---------- */
-
-    @keyframes uc-fade {
-        from {
-            opacity: 0;
-        }
-    }
 
     @keyframes uc-rise {
         from {
@@ -29,10 +23,6 @@
             opacity: 0;
             transform: scale(1.06);
         }
-    }
-
-    .site-header__inner {
-        animation: uc-fade 500ms ease-out both;
     }
 
     .opening__photo {
