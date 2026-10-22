@@ -25,8 +25,8 @@ Il sito pubblico e l'area clienti funzionano senza JavaScript. Il pannello usa u
 
 ## Installazione automatica
 
-Due script installano tutto (PHP, database, server web, HTTPS, avvio automatico) e si rilanciano per
-aggiornare. Guida completa: [installazione-automatica.md](docs/installazione-automatica.md).
+Due script installano tutto (PHP, database, server web, HTTPS, avvio automatico) e altri due
+aggiornano il sito alle versioni nuove. Guida completa: [installazione-automatica.md](docs/installazione-automatica.md).
 
 **Linux** (Ubuntu, Debian, Rocky/Alma, Fedora):
 
@@ -47,11 +47,13 @@ sudo /var/www/universe-calisthenics/scripts/linux/servizi.sh stato|avvia|ferma|a
 ```
 
 Il sito installato sta in `/var/www/universe-calisthenics` (non nella cartella clonata), i segreti in
-`/root/universe-calisthenics-credenziali.txt`. Per aggiornare: `git pull` nella cartella clonata e
-rilancia lo script.
+`/root/universe-calisthenics-credenziali.txt`. Per aggiornare: `sudo scripts/linux/aggiorna.sh` dalla
+cartella clonata. Lo script scarica la versione nuova, fa un backup, aggiorna e, se qualcosa va storto,
+rimette da solo la versione di prima.
 
 **Windows** 10/11: doppio clic su `scripts\windows\installa.bat` (con `-HttpLan` per le prove senza HTTPS);
-poi `avvia.bat`, `ferma.bat`, `stato.bat`, `avvio-automatico.bat attiva|disattiva`.
+poi `avvia.bat`, `ferma.bat`, `stato.bat`, `avvio-automatico.bat attiva|disattiva`, e `aggiorna.bat`
+per le versioni nuove.
 
 ## Provarlo sul proprio computer, a mano
 
