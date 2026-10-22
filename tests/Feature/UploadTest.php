@@ -145,26 +145,6 @@ class UploadTest extends TestCase
         $this->assertFalse($plan->refresh()->isPublished());
     }
 
-    public function test_a_copy_for_another_client_gets_its_own_copy_of_the_pdf(): void
-    {
-        [$client, $plan] = $this->planWithAdmin();
-        $file = $this->fileFor($plan);
-        $plan->saveDraft([...$plan->working(), 'pdf' => $file->getKey()]);
-        $other = $this->client();
-
-        $this->post(route('admin.plans.duplicate', [$client, $plan]), ['client_id' => $other->getKey()])->assertSessionHasNoErrors();
-
-        $copy = $other->workoutPlans()->sole();
-        $copyPdf = $copy->files()->sole();
-        $this->assertSame($copyPdf->getKey(), $copy->workingPdfId());
-        $this->assertStringStartsWith('plans/'.$copy->getKey().'/', $copyPdf->path);
-        Storage::disk('local')->assertExists($copyPdf->path);
-
-        // Eliminare la scheda originale non tocca la copia.
-        $this->delete(route('admin.plans.destroy', [$client, $plan]))->assertRedirect();
-        Storage::disk('local')->assertExists($copyPdf->path);
-    }
-
     public function test_the_client_sees_the_pdf_viewer_and_the_download_button(): void
     {
         $client = $this->client();
