@@ -60,18 +60,6 @@ class PlanFileStorage
     }
 
     /**
-     * Copia il PDF in un'altra scheda (per esempio quando si duplica la scheda per un altro cliente).
-     */
-    public function copy(WorkoutPlanFile $file, WorkoutPlan $to, User $by): WorkoutPlanFile
-    {
-        $id = strtolower((string) Str::ulid());
-        $path = 'plans/'.$to->getKey().'/'.$id.'.pdf';
-        Storage::disk('local')->copy($file->path, $path);
-
-        return $this->record($to, $id, $path, $file->original_name, $by);
-    }
-
-    /**
      * Il PDF viene sempre inviato come download, con header che impediscono al browser di
      * interpretarlo come pagina. Il visualizzatore nella pagina lo legge con fetch() dallo stesso indirizzo.
      */

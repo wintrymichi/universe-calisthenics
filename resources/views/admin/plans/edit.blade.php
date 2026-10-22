@@ -55,28 +55,6 @@
         </div>
     </form>
 
-    <section class="panel">
-        <h2 class="panel__title">Copia la scheda</h2>
-        <p>Crea una nuova bozza con lo stesso PDF e le stesse note, senza date. Serve per dare la stessa scheda a un altro cliente o per ripartire da questa.</p>
-        <form method="post" action="{{ route('admin.plans.duplicate', [$client, $plan]) }}" class="filters">
-            @csrf
-            <div>
-                <label for="client_id">Per</label>
-                <select id="client_id" name="client_id">
-                    <option value="{{ $client->id }}" selected>{{ $client->fullName() }} (stesso cliente)</option>
-                    @foreach ($clients as $other)
-                        @unless ($other->is($client))
-                            <option value="{{ $other->id }}">{{ $other->last_name }} {{ $other->first_name }}</option>
-                        @endunless
-                    @endforeach
-                </select>
-            </div>
-            <div class="filters__narrow">
-                <button class="btn btn--ghost" type="submit">Crea la copia</button>
-            </div>
-        </form>
-    </section>
-
     <section class="danger-zone">
         <h2>Elimina la scheda</h2>
         <p>Cancella la scheda con tutte le versioni e i PDF. {{ $client->first_name }} non la vedrà più.</p>

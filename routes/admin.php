@@ -125,7 +125,6 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
             Route::get('/clienti/{client}/schede/{workoutPlan}/anteprima', [WorkoutPlanController::class, 'preview'])->name('plans.preview');
             Route::post('/clienti/{client}/schede/{workoutPlan}/pubblica', [WorkoutPlanController::class, 'publish'])->name('plans.publish');
             Route::post('/clienti/{client}/schede/{workoutPlan}/scarta', [WorkoutPlanController::class, 'discard'])->name('plans.discard');
-            Route::post('/clienti/{client}/schede/{workoutPlan}/duplica', [WorkoutPlanController::class, 'duplicate'])->name('plans.duplicate');
             Route::get('/clienti/{client}/schede/{workoutPlan}/versioni', [WorkoutPlanController::class, 'revisions'])->name('plans.revisions');
             Route::post('/clienti/{client}/schede/{workoutPlan}/versioni/{revision}', [WorkoutPlanController::class, 'restore'])->name('plans.restore');
             Route::delete('/clienti/{client}/schede/{workoutPlan}', [WorkoutPlanController::class, 'destroy'])->name('plans.destroy');

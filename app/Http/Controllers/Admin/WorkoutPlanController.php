@@ -14,7 +14,6 @@ use App\Services\Plans\PlanFileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -88,7 +87,6 @@ class WorkoutPlanController extends Controller
             'fields' => Blueprints::workoutPlan(),
             'values' => $values,
             'pdf' => $this->pdf($workoutPlan, $workoutPlan->workingPdfId()),
-            'clients' => User::clients()->where('is_active', true)->orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name']),
         ]);
     }
 
@@ -167,36 +165,6 @@ class WorkoutPlanController extends Controller
 
         return redirect()->route('admin.plans.edit', [$client, $workoutPlan])
             ->with('status', 'Modifiche scartate: resta la versione pubblicata.');
-    }
-
-    /**
-     * Copia la scheda come nuova bozza, per lo stesso cliente o per un altro, con una copia del PDF.
-     */
-    public function duplicate(Request $request, User $client, WorkoutPlan $workoutPlan): RedirectResponse
-    {
-        $targetId = $request->validate([
-            'client_id' => ['nullable', 'string', Rule::exists('users', 'id')->where('role', User::ROLE_CLIENT)],
-        ], [], ['client_id' => 'cliente'])['client_id'] ?? $client->getKey();
-
-        $target = User::clients()->findOrFail($targetId);
-        $data = $workoutPlan->working();
-        $data['title'] = trim(($data['title'] ?? 'Scheda').' (copia)');
-        $data['starts_on'] = null;
-        $data['ends_on'] = null;
-        unset($data['files'], $data['days']);
-
-        $copy = DB::transaction(function () use ($request, $target, $workoutPlan, $data) {
-            $copy = $target->workoutPlans()->create();
-            $pdf = $this->pdf($workoutPlan, $workoutPlan->workingPdfId());
-            $data['pdf'] = $pdf ? $this->files->copy($pdf, $copy, $request->user())->getKey() : null;
-            $copy->saveDraft($data, $request->user());
-
-            return $copy;
-        });
-        $this->audit->log('plan.created', $copy, $this->label($copy, $target));
-
-        return redirect()->route('admin.plans.edit', [$target, $copy])
-            ->with('status', 'Copia creata come bozza per '.$target->fullName().'. Cambia titolo e date, poi pubblicala.');
     }
 
     public function revisions(User $client, WorkoutPlan $workoutPlan): View

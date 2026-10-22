@@ -91,8 +91,7 @@ Google Documenti usa «Esporta come PDF»), dai un titolo, le date se servono e,
 spunta «Pubblica subito» il cliente la vede appena la carichi; senza, resta una bozza finché non premi
 **Pubblica**. Il cliente sfoglia il PDF direttamente nella pagina (anche dal telefono) o lo scarica.
 Per aggiornare una scheda aprila e carica un altro PDF: il cliente continua a vedere quello vecchio finché
-non pubblichi. «Crea la copia» duplica la scheda con il suo PDF, anche per un altro cliente. Ogni
-pubblicazione resta nelle versioni precedenti. Il sito rifiuta i file che non sono PDF veri e i PDF con
+non pubblichi. Ogni pubblicazione resta nelle versioni precedenti. Il sito rifiuta i file che non sono PDF veri e i PDF con
 script o file incorporati.
 
 Nelle schede scrivi solo quello che serve all'allenamento: le informazioni sulla salute sono dati
