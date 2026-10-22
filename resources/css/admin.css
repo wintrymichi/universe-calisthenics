@@ -209,6 +209,27 @@ body {
     text-transform: none;
 }
 
+/* Sottotitolo di un gruppo dentro un elenco (es. i gruppi degli abbonamenti). */
+.rows-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 22px;
+    padding-bottom: 6px;
+    border-bottom: var(--line);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.rows-group .btn {
+    font-family: var(--font-body);
+    text-transform: none;
+}
+
 .panel > p,
 .panel > .help {
     margin-top: 12px;

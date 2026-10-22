@@ -105,8 +105,16 @@ valore() {
     printf '%s' "$2"
 }
 
+# Le opzioni che descrivono il sito si salvano: scripts/linux/aggiorna.sh rilancia lo script con le stesse.
+# Amministratore e posta no (servono una volta sola e restano nel .env).
+OPZIONI_SALVATE=()
+salva_opzione() { OPZIONI_SALVATE+=("$@"); }
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --dominio|--letsencrypt|--ambiente|--server|--porta-http|--porta-https|--cartella)
+            [[ $# -ge 2 ]] && salva_opzione "$1" "$2" ;;&
+        --http-lan|--senza-avvio-automatico|--senza-firewall) salva_opzione "$1" ;;&
         --dominio) DOMINIO=$(valore "$@"); shift ;;
         --letsencrypt) LETSENCRYPT_EMAIL=$(valore "$@"); shift ;;
         --http-lan) HTTP_LAN=si ;;
@@ -786,7 +794,11 @@ if [[ "$(realpath -m "$CARTELLA")" != "$SORGENTE" ]]; then
         --exclude='/.env' --exclude='/storage/' --exclude='/public/media/' --exclude='/bootstrap/cache/' \
         --exclude='/vendor/' --exclude='/node_modules/' --exclude='/public/build/' --exclude='/public/hot' --exclude='/.windows/' \
         --exclude='/.git/' --exclude='/.universe-calisthenics' "$SORGENTE/" "$CARTELLA/"
-    echo "Cartella del sito Universe Calisthenics, gestita da scripts/linux/installa.sh" > "$CARTELLA/.universe-calisthenics"
+    {
+        echo "# Cartella del sito Universe Calisthenics, gestita da scripts/linux/installa.sh"
+        # Versione installata, per scripts/linux/aggiorna.sh. Il repository è di un altro utente: solo lettura.
+        echo "commit=$(git -c safe.directory="$SORGENTE" -C "$SORGENTE" rev-parse HEAD 2>/dev/null || true)"
+    } > "$CARTELLA/.universe-calisthenics"
     # La copia del sito non è un repository: si aggiorna rilanciando lo script dalla cartella del progetto.
     rm -rf "$CARTELLA/.git"
     # Struttura delle cartelle scrivibili, senza toccare i file che ci sono già.
@@ -1405,6 +1417,12 @@ SERVER_WEB_SCELTO=${SERVER_WEB}
 WEB_CONDIVISO=${WEB_CONDIVISO}
 DB_CONDIVISO=${DB_CONDIVISO}
 SITO_ATTIVO=${SITO_ATTIVO}
+# Per scripts/linux/aggiorna.sh: le opzioni con cui rilanciare l'installazione e dove provare il sito.
+OPZIONI_INSTALLAZIONE=$(printf '%q' "${OPZIONI_SALVATE[*]@Q}")
+DOMINIO=$(printf '%q' "$DOMINIO")
+PORTA_HTTP=${PORTA_HTTP}
+PORTA_HTTPS=${PORTA_HTTPS}
+HTTP_LAN=${HTTP_LAN}
 CONF
 chmod 644 "$CONFIGURAZIONE"
 
@@ -1428,9 +1446,12 @@ for _ in $(seq 1 10); do
         codice=$(curl --noproxy '*' -sk -o /dev/null -w '%{http_code}' --resolve "$DOMINIO:$PORTA_HTTPS:127.0.0.1" "https://$DOMINIO:$PORTA_HTTPS/" || true)
     fi
     [[ "$codice" == 200 ]] && break
+    [[ "$codice" == 503 && -f "$CARTELLA/storage/framework/down" ]] && break
     sleep 1
 done
-if [[ "$codice" == 200 ]]; then info "la pagina iniziale risponde (200)"; else avviso "la pagina iniziale risponde con il codice $codice"; fi
+if [[ "$codice" == 200 ]]; then info "la pagina iniziale risponde (200)"
+elif [[ "$codice" == 503 && -f "$CARTELLA/storage/framework/down" ]]; then info "il sito è in manutenzione (aggiornamento in corso)"
+else avviso "la pagina iniziale risponde con il codice $codice"; fi
 
 # --- Riepilogo --------------------------------------------------------------------------------
 

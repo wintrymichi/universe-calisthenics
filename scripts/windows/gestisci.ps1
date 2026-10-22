@@ -1,8 +1,8 @@
 ﻿<#
     Universe Calisthenics su Windows: installazione completa e gestione del sito.
-    Si usa attraverso i file .bat della stessa cartella (installa.bat, avvia.bat, ferma.bat,
-    stato.bat, avvio-automatico.bat). Solo l'installazione e l'avvio automatico chiedono i permessi
-    di amministratore; il sito gira sempre con l'utente normale.
+    Si usa attraverso i file .bat della stessa cartella (installa.bat, aggiorna.bat, avvia.bat,
+    ferma.bat, stato.bat, avvio-automatico.bat). Solo l'installazione, l'aggiornamento e l'avvio
+    automatico chiedono i permessi di amministratore; il sito gira sempre con l'utente normale.
 
     Tutto quello che serve (PHP 8.3, Composer, Node 22, MariaDB, Caddy per l'HTTPS) viene scaricato
     dai siti ufficiali, confrontato con il checksum pubblicato sullo stesso sito e messo nella cartella
@@ -14,7 +14,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('installa', 'avvia', 'ferma', 'stato', 'avvio-automatico', 'supervisore', 'aiuto')]
+    [ValidateSet('installa', 'aggiorna', 'avvia', 'ferma', 'stato', 'avvio-automatico', 'supervisore', 'aiuto')]
     [string]$Comando = 'aiuto',
 
     [Parameter(Position = 1)]
@@ -35,6 +35,8 @@ param(
     [switch]$NonAprire,
     [switch]$Pausa,
     [string]$Utente = '',
+    [switch]$Forza,
+    [switch]$Controlla,
     [switch]$Elevato
 )
 
@@ -70,6 +72,11 @@ $NomeAttivita = 'Universe Calisthenics'
 $NomeRegolaFirewall = 'Universe Calisthenics'
 $PortaPhpInterna = 8800
 $PortaMariaDB = 3307
+$FileVersione = Join-Path $Base 'versione.txt'
+# Durante un aggiornamento l'installazione non fa domande.
+$Aggiornamento = $false
+$Aggiornato = $false
+$RipristinoRiuscito = $false
 
 # --- Messaggi -------------------------------------------------------------------------------------
 
@@ -83,6 +90,10 @@ function Aiuto {
 Uso (dalla cartella scripts\windows, oppure con un doppio clic sul file .bat):
 
   installa.bat [opzioni]          Installa tutto e avvia il sito (si può rilanciare per aggiornare)
+  aggiorna.bat                    Scarica la versione nuova (git), fa un backup e aggiorna; se qualcosa
+                                  va storto rimette la versione di prima
+  aggiorna.bat -Controlla         Dice solo se c'è una versione nuova
+  aggiorna.bat -Forza             Aggiorna anche senza novità (per esempio dopo aver estratto un nuovo ZIP)
   avvia.bat                       Avvia il sito
   ferma.bat                       Ferma il sito
   stato.bat                       Mostra se il sito è acceso e a quale indirizzo
@@ -830,7 +841,7 @@ FLUSH PRIVILEGES;
         Artisan @('db:seed', '--force')
 
         $amministratori = & (Join-Path $Cartelle.MariaDB 'bin\mariadb.exe') (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB -N -B universe_calisthenics -e "SELECT COUNT(*) FROM users WHERE role = 'admin'"
-        if ("$amministratori".Trim() -eq '0' -and -not $AdminEmail -and -not $Si) {
+        if ("$amministratori".Trim() -eq '0' -and -not $AdminEmail -and -not $Si -and -not $Aggiornamento) {
             Write-Host ''
             Write-Host 'Nessun amministratore: creo il primo (Invio vuoto per saltare).'
             $script:AdminEmail = Read-Host '    Email'
@@ -863,6 +874,11 @@ FLUSH PRIVILEGES;
         Artisan @('config:cache')
         Artisan @('route:cache')
         Artisan @('view:cache')
+        # Versione installata, per aggiorna.bat.
+        if (Test-Path (Join-Path $Progetto '.git')) {
+            $commit = @(Git-Progetto @('rev-parse', 'HEAD'))
+            if ($CodiceGit -eq 0) { Set-Content -Path $FileVersione -Value $commit[0] -Encoding ASCII }
+        }
 
         $impostazioni | ConvertTo-Json | Set-Content -Path $FileImpostazioni -Encoding UTF8
         if (-not $HttpLan) { Scrivi-Caddyfile $impostazioni }
@@ -921,6 +937,161 @@ FLUSH PRIVILEGES;
     }
 }
 
+# --- Aggiornamento --------------------------------------------------------------------------------
+
+function Git-Progetto([string[]]$argomenti) {
+    # Da amministratore il progetto può appartenere all'utente normale: git lo rifiuterebbe come
+    # "dubious ownership" senza safe.directory.
+    $ErrorActionPreference = 'Continue'
+    $script:CodiceGit = 1
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return @() }
+    $env:GIT_TERMINAL_PROMPT = '0'
+    $uscita = & git -c "safe.directory=$($Progetto -replace '\\', '/')" -C $Progetto @argomenti 2>&1
+    $script:CodiceGit = $LASTEXITCODE
+    return @($uscita | ForEach-Object { "$_" })
+}
+
+function MariaDB-Client { return Join-Path $Cartelle.MariaDB 'bin\mariadb.exe' }
+
+function Ripristina-Aggiornamento([string]$copia, [string]$prima) {
+    # Il risultato va in $script:RipristinoRiuscito: quello che una funzione restituisce conterrebbe
+    # anche l'output dei programmi lanciati dall'installazione.
+    Passo 'Ripristino della versione precedente'
+    $riuscito = $true
+    try {
+        Spegni
+        if ($prima) {
+            Git-Progetto @('reset', '--keep', '--quiet', $prima) | Write-Host
+            if ($CodiceGit -eq 0) { Info 'codice rimesso alla versione di prima' }
+            else { $riuscito = $false; Avviso 'non riesco a rimettere il codice di prima (git reset)' }
+        }
+        Copy-Item (Join-Path $copia '.env') $FileEnv -Force
+        Imposta-Path
+        Avvia-MariaDB
+        $dump = (Join-Path $copia 'database.sql') -replace '\\', '/'
+        Nativo { & (MariaDB-Client) (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB -e "DROP DATABASE IF EXISTS universe_calisthenics; source $dump" 2>&1 | Write-Host }
+        if ($LASTEXITCODE -eq 0) { Info "database rimesso com'era prima dell'aggiornamento" }
+        else { $riuscito = $false; Avviso "database non ripristinato: il backup è in $copia" }
+        if ($prima) {
+            # Dipendenze e build della versione di prima.
+            Installa
+        } else {
+            Avviso "senza git il codice non si può rimettere com'era: estrai di nuovo lo ZIP della versione di prima e lancia aggiorna.bat -Forza"
+            $riuscito = $false
+        }
+    } catch {
+        $riuscito = $false
+        Avviso "ripristino interrotto: $($_.Exception.Message)"
+    }
+    $script:RipristinoRiuscito = $riuscito
+}
+
+function Aggiorna {
+    # $script:Aggiornato dice se è stata installata una versione (il sito va poi riacceso).
+    $script:Aggiornato = $false
+    $impostazioni = Leggi-Impostazioni
+    $conGit = [bool](Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $Progetto '.git'))
+    $installata = ''
+    if (Test-Path $FileVersione) { $installata = (Get-Content -Raw $FileVersione).Trim() }
+    $prima = ''
+    $nuova = ''
+
+    Passo 'Versione nuova'
+    if ($conGit) {
+        $modificati = @(Git-Progetto @('status', '--porcelain', '--untracked-files=no'))
+        if ($modificati.Count -gt 0) {
+            $modificati | Write-Host
+            Errore 'nella cartella del progetto ci sono file modificati a mano (elencati qui sopra): salvali o annullali e rilancia'
+        }
+        $prima = @(Git-Progetto @('rev-parse', 'HEAD'))[0]
+        Git-Progetto @('rev-parse', '--abbrev-ref', '@{u}') | Out-Null
+        if ($CodiceGit -ne 0) { Errore 'il ramo del progetto non segue un ramo remoto (git branch --set-upstream-to)' }
+        Git-Progetto @('fetch', '--quiet') | Write-Host
+        if ($CodiceGit -ne 0) { Errore 'non riesco a scaricare le novità (git fetch): controlla la rete e l''accesso al repository' }
+        $nuova = @(Git-Progetto @('rev-parse', '@{u}'))[0]
+        Git-Progetto @('merge-base', '--is-ancestor', $prima, $nuova) | Out-Null
+        if ($CodiceGit -ne 0) { Errore 'il ramo del progetto ha commit che il remoto non ha: sistemalo a mano (git status) e rilancia' }
+        if ($installata) { Info "installata:  $(@(Git-Progetto @('log', '-1', '--format=%h %cd %s', '--date=format:%d.%m.%Y', $installata))[0])" }
+        else { Info 'installata:  versione non registrata' }
+        Info "disponibile: $(@(Git-Progetto @('log', '-1', '--format=%h %cd %s', '--date=format:%d.%m.%Y', $nuova))[0])"
+        if ($installata -eq $nuova -and -not $Forza) {
+            Write-Host ''
+            Write-Host 'Il sito è già all''ultima versione.' -ForegroundColor Green
+            return
+        }
+        if ($installata) {
+            Git-Progetto @('merge-base', '--is-ancestor', $installata, $nuova) | Out-Null
+            if ($CodiceGit -eq 0) {
+                Info 'novità:'
+                Git-Progetto @('log', '-n', '30', '--format=      %h %s', "$installata..$nuova") | Write-Host
+            }
+        }
+        if ($Controlla) {
+            Write-Host ''
+            Write-Host 'C''è una versione nuova: per installarla lancia aggiorna.bat' -ForegroundColor Green
+            return
+        }
+    } else {
+        if ($Controlla -or -not $Forza) {
+            Errore ('per scaricare le versioni nuove servono Git per Windows (https://git-scm.com) e il progetto preso con git clone. ' +
+                'Senza git: estrai il nuovo ZIP sopra questa cartella e lancia aggiorna.bat -Forza')
+        }
+        Info 'senza git: aggiorno i file che ci sono nella cartella'
+    }
+
+    # Le scelte dell'installazione restano quelle di prima, se non se ne indicano di nuove.
+    if (-not $ParametriScript.ContainsKey('HttpLan')) { $script:HttpLan = [switch][bool]$impostazioni.HttpLan }
+    if (-not $Indirizzo) { $script:Indirizzo = $impostazioni.Indirizzo }
+    if (-not $Porta) { $script:Porta = [int]$impostazioni.Porta }
+    if (-not $Ambiente) { $script:Ambiente = $impostazioni.Ambiente }
+    if (-not (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue)) { $script:SenzaAvvioAutomatico = [switch]$true }
+    if (-not (Get-NetFirewallRule -DisplayName $NomeRegolaFirewall -ErrorAction SilentlyContinue)) { $script:SenzaFirewall = [switch]$true }
+    $script:Aggiornamento = $true
+
+    Passo 'Backup prima dell''aggiornamento'
+    $copia = Join-Path $Cartelle.Backup ('aggiornamento-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    New-Item -ItemType Directory -Force -Path $copia | Out-Null
+    Spegni
+    Imposta-Path
+    Avvia-MariaDB
+    $dump = Join-Path $copia 'database.sql'
+    Nativo { & (Join-Path $Cartelle.MariaDB 'bin\mariadb-dump.exe') (Opzioni-Root) --host=127.0.0.1 --port=$PortaMariaDB `
+        --single-transaction --routines --triggers --events --databases universe_calisthenics "--result-file=$dump" 2>&1 | Write-Host }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dump) -or -not (Select-String -Path $dump -Pattern 'CREATE TABLE' -Quiet)) {
+        Errore 'backup del database non riuscito: non aggiorno'
+    }
+    Copy-Item $FileEnv (Join-Path $copia '.env')
+    if ($prima) { Set-Content -Path (Join-Path $copia 'commit.txt') -Value $prima -Encoding ASCII }
+    Info "backup in $copia"
+
+    Passo 'Aggiornamento'
+    try {
+        if ($conGit -and $prima -ne $nuova) {
+            Git-Progetto @('merge', '--ff-only', '--quiet', $nuova) | Write-Host
+            if ($CodiceGit -ne 0) { Errore 'git non riesce a portare il progetto alla versione nuova' }
+            Info 'codice nuovo scaricato'
+        }
+        Installa
+    } catch {
+        $motivo = $_.Exception.Message
+        Write-Host ''
+        Write-Host "Aggiornamento non riuscito: $motivo" -ForegroundColor Red
+        Ripristina-Aggiornamento $copia $prima
+        if ($RipristinoRiuscito) {
+            Errore "aggiornamento non riuscito ($motivo). È stata rimessa la versione precedente; backup in $copia"
+        }
+        Errore "aggiornamento non riuscito ($motivo) e ripristino incompleto: backup del database e del .env in $copia"
+    }
+
+    # Si tengono le ultime 5 copie fatte dall'aggiornamento.
+    Get-ChildItem $Cartelle.Backup -Directory -Filter 'aggiornamento-*' | Sort-Object Name -Descending |
+        Select-Object -Skip 5 | Remove-Item -Recurse -Force
+    Write-Host ''
+    Write-Host 'Aggiornamento completato.' -ForegroundColor Green
+    Write-Host "  Backup di prima: $copia"
+    $script:Aggiornato = $true
+}
+
 function Dopo-Installazione {
     # Con l'utente normale: accende il sito, lo prova e lo apre nel browser.
     Passo 'Avvio del sito'
@@ -955,10 +1126,10 @@ function Dopo-Installazione {
 if ($Comando -eq 'aiuto') { Aiuto; exit 0 }
 
 # Solo l'installazione e l'avvio automatico servono da amministratore; il resto gira con l'utente normale.
-$serveAmministratore = $Comando -eq 'installa' -or ($Comando -eq 'avvio-automatico' -and $Azione -in @('attiva', 'disattiva'))
+$serveAmministratore = $Comando -eq 'installa' -or ($Comando -eq 'aggiorna' -and -not $Controlla) -or ($Comando -eq 'avvio-automatico' -and $Azione -in @('attiva', 'disattiva'))
 if ($serveAmministratore -and -not (E-Amministratore)) {
     $codice = Rilancia-ComeAmministratore
-    if ($codice -ne 0 -or $Comando -ne 'installa') { exit $codice }
+    if ($codice -ne 0 -or $Comando -notin @('installa', 'aggiorna')) { exit $codice }
     # Installazione riuscita: il sito lo accende questa finestra, con l'utente normale.
     $codiceUscita = 0
     try { Dopo-Installazione } catch {
@@ -978,6 +1149,13 @@ try {
             Installa
             # Lanciato già da amministratore: il sito si accende solo tramite l'attività pianificata.
             if (-not $Elevato) {
+                if (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue) { Dopo-Installazione }
+                else { Write-Host ''; Write-Host 'Accendi il sito con avvia.bat da una finestra normale (non da amministratore).' }
+            }
+        }
+        'aggiorna' {
+            Aggiorna
+            if ($Aggiornato -and -not $Elevato) {
                 if (Get-ScheduledTask -TaskName $NomeAttivita -ErrorAction SilentlyContinue) { Dopo-Installazione }
                 else { Write-Host ''; Write-Host 'Accendi il sito con avvia.bat da una finestra normale (non da amministratore).' }
             }

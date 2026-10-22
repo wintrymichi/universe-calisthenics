@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Content\Blueprints;
 use App\Content\Documents;
 use App\Content\FormSchema;
 use App\Content\PageEditor;
@@ -58,16 +59,22 @@ class CollectionController extends Controller
         return redirect()->route('admin.collections.index', $collection)->with('status', 'Bozza salvata.');
     }
 
-    public function create(string $collection, FormSchema $schema): View
+    public function create(Request $request, string $collection, FormSchema $schema): View
     {
         $config = $this->config($collection);
+        $values = $schema->defaults(Documents::itemFields($collection));
+
+        // "Aggiungi qui" accanto a un gruppo di abbonamenti apre il modulo con quel gruppo già scelto.
+        if ($collection === 'abbonamenti' && array_key_exists((string) $request->query('gruppo'), Blueprints::PLAN_GROUPS)) {
+            $values['gruppo'] = $request->query('gruppo');
+        }
 
         return view('admin.collections.form', [
             'slug' => $collection,
             'config' => $config,
             'item' => null,
             'fields' => Documents::itemFields($collection),
-            'values' => $schema->defaults(Documents::itemFields($collection)),
+            'values' => $values,
             'library' => Media::latest()->get(),
         ]);
     }
@@ -136,7 +143,10 @@ class CollectionController extends Controller
         $entry = $this->entry($config);
         $data = $entry->working();
         $items = array_values((array) ($data['items'] ?? []));
-        $data['items'] = PageEditor::move($items, $this->position($items, $item), $direction);
+        $index = $this->position($items, $item);
+        $data['items'] = $collection === 'abbonamenti'
+            ? self::moveWithinGroup($items, $index, $direction)
+            : PageEditor::move($items, $index, $direction);
 
         $entry->saveDraft($data, $request->user());
         $this->audit->log('content.updated', $entry, $entry->label());
@@ -157,6 +167,25 @@ class CollectionController extends Controller
         $this->audit->log('content.updated', $entry, $entry->label());
 
         return redirect()->route('admin.collections.index', $collection)->with('status', 'Voce tolta dalla bozza.');
+    }
+
+    /**
+     * Sul sito gli abbonamenti sono divisi per gruppo: una voce si scambia con la vicina dello stesso
+     * gruppo, così ogni freccia cambia davvero l'ordine che si vede.
+     */
+    public static function moveWithinGroup(array $items, int $index, string $direction): array
+    {
+        $group = $items[$index]['gruppo'] ?? 'abbonamenti';
+        $step = $direction === 'up' ? -1 : 1;
+
+        for ($target = $index + $step; $target >= 0 && $target < count($items); $target += $step) {
+            if (($items[$target]['gruppo'] ?? 'abbonamenti') === $group) {
+                [$items[$index], $items[$target]] = [$items[$target], $items[$index]];
+                break;
+            }
+        }
+
+        return array_values($items);
     }
 
     private function config(string $collection): array

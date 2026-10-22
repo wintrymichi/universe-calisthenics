@@ -47,6 +47,22 @@ Dopo ogni correzione: **Salva nella bozza**, poi **Pubblica**.
 Il primo prezzo di un abbonamento è quello in evidenza: metti per primo il prezzo pieno e dopo gli altri
 (per esempio «Studenti»).
 
+## Abbonamenti e prezzi
+
+Sulla pagina «Abbonamenti» ogni abbonamento è un riquadro: nome e durata, il prezzo grande (e sotto gli
+altri prezzi, per esempio «Studenti»), cosa comprende, le rate e, da aprire, le condizioni. I riquadri sono
+divisi per gruppo (Abbonamenti, Kids, Ingressi, Personal training, Altro).
+
+- **Aggiungere un abbonamento**: «Abbonamenti e prezzi», «Nuovo abbonamento». Accanto a ogni gruppo c'è
+  anche «Aggiungi qui», che apre il modulo con quel gruppo già scelto.
+- **Cambiare l'ordine**: le frecce ↑ e ↓ spostano l'abbonamento dentro il suo gruppo; sul sito i riquadri
+  compaiono nello stesso ordine. Per spostarlo in un altro gruppo cambia il campo «Gruppo».
+- **Mettere in risalto un abbonamento**: scrivi una «Scritta in evidenza» (per esempio «Il più scelto»):
+  il riquadro compare bordato di blu con la scritta in alto. Lascia vuoto per un riquadro normale.
+- **Nasconderlo senza cancellarlo**: togli la spunta «Visibile sul sito».
+
+Come sempre, le modifiche restano in bozza finché non premi **Pubblica**.
+
 ## Pagine e sezioni
 
 In «Pagine» trovi tutte le pagine del sito. Ogni pagina è fatta di sezioni (testo, foto e testo,
