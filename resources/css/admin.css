@@ -1082,7 +1082,12 @@ body {
         white-space: normal;
     }
 
-    /* Nei moduli lunghi «Salva» resta in fondo allo schermo mentre si scorre. */
+    /* Nei moduli lunghi «Salva» resta in fondo allo schermo mentre si scorre;
+       il campo raggiunto con Tab si ferma sopra la barra, non sotto. */
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 96px;
+    }
+
     .form-actions--sticky {
         position: sticky;
         bottom: 0;
