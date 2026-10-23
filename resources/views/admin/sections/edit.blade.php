@@ -27,7 +27,7 @@
             'hasOld' => session()->hasOldInput('data'),
             'library' => $library,
         ])
-        <div class="form-actions">
+        <div class="form-actions form-actions--sticky">
             <button class="btn" type="submit">Salva nella bozza</button>
             <a href="{{ route('admin.pages.edit', $slug) }}#{{ $section['id'] }}">Annulla</a>
         </div>

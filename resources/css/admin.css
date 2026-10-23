@@ -45,12 +45,16 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
+    gap: 0 18px;
     font-size: 15px;
 }
 
+/* Link piccoli ma con un'area di tocco alta come un dito. */
 .admin-user a,
 .admin-user .btn--link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--ink);
 }
 
@@ -58,40 +62,104 @@ body {
     display: block;
 }
 
-.admin-nav {
-    border-bottom: var(--line);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.admin-nav ul {
-    display: flex;
-    gap: 2px;
+.nav-list {
     margin: 0;
-    padding: 0 var(--gutter);
+    padding: 0;
     list-style: none;
-    white-space: nowrap;
 }
 
-.admin-nav a {
+.nav-list a {
     display: block;
-    padding: 12px 10px;
     color: var(--ink);
     font-weight: 600;
     font-size: 15px;
     text-decoration: none;
 }
 
-.admin-nav a:hover {
+.nav-list a:hover {
     text-decoration: underline;
 }
 
-.admin-nav a[aria-current='page'] {
+.nav-list a[aria-current='page'] {
     background: var(--blue);
     color: var(--paper);
 }
 
-.admin-nav__group {
+.nav-list__group {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+/* Menu del telefono: una riga che dice dove sei; si apre con un tocco. */
+.admin-menu {
+    border-bottom: var(--rule);
+}
+
+.admin-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px var(--gutter);
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-menu__label {
+    padding: 4px 8px;
+    border: 2px solid var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.admin-menu__current {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-menu > summary::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-right: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    transform: translateY(-3px) rotate(45deg);
+}
+
+.admin-menu[open] > summary::after {
+    transform: translateY(3px) rotate(-135deg);
+}
+
+.admin-menu .nav-list {
+    padding-bottom: 10px;
+    border-top: var(--line);
+}
+
+.admin-menu .nav-list a {
+    padding: 12px var(--gutter);
+    border-bottom: 1px solid var(--stone);
+    font-size: 16px;
+}
+
+.admin-menu .nav-list__group {
+    padding: 14px var(--gutter) 4px;
+}
+
+.admin-nav {
     display: none;
 }
 
@@ -106,32 +174,27 @@ body {
         grid-template-columns: clamp(230px, 15vw, 280px) minmax(0, 1fr);
     }
 
-    .admin-nav {
-        border-bottom: 0;
-        border-right: var(--line);
-        overflow: visible;
+    .admin-menu {
+        display: none;
     }
 
-    .admin-nav ul {
+    .admin-nav {
         display: block;
+        border-right: var(--line);
+    }
+
+    .admin-nav .nav-list {
         position: sticky;
         top: 0;
         padding: 16px 0;
-        white-space: normal;
     }
 
-    .admin-nav a {
+    .admin-nav .nav-list a {
         padding: 9px var(--gutter);
     }
 
-    .admin-nav__group {
-        display: block;
+    .admin-nav .nav-list__group {
         padding: 18px var(--gutter) 4px;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: var(--ink-soft);
     }
 
     .admin-main {
@@ -903,4 +966,135 @@ body {
 
 .pdf-current__name .mono {
     font-weight: 500;
+}
+
+/*
+ * Telefono e tablet: aree di tocco di almeno 44px, tabelle lette come schede,
+ * pulsante di salvataggio sempre a portata nei moduli lunghi.
+ */
+.crumbs a {
+    display: inline-block;
+    padding: 10px 0;
+    margin: -10px 0;
+}
+
+.form-actions > a,
+.image-field summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+@media (pointer: coarse) {
+    .icon-btn,
+    .btn--small,
+    .richtext__toolbar button,
+    .pagination a,
+    .pagination span {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .tabs a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .row-controls input[type='number'] {
+        min-height: 44px;
+    }
+
+    .row-controls input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 639px) {
+    .rows__actions {
+        flex: 1 1 100%;
+        gap: 8px;
+    }
+
+    /* «Togli» ed «Elimina» lontani dagli altri pulsanti, per non toccarli per sbaglio. */
+    .rows__actions > form:last-child:has(.btn--danger) {
+        margin-left: auto;
+    }
+
+    .table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .table--stack,
+    .table--stack tbody,
+    .table--stack tr,
+    .table--stack td {
+        display: block;
+    }
+
+    .table--stack tr {
+        padding: 10px 0;
+        border-bottom: var(--line);
+    }
+
+    .table--stack td {
+        display: grid;
+        grid-template-columns: 8.5em minmax(0, 1fr);
+        justify-items: start;
+        gap: 12px;
+        padding: 3px 0;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .table--stack td::before {
+        content: attr(data-label);
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.9;
+        text-transform: uppercase;
+    }
+
+    .table--stack td.table__title {
+        display: block;
+        padding-bottom: 6px;
+        font-weight: 700;
+    }
+
+    .table--stack td.table__title::before {
+        content: none;
+    }
+
+    .table--stack td.table__title a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    .table--stack .mono {
+        white-space: normal;
+    }
+
+    /* Nei moduli lunghi «Salva» resta in fondo allo schermo mentre si scorre;
+       il campo raggiunto con Tab si ferma sopra la barra, non sotto. */
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 96px;
+    }
+
+    .form-actions--sticky {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-inline: calc(var(--gutter) * -1);
+        padding: 10px var(--gutter);
+        border-top: var(--rule);
+        background: var(--paper);
+    }
 }

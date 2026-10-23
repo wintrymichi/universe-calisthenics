@@ -28,7 +28,7 @@
             'hasOld' => session()->hasOldInput('data'),
             'library' => $library,
         ])
-        <div class="form-actions">
+        <div class="form-actions form-actions--sticky">
             <button class="btn" type="submit">Salva nella bozza</button>
             <a href="{{ route('admin.collections.index', $slug) }}@if ($item)#{{ $item['id'] }}@endif">Annulla</a>
         </div>

@@ -31,7 +31,7 @@
         <p class="panel">{{ $search !== '' ? 'Nessun cliente trovato.' : 'Ancora nessun cliente.' }}</p>
     @else
         <div class="table-scroll">
-            <table class="table">
+            <table class="table table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Cliente</th>
@@ -43,10 +43,10 @@
                 <tbody>
                     @foreach ($clients as $client)
                         <tr>
-                            <td><a href="{{ route('admin.clients.show', $client) }}">{{ $client->last_name }} {{ $client->first_name }}</a></td>
-                            <td>{{ $client->email }}</td>
-                            <td class="mono">{{ $client->published_plans_count }}</td>
-                            <td>
+                            <td class="table__title"><a href="{{ route('admin.clients.show', $client) }}">{{ $client->last_name }} {{ $client->first_name }}</a></td>
+                            <td data-label="Email">{{ $client->email }}</td>
+                            <td class="mono" data-label="Schede pubblicate">{{ $client->published_plans_count }}</td>
+                            <td data-label="Stato">
                                 @if (! $client->is_active)
                                     <span class="badge badge--off">Disattivato</span>
                                 @elseif ($client->must_change_password)
