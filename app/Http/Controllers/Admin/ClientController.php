@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Membership;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Clients\ClientDataExporter;
 use App\Services\Clients\ClientEraser;
+use App\Services\Clients\MembershipInput;
+use App\Services\Clients\MembershipPlans;
 use App\Support\TemporaryPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +22,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Clienti: li crea la palestra all'iscrizione (non esiste la registrazione libera).
- * Dei clienti si tengono solo nome, cognome ed email, che serve per accedere.
+ * Dei clienti si tengono nome, cognome, email (serve per accedere) e i loro abbonamenti.
  */
 class ClientController extends Controller
 {
@@ -30,6 +33,7 @@ class ClientController extends Controller
         $search = trim((string) $request->query('q', ''));
         $status = in_array($request->query('stato'), ['attivi', 'disattivati', 'tutti'], true) ? $request->query('stato') : 'attivi';
         $like = '%'.addcslashes(Str::lower($search), '%_\\').'%';
+        $plan = is_string($request->query('abbonamento')) ? trim($request->query('abbonamento')) : '';
 
         $clients = User::clients()
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
@@ -38,35 +42,59 @@ class ClientController extends Controller
                 ->orWhere('email', 'like', $like)))
             ->when($status === 'attivi', fn ($query) => $query->where('is_active', true))
             ->when($status === 'disattivati', fn ($query) => $query->where('is_active', false))
+            // Clienti con quell'abbonamento ancora valido (non scaduto).
+            ->when($plan !== '', fn ($query) => $query->whereHas('memberships', fn ($query) => $query
+                ->where('name', $plan)
+                ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', today()->format('Y-m-d')))))
             ->withCount(['workoutPlans as published_plans_count' => fn ($query) => $query->whereNotNull('published')])
+            ->with(['memberships' => fn ($query) => $query->withCount('entries')])
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->paginate(30)
             ->withQueryString();
 
-        return view('admin.clients.index', ['clients' => $clients, 'search' => $search, 'status' => $status]);
+        return view('admin.clients.index', [
+            'clients' => $clients,
+            'search' => $search,
+            'status' => $status,
+            'plan' => $plan,
+            'planNames' => Membership::query()->distinct()->orderBy('name')->pluck('name'),
+        ]);
     }
 
     public function create(): View
     {
-        return view('admin.clients.form', ['client' => null]);
+        return view('admin.clients.form', ['client' => null, 'plans' => MembershipPlans::all()]);
     }
 
+    /**
+     * Nuovo cliente e, se scelto dal menu, il suo abbonamento.
+     */
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $membership = MembershipInput::validate($request, prefix: 'membership.');
         $temporary = TemporaryPassword::generate();
 
-        $client = User::create([
-            ...$data,
-            'role' => User::ROLE_CLIENT,
-            'password' => $temporary,
-            'is_active' => true,
-            'must_change_password' => true,
-            'temporary_password_expires_at' => now()->addDays(TemporaryPassword::VALID_DAYS),
-        ]);
+        $client = DB::transaction(function () use ($data, $membership, $temporary, $request) {
+            $client = User::create([
+                ...$data,
+                'role' => User::ROLE_CLIENT,
+                'password' => $temporary,
+                'is_active' => true,
+                'must_change_password' => true,
+                'temporary_password_expires_at' => now()->addDays(TemporaryPassword::VALID_DAYS),
+            ]);
 
-        $this->audit->log('client.created', $client, $client->fullName());
+            $this->audit->log('client.created', $client, $client->fullName());
+
+            if ($membership !== null) {
+                $created = $client->memberships()->create([...$membership, 'created_by' => $request->user()->getKey()]);
+                $this->audit->log('membership.created', $created, $client->fullName().' · '.$created->title());
+            }
+
+            return $client;
+        });
 
         return redirect()->route('admin.clients.show', $client)
             ->with('status', 'Cliente creato.')
@@ -78,9 +106,13 @@ class ClientController extends Controller
         $plans = $client->workoutPlans()->with('draftAuthor')->get()
             ->sortByDesc(fn ($plan) => ($plan->working()['starts_on'] ?? '').'|'.$plan->created_at?->format('YmdHis'));
 
+        $memberships = $client->memberships()->with('entries.recorder')->get();
+
         return view('admin.clients.show', [
             'client' => $client,
             'plans' => $plans,
+            'memberships' => $memberships,
+            'currentMembership' => Membership::pickCurrent($memberships),
             'temporaryPassword' => session('temporary_password'),
         ]);
     }
