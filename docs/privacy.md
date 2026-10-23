@@ -54,14 +54,26 @@ palestra e va scritto nell'informativa.
 
 ## L'informativa sulla privacy
 
-La pagina `/privacy` si modifica dal pannello («Pagine», «Privacy»). Sono da completare, e sul sito
-sono segnati in rosso:
+La pagina `/privacy` si modifica dal pannello («Pagine», «Privacy»). Il link è nel piè di pagina del
+sito, dell'area clienti e delle pagine di accesso. Il testo fa riferimento alla LPD svizzera (e al GDPR
+per chi abita nell'UE) e segue la tabella qui sopra: se cambia cosa salva il sito, va aggiornato anche
+il testo. Non è una consulenza legale: prima di andare online è meglio farlo rileggere a un esperto.
 
-- chi è il titolare del trattamento (persona o società);
+Sono da completare, e sul sito sono segnati in rosso:
+
+- chi è il titolare del trattamento (persona o ragione sociale, eventuale numero IDI);
+- se c'è un consulente per la protezione dei dati o un rappresentante nell'UE;
 - il fornitore di hosting e il paese dei server, e per quanti giorni tiene i log;
-- il servizio che spedisce le email;
+- il servizio che spedisce le email e il paese dei server;
+- se un fornitore è fuori da Svizzera e SEE, quale garanzia si usa (per esempio clausole contrattuali standard);
+- come la palestra raccoglie il consenso per le indicazioni sulla salute nelle schede;
+- per quanto tempo si tengono email e messaggi ricevuti;
 - dopo quanto tempo dalla fine dell'abbonamento si cancellano gli account;
 - la data di pubblicazione.
+
+Su un sito già installato l'aggiornamento sostituisce il testo dell'informativa solo se nessuno l'ha
+ancora modificato dal pannello (migrazione `2026_10_23_000100_update_privacy_page`); la versione
+precedente resta tra le versioni della pagina.
 
 ## Cosa resta da fare alla palestra
 
