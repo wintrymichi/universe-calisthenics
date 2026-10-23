@@ -297,32 +297,83 @@ class ContentSeeder extends Seeder
 
     private function privacyPage(): array
     {
-        $email = '<a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>';
-
-        $text = <<<HTML
-            <h3>Chi è responsabile dei dati</h3>
-            <p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, {$email}, telefono {$this->phone()}. [Da completare: nome della persona o della società titolare del trattamento]</p>
-            <h3>Quando visiti il sito</h3>
-            <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi. [Da completare: per quanti giorni l'hosting conserva questi registri]</p>
-            <p>Chi visita il sito non riceve cookie. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Non usiamo cookie di statistica o di pubblicità né strumenti di analisi; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>
-            <h3>Area clienti</h3>
-            <p>Se sei cliente, la palestra crea il tuo account con nome, cognome ed email. Nell'area clienti trovi le schede di allenamento preparate dal tuo allenatore, con gli eventuali allegati. Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi. Attraverso il sito non raccogliamo altri dati.</p>
-            <p>Questi dati servono a darti il servizio per cui ti sei iscritto. Li vedono solo tu e gli amministratori della palestra.</p>
-            <h3>Per quanto tempo li teniamo</h3>
-            <p>Account e schede restano finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento]. Il registro degli accessi si cancella dopo 12 mesi. Le copie di sicurezza (backup) si cancellano da sole dopo circa 6 mesi: fino ad allora possono contenere anche i dati di un account già cancellato.</p>
-            <h3>A chi li affidiamo</h3>
-            <p>Il sito è ospitato da [Da completare: fornitore di hosting e paese dei server]. Le email per reimpostare la password partono tramite [Da completare: servizio email]. Non vendiamo e non cediamo i dati ad altri.</p>
-            <h3>I tuoi diritti</h3>
-            <p>Puoi chiedere quali dati abbiamo su di te, correggerli o farli cancellare. Dall'area clienti puoi scaricare in ogni momento i tuoi dati e le tue schede, con la voce «Scarica i miei dati». Per il resto scrivi a {$email}. Se pensi che i tuoi dati siano trattati in modo scorretto puoi rivolgerti all'Incaricato federale della protezione dei dati e della trasparenza (IFPDT).</p>
-            <p>Ultimo aggiornamento: [Da completare: data di pubblicazione dell'informativa]</p>
-            HTML;
-
         return $this->page('Privacy', 'Come Universe Calisthenics tratta i dati di chi visita il sito e dei clienti dell\'area riservata.', false, 90, [
             $this->section('testo', [
                 'titolo' => 'Informativa sulla privacy',
-                'testo' => preg_replace('/>\s+</', '><', trim($text)),
+                'testo' => self::privacyText(),
             ]),
         ]);
+    }
+
+    /**
+     * Testo dell'informativa. Pubblico perché lo usa anche la migrazione che aggiorna la versione
+     * precedente, se nessuno l'ha ancora modificata dal pannello.
+     */
+    public static function privacyText(): string
+    {
+        $email = '<a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>';
+        $phone = '<a href="tel:+41782154588">'.self::PHONE.'</a>';
+
+        $text = <<<HTML
+            <p>Questa pagina spiega quali dati personali raccoglie il sito di Universe Calisthenics, perché, chi li vede, per quanto tempo li teniamo e quali sono i tuoi diritti. Vale per chi visita il sito e per i clienti che usano l'area clienti.</p>
+            <h3>Chi è responsabile dei dati</h3>
+            <p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, {$email}, telefono {$phone}. [Da completare: nome della persona o ragione sociale del titolare del trattamento, ed eventuale numero IDI]</p>
+            <p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo. [Da completare: se la palestra nomina un consulente per la protezione dei dati o un rappresentante nell'UE, indicarne qui i contatti; altrimenti togliere questa frase]</p>
+            <h3>Quali leggi si applicano</h3>
+            <p>La palestra ha sede in Svizzera: trattiamo i dati secondo la legge federale sulla protezione dei dati (LPD), in vigore nella versione attuale dal 1° settembre 2023, e la relativa ordinanza (OPDa). Se abiti nell'Unione europea e il regolamento generale sulla protezione dei dati (GDPR) si applica al trattamento, valgono anche i diritti che ti dà il GDPR.</p>
+            <h3>Quando visiti il sito</h3>
+            <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi, e non li usiamo per capire chi sei. [Da completare: per quanti giorni l'hosting conserva questi registri]</p>
+            <p>Chi visita il sito non riceve cookie. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Questi cookie sono indispensabili e non servono a seguirti. Non usiamo cookie di statistica o di pubblicità, strumenti di analisi, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>
+            <h3>Area clienti</h3>
+            <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
+            <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d'iscrizione]</p>
+            <p>Nell'area clienti vedi anche il tuo abbonamento: il piano, fino a quando vale o quante entrate ti restano. Per questo registriamo il giorno di ogni entrata che usi.</p>
+            <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Attraverso il sito non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
+            <h3>Se ci contatti</h3>
+            <p>Il sito non ha un modulo di contatto. Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene email e messaggi ricevuti]</p>
+            <h3>Perché li trattiamo</h3>
+            <ul>
+            <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti, il tuo abbonamento e le tue schede (esecuzione del contratto con la palestra).</li>
+            <li>Per la sicurezza del sito e degli account: registri degli accessi, cookie tecnici, blocco dei tentativi ripetuti (interesse legittimo a proteggere i dati di tutti).</li>
+            <li>Per le indicazioni sulla salute nelle schede: il tuo consenso, che puoi revocare in ogni momento.</li>
+            </ul>
+            <p>Non usiamo i dati per pubblicità, non creiamo profili e non prendiamo decisioni automatiche su di te.</p>
+            <h3>Chi li vede</h3>
+            <p>I tuoi dati li vedono solo tu e gli amministratori della palestra, cioè le persone che gestiscono il sito e preparano le schede. Per far funzionare il sito ci affidiamo a pochi fornitori, che trattano i dati solo per nostro conto e secondo le nostre istruzioni:</p>
+            <ul>
+            <li>hosting del sito e dei backup: [Da completare: nome del fornitore di hosting e paese dei server]</li>
+            <li>invio delle email per la password: [Da completare: servizio email usato e paese dei server]</li>
+            <li>controllo delle password rubate: quando scegli una nuova password, il sito chiede al servizio Have I Been Pwned se compare tra le password finite in rete. Invia solo i primi 5 caratteri di un codice ricavato dalla password, mai la password né la tua email.</li>
+            </ul>
+            <p>Non vendiamo e non cediamo i dati ad altri. Li comunichiamo alle autorità solo se la legge ci obbliga.</p>
+            <p>[Da completare: se hosting o servizio email hanno server fuori dalla Svizzera e dallo Spazio economico europeo, indicare il paese e la garanzia usata, per esempio le clausole contrattuali standard]</p>
+            <h3>Come li proteggiamo</h3>
+            <p>Il sito funziona solo con connessione cifrata (HTTPS). Le password sono salvate in forma cifrata, gli amministratori accedono con la verifica in due passaggi, ogni cliente vede solo le proprie schede e i backup sono cifrati. Se dovesse succedere una violazione dei dati che ti mette a rischio, avvisiamo l'autorità e, se serve, anche te.</p>
+            <h3>Per quanto tempo li teniamo</h3>
+            <ul>
+            <li>Account, abbonamenti con le entrate, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento].</li>
+            <li>Registro degli accessi e delle modifiche: 12 mesi. Se il tuo account viene cancellato, nel registro non restano né il tuo nome né i tuoi indirizzi IP.</li>
+            <li>Sessione: fino all'uscita, o dopo 2 ore senza attività. Cookie del browser riconosciuto: 6 mesi. Link per reimpostare la password: 30 minuti.</li>
+            <li>Registri degli errori del sito: 30 giorni.</li>
+            <li>Copie di sicurezza (backup): si cancellano da sole dopo circa 6 mesi, e fino ad allora possono contenere anche i dati di un account già cancellato.</li>
+            </ul>
+            <h3>I tuoi diritti</h3>
+            <p>Puoi chiedere in ogni momento:</p>
+            <ul>
+            <li>quali dati abbiamo su di te e a cosa servono;</li>
+            <li>di correggere i dati sbagliati;</li>
+            <li>di cancellare i tuoi dati, o di non trattarli più per un certo scopo;</li>
+            <li>di ricevere i tuoi dati in un formato leggibile da un computer;</li>
+            <li>di revocare un consenso che ci hai dato, senza che questo tocchi quanto fatto prima.</li>
+            </ul>
+            <p>Dall'area clienti puoi scaricare da solo, in ogni momento, i tuoi dati, il tuo abbonamento e le tue schede con la voce «Scarica i miei dati». Per tutto il resto scrivi a {$email}: ti rispondiamo entro 30 giorni. Potremmo chiederti di dimostrare che sei proprio tu, per non dare i tuoi dati a qualcun altro.</p>
+            <p>Se pensi che trattiamo i tuoi dati in modo scorretto puoi rivolgerti all'Incaricato federale della protezione dei dati e della trasparenza (IFPDT, <a href="https://www.edoeb.admin.ch">www.edoeb.admin.ch</a>). Se abiti nell'Unione europea puoi rivolgerti anche all'autorità di protezione dei dati del tuo paese.</p>
+            <h3>Modifiche a questa informativa</h3>
+            <p>Se cambiamo il modo in cui trattiamo i dati aggiorniamo questa pagina. Fa fede la versione pubblicata qui.</p>
+            <p>Ultimo aggiornamento: [Da completare: data di pubblicazione dell'informativa]</p>
+            HTML;
+
+        return preg_replace('/>\s+</', '><', trim($text));
     }
 
     private function aboutPage(): array
