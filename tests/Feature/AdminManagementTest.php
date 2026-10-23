@@ -97,4 +97,17 @@ class AdminManagementTest extends TestCase
         $this->withConfirmedPassword()->post(route('admin.admins.password', $client))->assertNotFound();
         $this->assertSame(User::ROLE_CLIENT, $client->fresh()->role);
     }
+
+    public function test_phone_menu_names_the_open_section(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->get(route('admin.clients.index'))
+            ->assertOk()
+            ->assertSee('<span class="admin-menu__current">Clienti e schede</span>', false)
+            ->assertSee('aria-current="page"', false);
+
+        $this->get(route('admin.collections.index', 'orari'))
+            ->assertSee('<span class="admin-menu__current">Orari dei corsi</span>', false);
+    }
 }

@@ -7,9 +7,6 @@ import StarterKit from '@tiptap/starter-kit';
  * la sessione tenuta aperta mentre si scrive e l'editor di testo al posto del campo HTML.
  */
 
-// Sul telefono il menu scorre in orizzontale: si porta in vista la voce della pagina aperta.
-document.querySelector('.admin-nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-
 document.addEventListener('submit', (event) => {
     const form = event.target;
     const message = event.submitter?.dataset.confirm || form.dataset.confirm;
