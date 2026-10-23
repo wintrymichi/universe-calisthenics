@@ -278,6 +278,59 @@ body {
     text-transform: none;
 }
 
+/* Titolo di una parte dentro un modulo (es. «Abbonamento» nel modulo «Nuovo cliente»). */
+.form .panel__title {
+    margin: 28px 0 14px;
+}
+
+/* Abbonamenti nella pagina del cliente */
+.membership {
+    padding: 14px 0;
+    border-bottom: var(--line);
+}
+
+.membership__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.membership__count {
+    margin-top: 10px;
+}
+
+.membership__count strong {
+    font-family: var(--font-display);
+    font-size: 28px;
+}
+
+.membership__add {
+    margin-top: 8px;
+}
+
+.membership__entries {
+    margin-top: 14px;
+}
+
+.membership__entries summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.membership--past {
+    color: var(--ink-soft);
+}
+
+.membership-history__title {
+    margin-top: 22px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
 /* Sottotitolo di un gruppo dentro un elenco (es. i gruppi degli abbonamenti). */
 .rows-group {
     display: flex;
@@ -479,6 +532,12 @@ body {
     padding: 10px 8px;
     border-bottom: var(--line);
     vertical-align: top;
+}
+
+.table__sub {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 13px;
 }
 
 .table th:first-child,

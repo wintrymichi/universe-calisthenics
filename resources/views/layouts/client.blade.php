@@ -22,7 +22,7 @@
         <div class="wrap">
             <span>{{ auth()->user()->fullName() }}</span>
             <nav aria-label="Area clienti">
-                <a href="{{ route('client.plans.index') }}">Le mie schede</a>
+                <a href="{{ route('client.plans.index') }}">La mia area</a>
                 <a href="{{ route('password.change') }}">Password</a>
                 <a href="{{ route('client.export') }}">Scarica i miei dati</a>
                 <form method="post" action="{{ route('logout') }}" class="inline-form">

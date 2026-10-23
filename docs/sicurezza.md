@@ -93,8 +93,9 @@ dal livello `warning`. Test: `AuthenticationTest`, `HttpSecurityTest`.
    quella, ma può soltanto cambiarla e poi attivare la 2FA: il pannello resta chiuso finché non lo fa.
 2. **Copia dei backup fuori dal server.** Oggi i backup restano sullo stesso server, fuori dalla cartella
    pubblica. Una seconda copia altrove (SFTP o storage S3 svizzero) va decisa e configurata: vedi [backup.md](backup.md).
-3. **Informativa sulla privacy.** Mancano titolare del trattamento, fornitore di hosting e di posta, tempo
-   di conservazione dopo la fine dell'abbonamento e data: sono segnati sul sito come «Da completare».
+3. **Informativa sulla privacy.** Mancano titolare del trattamento, fornitori di hosting e di posta (e
+   paese dei server), consenso per i dati sulla salute nelle schede, tempi di conservazione e data: sono
+   segnati sul sito come «Da completare», elenco completo in [privacy.md](privacy.md).
 4. **HSTS.** L'header include i sottodomini; prima di andare online tutti i sottodomini devono avere HTTPS.
    L'iscrizione alla lista «preload» dei browser non è stata chiesta.
 5. **Argon2id.** Se l'hosting non lo supporta, `uc:controlla` lo segnala: in `.env` si mette
