@@ -23,6 +23,7 @@
         return request()->routeIs(...explode('|', $routes))
             && ($param === null || request()->route('collection') === $param);
     };
+    $currentLabel = collect($nav)->flatten(1)->first(fn ($item) => $isCurrent($item[2]))[0] ?? null;
 @endphp
 <!DOCTYPE html>
 <html lang="it">
@@ -53,15 +54,16 @@
         </div>
     </header>
     <div class="admin-layout">
+        {{-- Sul telefono il menu è chiuso in una tendina che dice dove sei; dal computer è la colonna a sinistra. --}}
+        <details class="admin-menu">
+            <summary>
+                <span class="admin-menu__label">Menu</span>
+                <span class="admin-menu__current">{{ $currentLabel ?? 'Scegli una sezione' }}</span>
+            </summary>
+            @include('admin.partials.nav-list', ['label' => 'Pannello'])
+        </details>
         <nav class="admin-nav" aria-label="Pannello">
-            <ul>
-                @foreach ($nav as $group => $items)
-                    <li class="admin-nav__group" aria-hidden="true">{{ $group }}</li>
-                    @foreach ($items as [$label, $href, $pattern])
-                        <li><a href="{{ $href }}" @if ($isCurrent($pattern)) aria-current="page" @endif>{{ $label }}</a></li>
-                    @endforeach
-                @endforeach
-            </ul>
+            @include('admin.partials.nav-list')
         </nav>
         <main id="contenuto" class="admin-main">
             @hasSection('crumbs')

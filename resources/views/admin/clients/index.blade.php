@@ -43,7 +43,7 @@
         <p class="panel">{{ $search !== '' || $plan !== '' ? 'Nessun cliente trovato.' : 'Ancora nessun cliente.' }}</p>
     @else
         <div class="table-scroll">
-            <table class="table">
+            <table class="table table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Cliente</th>
@@ -56,18 +56,20 @@
                 <tbody>
                     @foreach ($clients as $client)
                         <tr>
-                            <td><a href="{{ route('admin.clients.show', $client) }}">{{ $client->last_name }} {{ $client->first_name }}</a></td>
-                            <td>{{ $client->email }}</td>
-                            <td>
-                                @if ($membership = Membership::pickCurrent($client->memberships))
-                                    {{ $membership->title() }}
-                                    <span class="table__sub">{{ $membership->summary() }}</span>
-                                @else
-                                    <span class="table__sub">Nessuno</span>
-                                @endif
+                            <td class="table__title"><a href="{{ route('admin.clients.show', $client) }}">{{ $client->last_name }} {{ $client->first_name }}</a></td>
+                            <td data-label="Email">{{ $client->email }}</td>
+                            <td data-label="Abbonamento">
+                                <div>
+                                    @if ($membership = Membership::pickCurrent($client->memberships))
+                                        {{ $membership->title() }}
+                                        <span class="table__sub">{{ $membership->summary() }}</span>
+                                    @else
+                                        <span class="table__sub">Nessuno</span>
+                                    @endif
+                                </div>
                             </td>
-                            <td class="mono">{{ $client->published_plans_count }}</td>
-                            <td>
+                            <td class="mono" data-label="Schede pubblicate">{{ $client->published_plans_count }}</td>
+                            <td data-label="Stato">
                                 @if (! $client->is_active)
                                     <span class="badge badge--off">Disattivato</span>
                                 @elseif ($client->must_change_password)

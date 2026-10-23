@@ -44,7 +44,7 @@
         <p class="panel">Nessuna attività registrata.</p>
     @else
         <div class="table-scroll">
-            <table class="table">
+            <table class="table table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Quando</th>
@@ -59,12 +59,12 @@
                             $subject = $log->subject_type === 'User' ? $subjects->get($log->subject_id) : null;
                         @endphp
                         <tr>
-                            <td class="mono">{{ Format::dateTime($log->created_at) }}</td>
-                            <td>{{ $log->user?->fullName() ?? '—' }}</td>
-                            <td>
+                            <td class="mono" data-label="Quando">{{ Format::dateTime($log->created_at) }}</td>
+                            <td data-label="Chi">{{ $log->user?->fullName() ?? '—' }}</td>
+                            <td data-label="Cosa">
                                 {{ AuditEvents::label($log->event) }}@if ($log->subject_label): {{ $log->subject_label }}@elseif ($subject && ! $log->user?->is($subject)): {{ $subject->fullName() }}@endif
                             </td>
-                            <td class="mono">{{ $log->ip_address }}</td>
+                            <td class="mono" data-label="Indirizzo IP">{{ $log->ip_address }}</td>
                         </tr>
                     @endforeach
                 </tbody>

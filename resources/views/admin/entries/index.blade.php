@@ -46,7 +46,7 @@
         <p class="panel">Nessuna entrata in questo periodo.</p>
     @else
         <div class="table-scroll">
-            <table class="table">
+            <table class="table table--stack">
                 <thead>
                     <tr>
                         <th scope="col">Data</th>
@@ -62,15 +62,19 @@
                             $client = $membership->client;
                         @endphp
                         <tr>
-                            <td class="mono">{{ Format::date($entry->used_on) }}</td>
-                            <td><a href="{{ route('admin.clients.show', $client) }}#abbonamento">{{ $client->last_name }} {{ $client->first_name }}</a></td>
-                            <td>
-                                {{ $membership->title() }}
-                                <span class="table__sub">{{ $membership->summary() }}</span>
+                            <td class="mono table__title">{{ Format::date($entry->used_on) }}</td>
+                            <td data-label="Cliente"><a href="{{ route('admin.clients.show', $client) }}#abbonamento">{{ $client->last_name }} {{ $client->first_name }}</a></td>
+                            <td data-label="Abbonamento">
+                                <div>
+                                    {{ $membership->title() }}
+                                    <span class="table__sub">{{ $membership->summary() }}</span>
+                                </div>
                             </td>
-                            <td>
-                                {{ $entry->recorder?->fullName() ?? '—' }}
-                                <span class="table__sub">{{ Format::dateTime($entry->created_at) }}</span>
+                            <td data-label="Registrata da">
+                                <div>
+                                    {{ $entry->recorder?->fullName() ?? '—' }}
+                                    <span class="table__sub">{{ Format::dateTime($entry->created_at) }}</span>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

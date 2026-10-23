@@ -72,16 +72,16 @@
             <a class="btn btn--ghost btn--small" href="{{ route('admin.audit.index') }}">Registro completo</a>
         </h2>
         <div class="table-scroll">
-            <table class="table">
+            <table class="table table--stack">
                 <thead>
                     <tr><th scope="col">Quando</th><th scope="col">Chi</th><th scope="col">Cosa</th></tr>
                 </thead>
                 <tbody>
                     @foreach ($recent as $log)
                         <tr>
-                            <td class="mono">{{ Format::dateTime($log->created_at) }}</td>
-                            <td>{{ $log->user?->fullName() ?? '—' }}</td>
-                            <td>{{ AuditEvents::label($log->event) }}@if ($log->subject_label): {{ $log->subject_label }}@endif</td>
+                            <td class="mono" data-label="Quando">{{ Format::dateTime($log->created_at) }}</td>
+                            <td data-label="Chi">{{ $log->user?->fullName() ?? '—' }}</td>
+                            <td data-label="Cosa">{{ AuditEvents::label($log->event) }}@if ($log->subject_label): {{ $log->subject_label }}@endif</td>
                         </tr>
                     @endforeach
                 </tbody>

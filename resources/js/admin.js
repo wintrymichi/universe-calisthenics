@@ -8,9 +8,6 @@ import StarterKit from '@tiptap/starter-kit';
  * e i valori proposti nel modulo dell'abbonamento.
  */
 
-// Sul telefono il menu scorre in orizzontale: si porta in vista la voce della pagina aperta.
-document.querySelector('.admin-nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-
 document.addEventListener('submit', (event) => {
     const form = event.target;
     const message = event.submitter?.dataset.confirm || form.dataset.confirm;
