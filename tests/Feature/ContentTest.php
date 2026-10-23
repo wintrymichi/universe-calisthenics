@@ -190,6 +190,39 @@ class ContentTest extends TestCase
             ->assertSeeInOrder(['Il più scelto', 'Piano di prova', '1 mese', 'CHF 120', 'Studenti', 'CHF 100', 'Tutti i corsi', 'Spogliatoi', '2 rate da CHF 62', 'Condizioni', 'Non rinnovabile.']);
     }
 
+    public function test_extra_rows_do_not_block_saving_in_the_browser(): void
+    {
+        $this->actingAsAdmin();
+
+        // La riga nuova dei prezzi resta vuota: il browser non deve chiedere il prezzo obbligatorio.
+        $html = $this->get(route('admin.collections.create', 'abbonamenti'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<input[^>]*name="data\[nome\]"[^>]*required/', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*name="data\[varianti\]\[0\]\[prezzo\]"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*name="data\[varianti\]\[\d+\]\[prezzo\]"[^>]*required/', $html);
+
+        $html = $this->get(route('admin.settings.edit'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<input[^>]*name="data\[nome\]"[^>]*required/', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="data\[orari_apertura\]\[\d+\]\[(giorni|orario)\]"[^>]*required/', $html);
+
+        // Il server salva le righe compilate, salta quelle vuote o da togliere e chiede solo i campi mancanti delle altre.
+        $plan = [
+            'nome' => 'Piano senza extra',
+            'gruppo' => 'abbonamenti',
+            'varianti' => [
+                ['etichetta' => 'Prezzo pieno', 'prezzo' => '90', '_order' => '1'],
+                ['etichetta' => 'Da togliere', 'prezzo' => '', '_order' => '2', '_remove' => '1'],
+                ['etichetta' => '', 'prezzo' => '', '_order' => '3'],
+            ],
+            'visibile' => '1',
+        ];
+        $this->post(route('admin.collections.store', 'abbonamenti'), ['data' => $plan])->assertSessionHasNoErrors();
+
+        $plan['nome'] = 'Piano con riga a metà';
+        $plan['varianti'][2]['etichetta'] = 'Studenti';
+        $this->post(route('admin.collections.store', 'abbonamenti'), ['data' => $plan])
+            ->assertSessionHasErrors('data.varianti.2.prezzo');
+    }
+
     public function test_plan_order_moves_within_its_group_and_shows_on_the_site(): void
     {
         $this->actingAsAdmin();

@@ -1,7 +1,7 @@
 {{--
     Campi generati da App\Content\Field.
     $fields, $values, $name ("data" o "data[righe][0]"), $dot ("data" o "data.righe.0"),
-    $upload / $uploadDot (stesso percorso sotto "upload"), $hasOld, $library (foto disponibili).
+    $upload / $uploadDot (stesso percorso sotto "upload"), $hasOld, $library (foto disponibili), $inRow (campi di una riga di ripetitore).
 --}}
 <div class="fields">
     @foreach ($fields as $field)
@@ -12,6 +12,7 @@
             'fieldDot' => $dot.'.'.$field->name,
             'fieldUpload' => $upload.'['.$field->name.']',
             'fieldUploadDot' => $uploadDot.'.'.$field->name,
+            'inRow' => $inRow ?? false,
         ])
     @endforeach
 </div>
