@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\CollectionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KeepAliveController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MembershipController;
+use App\Http\Controllers\Admin\MembershipEntryReportController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\PublishController;
@@ -130,6 +132,21 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
             Route::delete('/clienti/{client}/schede/{workoutPlan}', [WorkoutPlanController::class, 'destroy'])->name('plans.destroy');
             Route::get('/clienti/{client}/schede/{workoutPlan}/allegati/{file}', [WorkoutPlanFileController::class, 'show'])->name('plans.files.show');
         });
+
+        // Abbonamenti dei clienti e entrate
+        Route::get('/entrate', [MembershipEntryReportController::class, 'index'])->name('entries.index');
+        Route::get('/entrate/csv', [MembershipEntryReportController::class, 'csv'])->name('entries.csv');
+        Route::get('/clienti/{client}/abbonamenti/nuovo', [MembershipController::class, 'create'])->name('memberships.create');
+        Route::post('/clienti/{client}/abbonamenti', [MembershipController::class, 'store'])->name('memberships.store');
+
+        Route::scopeBindings()->group(function () {
+            Route::get('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'edit'])->name('memberships.edit');
+            Route::put('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'update'])->name('memberships.update');
+            Route::delete('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'destroy'])->name('memberships.destroy');
+            Route::post('/clienti/{client}/abbonamenti/{membership}/entrate', [MembershipController::class, 'storeEntry'])->name('memberships.entries.store');
+        });
+        // Fuori da scopeBindings ({entry} è già il nome di un contenuto): la proprietà si verifica nel controller.
+        Route::delete('/clienti/{client}/abbonamenti/{membership}/entrate/{membershipEntry}', [MembershipController::class, 'destroyEntry'])->name('memberships.entries.destroy');
 
         // Amministratori
         Route::get('/amministratori', [AdminController::class, 'index'])->name('admins.index');

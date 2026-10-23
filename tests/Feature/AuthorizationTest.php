@@ -198,6 +198,8 @@ class AuthorizationTest extends TestCase
         $media = new Media(['original_name' => 'foto', 'alt' => '', 'width' => 10, 'height' => 10, 'variants' => []]);
         $media->id = '01jaaaaaaaaaaaaaaaaaaaaaaa';
         $media->save();
+        $membership = $client->memberships()->create(['kind' => 'entries', 'name' => '10 ingressi', 'entries_total' => 10, 'starts_on' => '2026-10-01']);
+        $membershipEntry = $membership->entries()->create(['used_on' => '2026-10-02']);
 
         return [[
             'client' => $client->getKey(),
@@ -211,6 +213,8 @@ class AuthorizationTest extends TestCase
             'collection' => 'abbonamenti',
             'item' => 'voce',
             'media' => $media->getKey(),
+            'membership' => $membership->getKey(),
+            'membershipEntry' => $membershipEntry->getKey(),
             'admin' => User::factory()->admin()->create()->getKey(),
         ]];
     }

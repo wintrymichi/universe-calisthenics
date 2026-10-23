@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Membership;
 use App\Models\WorkoutPlan;
 use App\Models\WorkoutPlanFile;
 use App\Services\Plans\PlanFileStorage;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Le schede del cliente collegato. Ogni ricerca parte dalle schede dell'utente stesso:
+ * L'area del cliente collegato: il suo abbonamento e le sue schede. Ogni ricerca parte dalle schede dell'utente stesso:
  * cambiare l'ID nell'indirizzo porta a un 404, mai alla scheda di un altro.
  */
 class WorkoutPlanController extends Controller
@@ -22,8 +23,16 @@ class WorkoutPlanController extends Controller
         $plans = $this->plans($request);
         $current = $plans->first(fn (WorkoutPlan $plan) => $plan->isCurrent());
 
+        $memberships = $request->user()->memberships()->with('entries')->get();
+        $membership = Membership::pickCurrent($memberships);
+
         return view('client.plans.index', [
             'user' => $request->user(),
+            'membership' => $membership,
+            'nextMembership' => $membership ? $memberships
+                ->filter(fn (Membership $next) => $next->starts_on->gt($membership->starts_on))
+                ->sortBy(fn (Membership $next) => $next->starts_on->format('Y-m-d'))
+                ->first() : null,
             'current' => $current,
             'currentPdf' => $current ? $this->pdfFile($current) : null,
             'history' => $plans->reject(fn (WorkoutPlan $plan) => $current && $plan->is($current))->values(),

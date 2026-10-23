@@ -7,6 +7,7 @@
 | Nome, cognome, email, password (solo l'hash), data dell'ultimo accesso | Clienti e amministratori | Dare accesso all'area clienti e al pannello | Database, tabella `users` | Finché l'account esiste |
 | Segreto 2FA e codici di recupero (cifrati) | Amministratori | Verifica in due passaggi | Database | Finché la 2FA è attiva |
 | Schede di allenamento, versioni precedenti e allegati | Clienti | Il servizio per cui il cliente si è iscritto | Database e `storage/app/private` | Finché il cliente esiste |
+| Abbonamento (piano, tipo, date, numero di entrate) e giorno di ogni entrata usata, con chi l'ha registrata | Clienti | Sapere fino a quando vale l'abbonamento e quante entrate restano | Database, tabelle `memberships` e `membership_entries` | Finché il cliente esiste |
 | Registro attività: chi, cosa, quando, IP | Clienti e amministratori | Sicurezza e tracciabilità delle modifiche | Database, tabella `audit_logs` | 12 mesi (`AUDIT_RETENTION_DAYS`); senza nome e senza IP del cliente dopo la sua cancellazione |
 | Sessione: IP, browser, contenuto cifrato | Chi apre accesso, area clienti o pannello | Restare collegati | Database, tabella `sessions` | Fino all'uscita o dopo 120 minuti di inattività (30 per gli amministratori) |
 | Cookie di sessione | Come sopra | Restare collegati, proteggere i moduli | Browser | Fino alla chiusura della sessione |
@@ -32,8 +33,8 @@ sulla salute, la palestra deve avere il consenso del cliente.
 
 ## Esportazione dei dati
 
-- Il cliente, dall'area clienti, usa «Scarica i miei dati»: riceve uno ZIP con `dati.json` (account e
-  schede pubblicate) e gli allegati.
+- Il cliente, dall'area clienti, usa «Scarica i miei dati»: riceve uno ZIP con `dati.json` (account,
+  abbonamenti con i giorni delle entrate e schede pubblicate) e gli allegati.
 - Un amministratore può fare lo stesso dalla scheda del cliente con «Scarica i suoi dati», per esempio
   se il cliente lo chiede per email.
 - Le bozze non ancora pubblicate e il registro attività non sono nell'esportazione; se il cliente li
@@ -43,7 +44,7 @@ sulla salute, la palestra deve avere il consenso del cliente.
 
 1. Nel pannello: «Clienti e schede», il cliente, «Elimina il cliente…».
 2. Servono la propria password e l'email del cliente scritta per esteso.
-3. Si cancellano subito account, schede, versioni, allegati, sessioni e link per la password. Nel
+3. Si cancellano subito account, abbonamenti con le entrate, schede, versioni, allegati, sessioni e link per la password. Nel
    registro attività gli eventi restano (chi ha fatto cosa e quando), ma senza il nome del cliente, senza
    i titoli delle sue schede e senza i suoi IP.
 4. I dati restano solo nei backup cifrati, che si cancellano da soli entro circa 6 mesi.

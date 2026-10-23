@@ -16,7 +16,7 @@
 @endsection
 @section('heading', $title)
 @if (! $client)
-    @section('lead', 'Del cliente si salvano solo nome, cognome ed email. Dopo il salvataggio vedrai una password temporanea da dargli: vale 7 giorni e va cambiata al primo accesso.')
+    @section('lead', 'Del cliente si salvano nome, cognome, email e il suo abbonamento. Dopo il salvataggio vedrai una password temporanea da dargli: vale 7 giorni e va cambiata al primo accesso.')
 @endif
 
 @section('content')
@@ -43,6 +43,10 @@
                 @error('email')<p class="error-text">{{ $message }}</p>@enderror
             </div>
         </div>
+        @unless ($client)
+            <h2 class="panel__title">Abbonamento</h2>
+            @include('admin.memberships.fields', ['prefix' => 'membership', 'membership' => null, 'plans' => $plans])
+        @endunless
         <div class="form-actions">
             <button class="btn" type="submit">{{ $client ? 'Salva' : 'Crea il cliente' }}</button>
             <a href="{{ $client ? route('admin.clients.show', $client) : route('admin.clients.index') }}">Annulla</a>
