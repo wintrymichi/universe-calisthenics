@@ -66,7 +66,7 @@ class PublicSiteTest extends TestCase
             ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti', 'CHF 890'])
             ->assertDontSee('da CHF 890');
         $this->get('/')
-            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti CHF 890'])
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti', 'CHF 890'])
             ->assertDontSee('da CHF 890');
     }
 

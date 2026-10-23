@@ -427,6 +427,102 @@ body:has(> .site-footer) > main {
     min-width: 640px;
 }
 
+.data-table .price-alt__amount {
+    white-space: nowrap;
+}
+
+/* Sul telefono le tabelle di abbonamenti e orari non scorrono di lato (la colonna di destra
+   restava tagliata): ogni riga diventa un blocco a due colonne, con il resto sotto il nome. */
+@media (max-width: 599px) {
+    .data-table--stack,
+    .data-table--stack tbody {
+        display: block;
+    }
+
+    .data-table--stack.data-table--wide {
+        min-width: 0;
+    }
+
+    .data-table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .data-table--stack tr {
+        display: grid;
+        column-gap: 16px;
+        row-gap: 4px;
+        padding: 14px 0;
+        border-bottom: var(--line);
+    }
+
+    .data-table--stack td {
+        min-width: 0;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .data-table--stack td[data-label]:empty {
+        display: none;
+    }
+
+    .data-table--stack td[data-label] {
+        font-size: 14px;
+        text-align: left;
+    }
+
+    .data-table--stack td[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-transform: uppercase;
+    }
+
+    .data-table--plans tr {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .data-table--plans td.num {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        max-width: 55vw;
+        white-space: normal;
+    }
+
+    .data-table--plans .plan-duration {
+        grid-column: 1;
+        color: var(--ink-soft);
+        font-size: 14px;
+    }
+
+    .data-table--schedule tr {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .data-table--schedule tr:has(th[scope='rowgroup']) {
+        display: block;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .data-table--schedule th[scope='rowgroup'] {
+        display: block;
+    }
+
+    .data-table--schedule td:first-child {
+        grid-row: 1;
+        white-space: nowrap;
+    }
+
+    .data-table--schedule td:not(:first-child) {
+        grid-column: 2;
+    }
+}
+
 .schedule-day th[scope='rowgroup'] {
     padding-top: 22px;
     font-family: var(--font-display);
@@ -640,6 +736,44 @@ body:has(> .site-footer) > main {
 
 .trainer__body p {
     margin-top: 6px;
+}
+
+/* Sul telefono la foto resta accanto al nome, più piccola, invece di stare da sola su una riga
+   con mezzo schermo vuoto accanto. */
+@media (max-width: 599px) {
+    .trainers {
+        gap: 28px;
+    }
+
+    .trainer {
+        flex-wrap: nowrap;
+        gap: 16px;
+    }
+
+    .trainer__photo {
+        width: 112px;
+    }
+
+    .trainer__photo img,
+    .trainer__photo .photo-placeholder {
+        width: 112px;
+        height: 140px;
+    }
+
+    .trainer__photo .photo-placeholder {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .trainer__body {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .trainer__body h3 {
+        font-size: 28px;
+        overflow-wrap: anywhere;
+    }
 }
 
 /* Galleria */
