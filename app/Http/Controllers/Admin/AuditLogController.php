@@ -16,7 +16,7 @@ class AuditLogController extends Controller
     public const GROUPS = [
         'accessi' => ['label' => 'Accessi e password', 'patterns' => ['login.%', 'logout', 'session.%', 'password.%', '2fa.%']],
         'contenuti' => ['label' => 'Sito e immagini', 'patterns' => ['content.%', 'media.%']],
-        'clienti' => ['label' => 'Clienti e schede', 'patterns' => ['client.%', 'plan.%']],
+        'clienti' => ['label' => 'Clienti, schede e abbonamenti', 'patterns' => ['client.%', 'plan.%', 'membership.%']],
         'amministratori' => ['label' => 'Amministratori', 'patterns' => ['admin.%']],
     ];
 

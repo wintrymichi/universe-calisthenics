@@ -1,8 +1,9 @@
 @extends('layouts.admin')
+@use('App\Models\Membership')
 
 @section('title', 'Clienti e schede')
 @section('heading', 'Clienti e schede')
-@section('lead', 'I clienti accedono con la loro email e vedono solo le proprie schede pubblicate. L\'account lo crei tu all\'iscrizione.')
+@section('lead', 'I clienti accedono con la loro email e vedono il proprio abbonamento e le proprie schede pubblicate. L\'account lo crei tu all\'iscrizione.')
 
 @section('content')
     <div class="toolbar">
@@ -22,13 +23,24 @@
                 <option value="tutti" @selected($status === 'tutti')>Tutti</option>
             </select>
         </div>
+        @if ($planNames->isNotEmpty())
+            <div class="filters__narrow">
+                <label for="abbonamento">Abbonamento valido</label>
+                <select id="abbonamento" name="abbonamento">
+                    <option value="">Tutti</option>
+                    @foreach ($planNames as $name)
+                        <option value="{{ $name }}" @selected($plan === $name)>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
         <div class="filters__narrow">
             <button class="btn btn--ghost" type="submit">Cerca</button>
         </div>
     </form>
 
     @if ($clients->isEmpty())
-        <p class="panel">{{ $search !== '' ? 'Nessun cliente trovato.' : 'Ancora nessun cliente.' }}</p>
+        <p class="panel">{{ $search !== '' || $plan !== '' ? 'Nessun cliente trovato.' : 'Ancora nessun cliente.' }}</p>
     @else
         <div class="table-scroll">
             <table class="table table--stack">
@@ -36,6 +48,7 @@
                     <tr>
                         <th scope="col">Cliente</th>
                         <th scope="col">Email</th>
+                        <th scope="col">Abbonamento</th>
                         <th scope="col">Schede pubblicate</th>
                         <th scope="col">Stato</th>
                     </tr>
@@ -45,6 +58,16 @@
                         <tr>
                             <td class="table__title"><a href="{{ route('admin.clients.show', $client) }}">{{ $client->last_name }} {{ $client->first_name }}</a></td>
                             <td data-label="Email">{{ $client->email }}</td>
+                            <td data-label="Abbonamento">
+                                <div>
+                                    @if ($membership = Membership::pickCurrent($client->memberships))
+                                        {{ $membership->title() }}
+                                        <span class="table__sub">{{ $membership->summary() }}</span>
+                                    @else
+                                        <span class="table__sub">Nessuno</span>
+                                    @endif
+                                </div>
+                            </td>
                             <td class="mono" data-label="Schede pubblicate">{{ $client->published_plans_count }}</td>
                             <td data-label="Stato">
                                 @if (! $client->is_active)

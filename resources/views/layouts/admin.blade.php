@@ -11,7 +11,8 @@
             ['Contatti e impostazioni', route('admin.settings.edit'), 'admin.settings.*'],
         ],
         'Persone' => [
-            ['Clienti e schede', route('admin.clients.index'), 'admin.clients.*|admin.plans.*'],
+            ['Clienti e schede', route('admin.clients.index'), 'admin.clients.*|admin.plans.*|admin.memberships.*'],
+            ['Entrate', route('admin.entries.index'), 'admin.entries.*'],
             ['Amministratori', route('admin.admins.index'), 'admin.admins.*'],
             ['Registro attività', route('admin.audit.index'), 'admin.audit.*'],
         ],

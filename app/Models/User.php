@@ -100,6 +100,14 @@ class User extends Authenticatable
         return $this->hasMany(WorkoutPlan::class, 'client_id');
     }
 
+    /**
+     * Abbonamenti del cliente, dal più recente.
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class, 'client_id')->orderByDesc('starts_on')->orderByDesc('created_at');
+    }
+
     public function scopeClients(Builder $query): void
     {
         $query->where('role', self::ROLE_CLIENT);

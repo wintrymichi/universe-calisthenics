@@ -74,7 +74,7 @@ ridimensiona da solo e toglie i dati nascosti (per esempio la posizione GPS).
 
 ## Clienti e schede
 
-**Nuovo cliente**: nome, cognome ed email. Il pannello mostra **una volta sola** la password temporanea:
+**Nuovo cliente**: nome, cognome, email e, se vuoi, l'abbonamento (vedi sotto). Il pannello mostra **una volta sola** la password temporanea:
 dalla di persona o per telefono, non nella stessa email dell'indirizzo. Al primo accesso il cliente
 sceglie la sua password.
 
@@ -93,6 +93,25 @@ spunta «Pubblica subito» il cliente la vede appena la carichi; senza, resta un
 Per aggiornare una scheda aprila e carica un altro PDF: il cliente continua a vedere quello vecchio finché
 non pubblichi. Ogni pubblicazione resta nelle versioni precedenti. Il sito rifiuta i file che non sono PDF veri e i PDF con
 script o file incorporati.
+
+**Abbonamenti**: si sceglie dal menu, che elenca i piani di «Abbonamenti e prezzi» (anche quelli nascosti
+dal sito): per avere un abbonamento nuovo nel menu, aggiungilo lì. Scegliendo il piano, il pannello propone
+il tipo e i numeri dalla sua «Durata» («20 ingressi», «12 mesi»); controllali e cambiali se serve.
+
+- **A tempo**: valido dal… al… (la fine è obbligatoria).
+- **A entrate**: numero di entrate e, se scadono, la data entro cui usarle.
+
+Si assegna nel modulo «Nuovo cliente» o, dopo, dalla pagina del cliente con «Assegna un abbonamento» /
+«Nuovo abbonamento». Quando un cliente rinnova o cambia abbonamento (per esempio passa dalle entrate a un
+abbonamento con le schede) crea un nuovo abbonamento: il vecchio resta nello storico. Il cliente vede quello
+iniziato per ultimo, in cima alla sua area: fino a quando vale, quanti giorni mancano e, se è a entrate,
+quante entrate restano e i giorni in cui le ha usate.
+
+**Entrate**: nella pagina del cliente, «Registra entrata» con la data (oggi, già scritta; si può
+cambiare). Un'entrata registrata per sbaglio si toglie con «Togli». Il pannello non accetta entrate nel
+futuro, prima dell'inizio, dopo la scadenza o oltre il numero comprato. Il menu **Entrate** elenca tutte le
+entrate registrate, filtrabili per periodo, abbonamento e cliente, e le scarica in un file CSV che si apre
+con Excel. Nell'elenco clienti il filtro «Abbonamento valido» mostra chi ha un certo abbonamento non scaduto.
 
 Nelle schede scrivi solo quello che serve all'allenamento: le informazioni sulla salute sono dati
 delicati (vedi [privacy.md](privacy.md)).
