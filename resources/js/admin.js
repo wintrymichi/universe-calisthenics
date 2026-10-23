@@ -265,14 +265,20 @@ const isoDate = (date) => [
     String(date.getDate()).padStart(2, '0'),
 ].join('-');
 
-// 31.01 + 1 mese = 28/29.02, poi il giorno prima: l'abbonamento vale fino al giorno precedente.
+// L'abbonamento vale fino al giorno prima della stessa data: dal 15.01 per 1 mese → 14.02.
+// Se quel giorno nel mese di arrivo non esiste, vale fino all'ultimo del mese: dal 31.01 → 28/29.02.
 const endDate = (startValue, months, days) => {
     const [year, month, day] = startValue.split('-').map(Number);
     let end;
 
     if (months) {
         const last = new Date(year, month - 1 + months + 1, 0).getDate();
-        end = new Date(year, month - 1 + months, Math.min(day, last));
+
+        if (day > last) {
+            return isoDate(new Date(year, month - 1 + months, last));
+        }
+
+        end = new Date(year, month - 1 + months, day);
     } else {
         end = new Date(year, month - 1, day + days);
     }
