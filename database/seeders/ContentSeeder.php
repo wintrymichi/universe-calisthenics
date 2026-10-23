@@ -327,12 +327,13 @@ class ContentSeeder extends Seeder
             <h3>Area clienti</h3>
             <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
             <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d'iscrizione]</p>
+            <p>Nell'area clienti vedi anche il tuo abbonamento: il piano, fino a quando vale o quante entrate ti restano. Per questo registriamo il giorno di ogni entrata che usi.</p>
             <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Attraverso il sito non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
             <h3>Se ci contatti</h3>
             <p>Il sito non ha un modulo di contatto. Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene email e messaggi ricevuti]</p>
             <h3>Perché li trattiamo</h3>
             <ul>
-            <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti e le tue schede (esecuzione del contratto con la palestra).</li>
+            <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti, il tuo abbonamento e le tue schede (esecuzione del contratto con la palestra).</li>
             <li>Per la sicurezza del sito e degli account: registri degli accessi, cookie tecnici, blocco dei tentativi ripetuti (interesse legittimo a proteggere i dati di tutti).</li>
             <li>Per le indicazioni sulla salute nelle schede: il tuo consenso, che puoi revocare in ogni momento.</li>
             </ul>
@@ -350,7 +351,7 @@ class ContentSeeder extends Seeder
             <p>Il sito funziona solo con connessione cifrata (HTTPS). Le password sono salvate in forma cifrata, gli amministratori accedono con la verifica in due passaggi, ogni cliente vede solo le proprie schede e i backup sono cifrati. Se dovesse succedere una violazione dei dati che ti mette a rischio, avvisiamo l'autorità e, se serve, anche te.</p>
             <h3>Per quanto tempo li teniamo</h3>
             <ul>
-            <li>Account, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento].</li>
+            <li>Account, abbonamenti con le entrate, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento].</li>
             <li>Registro degli accessi e delle modifiche: 12 mesi. Se il tuo account viene cancellato, nel registro non restano né il tuo nome né i tuoi indirizzi IP.</li>
             <li>Sessione: fino all'uscita, o dopo 2 ore senza attività. Cookie del browser riconosciuto: 6 mesi. Link per reimpostare la password: 30 minuti.</li>
             <li>Registri degli errori del sito: 30 giorni.</li>
@@ -365,7 +366,7 @@ class ContentSeeder extends Seeder
             <li>di ricevere i tuoi dati in un formato leggibile da un computer;</li>
             <li>di revocare un consenso che ci hai dato, senza che questo tocchi quanto fatto prima.</li>
             </ul>
-            <p>Dall'area clienti puoi scaricare da solo, in ogni momento, i tuoi dati e le tue schede con la voce «Scarica i miei dati». Per tutto il resto scrivi a {$email}: ti rispondiamo entro 30 giorni. Potremmo chiederti di dimostrare che sei proprio tu, per non dare i tuoi dati a qualcun altro.</p>
+            <p>Dall'area clienti puoi scaricare da solo, in ogni momento, i tuoi dati, il tuo abbonamento e le tue schede con la voce «Scarica i miei dati». Per tutto il resto scrivi a {$email}: ti rispondiamo entro 30 giorni. Potremmo chiederti di dimostrare che sei proprio tu, per non dare i tuoi dati a qualcun altro.</p>
             <p>Se pensi che trattiamo i tuoi dati in modo scorretto puoi rivolgerti all'Incaricato federale della protezione dei dati e della trasparenza (IFPDT, <a href="https://www.edoeb.admin.ch">www.edoeb.admin.ch</a>). Se abiti nell'Unione europea puoi rivolgerti anche all'autorità di protezione dei dati del tuo paese.</p>
             <h3>Modifiche a questa informativa</h3>
             <p>Se cambiamo il modo in cui trattiamo i dati aggiorniamo questa pagina. Fa fede la versione pubblicata qui.</p>

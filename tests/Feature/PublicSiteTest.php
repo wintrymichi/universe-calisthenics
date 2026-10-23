@@ -137,7 +137,7 @@ class PublicSiteTest extends TestCase
 
     public function test_migration_updates_the_initial_privacy_notice_but_not_an_edited_one(): void
     {
-        $migration = require database_path('migrations/2026_10_23_000100_update_privacy_page.php');
+        $migration = require database_path('migrations/2026_10_23_000200_update_privacy_page.php');
         $entry = ContentEntry::where('key', ContentEntry::pageKey('privacy'))->firstOrFail();
         $previous = (new \ReflectionClassConstant($migration, 'PREVIOUS_TEXT'))->getValue();
         $withText = function (string $text) use ($entry) {

@@ -73,7 +73,7 @@ Sono da completare, e sul sito sono segnati in rosso:
 - la data di pubblicazione.
 
 Su un sito già installato l'aggiornamento sostituisce il testo dell'informativa solo se nessuno l'ha
-ancora modificato dal pannello (migrazione `2026_10_23_000100_update_privacy_page`); la versione
+ancora modificato dal pannello (migrazione `2026_10_23_000200_update_privacy_page`); la versione
 precedente resta tra le versioni della pagina.
 
 ## Cosa resta da fare alla palestra
