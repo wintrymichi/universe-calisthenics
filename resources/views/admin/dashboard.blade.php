@@ -27,44 +27,46 @@
         <div><strong>{{ $drafts->count() }}</strong><span>contenuti con modifiche da pubblicare</span></div>
     </div>
 
-    <section class="panel">
-        <h2 class="panel__title">Modifiche da pubblicare</h2>
-        @if ($drafts->isEmpty())
-            <p>Nessuna: il sito mostra tutto quello che è stato salvato.</p>
-        @else
-            <ul class="rows">
-                @foreach ($drafts as $entry)
-                    <li>
-                        <div class="rows__main">
-                            <div class="rows__title"><a href="{{ $entry->editUrl() }}">{{ $entry->label() }}</a></div>
-                            <div class="rows__sub">Bozza del {{ Format::dateTime($entry->draft_updated_at) }}@if ($entry->draftAuthor), {{ $entry->draftAuthor->first_name }}@endif</div>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
+    <div class="panel-pair">
+        <section class="panel">
+            <h2 class="panel__title">Modifiche da pubblicare</h2>
+            @if ($drafts->isEmpty())
+                <p>Nessuna: il sito mostra tutto quello che è stato salvato.</p>
+            @else
+                <ul class="rows">
+                    @foreach ($drafts as $entry)
+                        <li>
+                            <div class="rows__main">
+                                <div class="rows__title"><a href="{{ $entry->editUrl() }}">{{ $entry->label() }}</a></div>
+                                <div class="rows__sub">Bozza del {{ Format::dateTime($entry->draft_updated_at) }}@if ($entry->draftAuthor), {{ $entry->draftAuthor->first_name }}@endif</div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
 
-    <section class="panel">
-        <h2 class="panel__title">
-            Schede in bozza
-            <a class="btn btn--small" href="{{ route('admin.clients.index') }}">Clienti</a>
-        </h2>
-        @if ($planDrafts->isEmpty())
-            <p>Nessuna scheda con modifiche da pubblicare.</p>
-        @else
-            <ul class="rows">
-                @foreach ($planDrafts as $plan)
-                    <li>
-                        <div class="rows__main">
-                            <div class="rows__title"><a href="{{ route('admin.plans.edit', [$plan->client, $plan]) }}">{{ $plan->title() }}</a></div>
-                            <div class="rows__sub">{{ $plan->client->fullName() }} · bozza del {{ Format::dateTime($plan->draft_updated_at) }}</div>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
+        <section class="panel">
+            <h2 class="panel__title">
+                Schede in bozza
+                <a class="btn btn--small" href="{{ route('admin.clients.index') }}">Clienti</a>
+            </h2>
+            @if ($planDrafts->isEmpty())
+                <p>Nessuna scheda con modifiche da pubblicare.</p>
+            @else
+                <ul class="rows">
+                    @foreach ($planDrafts as $plan)
+                        <li>
+                            <div class="rows__main">
+                                <div class="rows__title"><a href="{{ route('admin.plans.edit', [$plan->client, $plan]) }}">{{ $plan->title() }}</a></div>
+                                <div class="rows__sub">{{ $plan->client->fullName() }} · bozza del {{ Format::dateTime($plan->draft_updated_at) }}</div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
 
     <section class="panel">
         <h2 class="panel__title">

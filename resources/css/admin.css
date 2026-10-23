@@ -5,6 +5,9 @@
  */
 
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     font-size: 16px;
 }
 
@@ -60,6 +63,7 @@ body {
 
 .admin-layout {
     display: block;
+    flex: 1 0 auto;
 }
 
 .nav-list {
@@ -178,6 +182,8 @@ body {
         display: none;
     }
 
+    /* La colonna del menu arriva in fondo allo schermo anche nelle pagine corte; i rientri restano
+       fissi, così le voci lunghe («Contatti e impostazioni») stanno su una riga anche su schermi larghi. */
     .admin-nav {
         display: block;
         border-right: var(--line);
@@ -190,11 +196,11 @@ body {
     }
 
     .admin-nav .nav-list a {
-        padding: 9px var(--gutter);
+        padding: 9px 24px;
     }
 
     .admin-nav .nav-list__group {
-        padding: 18px var(--gutter) 4px;
+        padding: 18px 24px 4px;
     }
 
     .admin-main {
@@ -499,6 +505,12 @@ body {
 
 .filters > div.filters__narrow {
     flex: 0 1 200px;
+}
+
+/* Spiegazione sotto a tutta la riga dei filtri: così il pulsante resta allineato al campo. */
+.filters > .filters__help {
+    flex: 1 1 100%;
+    margin-top: -4px;
 }
 
 .tabs {
@@ -966,6 +978,97 @@ body {
 
 .pdf-current__name .mono {
     font-weight: 500;
+}
+
+/*
+ * Computer: su schermi larghi titolo e pulsanti di una riga sono lontani; la riga sotto il mouse
+ * si colora appena, così l'occhio non salta alla riga sbagliata.
+ */
+@media (hover: hover) and (min-width: 980px) {
+    .rows > li:hover,
+    .table tbody tr:hover {
+        background: var(--paper-soft);
+    }
+
+    .rows > li:hover {
+        box-shadow: -10px 0 0 var(--paper-soft), 10px 0 0 var(--paper-soft);
+    }
+}
+
+/* Panoramica: i due elenchi corti stanno affiancati invece che uno sotto l'altro. */
+@media (min-width: 1280px) {
+    .panel-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: clamp(32px, 3vw, 56px);
+    }
+
+    /* Le due righe sotto ai titoli restano alla stessa altezza anche se solo uno ha il pulsante. */
+    .panel-pair .panel__title {
+        align-items: flex-end;
+        min-height: 52px;
+    }
+}
+
+/*
+ * Moduli dal computer. Nei moduli lunghi «Salva» resta in vista in fondo allo schermo;
+ * sugli schermi molto larghi si sposta in una colonna a destra dei campi, ferma mentre si scorre,
+ * e usa lo spazio che prima restava vuoto.
+ */
+@media (min-width: 640px) {
+    .form-actions--sticky {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        padding: 12px 0;
+        border-top: var(--rule);
+        background: var(--paper);
+    }
+
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 96px;
+    }
+}
+
+@media (min-width: 1600px) {
+    .form:has(> .fields) {
+        display: grid;
+        grid-template-columns: minmax(0, 1080px) minmax(240px, 320px);
+        justify-content: space-between;
+        column-gap: 40px;
+        align-items: start;
+    }
+
+    .form:has(> .fields) > * {
+        grid-column: 1;
+    }
+
+    .form:has(> .fields) > .form-actions {
+        position: sticky;
+        top: 24px;
+        bottom: auto;
+        grid-column: 2;
+        grid-row: 1 / span 50;
+        flex-direction: column;
+        align-items: stretch;
+        margin: 0;
+        padding: 16px;
+        border: var(--line);
+        border-top: var(--rule);
+        background: var(--paper-soft);
+    }
+
+    .form:has(> .fields) > .form-actions > .btn {
+        width: 100%;
+    }
+
+    .form:has(> .fields) > .form-actions > a {
+        justify-content: center;
+    }
+
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 0;
+    }
 }
 
 /*

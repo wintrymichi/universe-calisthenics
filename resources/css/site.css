@@ -42,6 +42,19 @@
     gap: 8px;
 }
 
+/* Nelle pagine corte (contatti, area clienti, accesso) il piede resta in fondo allo schermo
+   invece di lasciare una striscia bianca sotto. */
+body:has(> .site-footer) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body:has(> .site-footer) > main {
+    flex: 1 0 auto;
+    width: 100%;
+}
+
 .site-header {
     border-bottom: var(--rule);
 }
@@ -348,16 +361,16 @@
     margin-bottom: 16px;
 }
 
-/* Tabelle (orari, abbonamenti in breve): su schermi larghi restano compatte, così l'occhio segue
-   la riga dal nome al prezzo; il titolo della sezione si allinea alla tabella. */
+/* Tabelle (orari, abbonamenti in breve): su schermi molto larghi non arrivano da un bordo all'altro,
+   così l'occhio segue la riga dal nome al prezzo; il titolo della sezione si allinea alla tabella. */
 .table-scroll {
-    max-width: 1100px;
+    max-width: max(1100px, 75%);
     overflow-x: auto;
     border-top: var(--rule);
 }
 
 .section:has(> .table-scroll) > .section__head {
-    max-width: 1100px;
+    max-width: max(1100px, 75%);
 }
 
 .data-table {
@@ -385,6 +398,13 @@
 .data-table th:first-child,
 .data-table td:first-child {
     padding-left: 0;
+}
+
+/* Dal computer la riga sotto il mouse si colora appena: aiuta a seguirla fino al prezzo. */
+@media (hover: hover) {
+    .data-table tbody tr:has(td):hover {
+        background: var(--paper-soft);
+    }
 }
 
 .data-table .num {
@@ -433,7 +453,7 @@
 
 .plans {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
     gap: 24px;
     margin-top: 16px;
 }
@@ -674,6 +694,27 @@
 
 .contact__media {
     flex: 2 1 480px;
+}
+
+/* Senza foto, dal computer gli orari di apertura vanno accanto all'indirizzo invece che sotto. */
+@media (min-width: 960px) {
+    .contact:not(:has(.contact__media)) .contact__info {
+        display: grid;
+        grid-template-columns: minmax(0, var(--measure)) minmax(300px, 560px);
+        column-gap: clamp(40px, 6vw, 120px);
+        align-content: start;
+    }
+
+    .contact:not(:has(.contact__media)) .contact__info > * {
+        grid-column: 1;
+    }
+
+    .contact:not(:has(.contact__media)) .contact__info > .hours {
+        grid-column: 2;
+        grid-row: 2 / span 10;
+        align-self: start;
+        margin-top: 0;
+    }
 }
 
 .contact__media img,
