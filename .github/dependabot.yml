@@ -13,6 +13,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # I pacchetti tiptap sono fissati a versioni esatte e devono restare allineati:
+    # aggiornati uno alla volta npm dà ERESOLVE, quindi arrivano in un'unica PR.
+    groups:
+      tiptap:
+        patterns:
+          - "@tiptap/*"
 
   - package-ecosystem: github-actions
     directory: /
