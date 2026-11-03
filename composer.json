@@ -14,7 +14,7 @@
         "laravel/fortify": "^1.25",
         "symfony/html-sanitizer": "^7.2",
         "intervention/image": "^4.4",
-        "spatie/laravel-backup": "^9.2"
+        "spatie/laravel-backup": "^10.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
