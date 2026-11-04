@@ -1,0 +1,60 @@
+name: CSS e JavaScript compilati
+
+# Per gli hosting senza Node (per esempio Hostpoint): a ogni modifica del ramo principale compila
+# public/build e lo mette da solo nel ramo «compilato», con il file COMMIT che dice da quale versione
+# del codice viene. scripts/hosting/aggiorna.sh lo scarica da lì. Il ramo contiene un solo commit,
+# sostituito ogni volta: lo storico resta nel ramo principale.
+on:
+  push:
+    branches: [main, claude/mirror-site-0uqo5e]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compilato
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compila e pubblica nel ramo compilato
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dipendenze JavaScript (versioni del package-lock.json)
+        run: npm ci
+
+      - name: Build di CSS e JavaScript
+        run: |
+          # Come nell'installazione: nessuna variabile VITE_ da un .env.
+          export UC_VITE_ENV_DIR="$RUNNER_TEMP/vite-env"
+          mkdir -p "$UC_VITE_ENV_DIR"
+          npm run build
+          test -f public/build/manifest.json
+
+      - name: Pubblica nel ramo compilato
+        run: |
+          uscita="$RUNNER_TEMP/compilato"
+          mkdir -p "$uscita"
+          cp -R public/build/. "$uscita/"
+          printf '%s\n' "$GITHUB_SHA" >"$uscita/COMMIT"
+          # Un commit senza genitori con solo questi file, fatto con un indice a parte: il repository
+          # di lavoro non cambia e il push usa le credenziali di actions/checkout.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/indice-compilato"
+          git --work-tree="$uscita" add -A
+          albero=$(git write-tree)
+          commit=$(GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+                   GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+                   git commit-tree "$albero" -m "CSS e JavaScript compilati da $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/compilato"
