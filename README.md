@@ -98,6 +98,7 @@ A ogni push GitHub esegue test, build e controllo delle vulnerabilità delle dip
 
 - [Installazione automatica (Linux e Windows)](docs/installazione-automatica.md)
 - [Installazione sul server, a mano](docs/installazione.md)
+- [Installazione su un hosting condiviso (Hostpoint)](docs/hosting.md)
 - [Sicurezza: cosa è stato fatto e come](docs/sicurezza.md)
 - [Backup e ripristino](docs/backup.md)
 - [Dati personali (LPD e GDPR)](docs/privacy.md)

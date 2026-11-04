@@ -1,6 +1,7 @@
 # Installazione sul server
 
 Per installare tutto in automatico (Linux o Windows) vedi [installazione-automatica.md](installazione-automatica.md).
+Su un hosting condiviso come Hostpoint, dove non si usa `sudo`, vedi [hosting.md](hosting.md).
 Qui sotto i passi a mano, utili su un hosting condiviso o per capire che cosa fanno gli script.
 
 ## Cosa serve
