@@ -368,7 +368,7 @@ class ContactFormTest extends TestCase
         $entry->refresh();
         $this->assertSame(1, collect($entry->published['sections'])->where('type', 'modulo')->count());
         $this->assertSame(1, collect($entry->draft['sections'])->where('type', 'modulo')->count());
-        $this->assertSame('modulo', end($entry->published['sections'])['type']);
+        $this->assertSame('modulo', collect($entry->published['sections'])->last()['type']);
         $this->assertSame($revisions + 1, $entry->revisions()->count());
         $this->post('/contatti', $this->filled())->assertStatus(303);
     }
