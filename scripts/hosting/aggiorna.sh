@@ -256,7 +256,7 @@ DA_SALVARE=()
 for percorso in .env vendor public/build bootstrap/cache; do
     [[ ! -e "$percorso" ]] || DA_SALVARE+=("$percorso")
 done
-(umask 077 && tar -czf "$COPIA/file.tar.gz" "${DA_SALVARE[@]}") \
+(umask 077 && tar -czf "$COPIA/file.tar.gz" --exclude=.git "${DA_SALVARE[@]}") \
     || errore_backup "backup delle librerie e dei file compilati non riuscito"
 printf '%s\n' "$PRIMA" >"$COPIA/commit"
 info "librerie, CSS/JS e .env: $COPIA/file.tar.gz"
