@@ -2,13 +2,15 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
 /**
  * Protezione CSRF su ogni richiesta che modifica dati. Il token viaggia solo nei moduli:
  * il cookie XSRF-TOKEN, pensato per i framework JavaScript, qui non serve e non viene creato.
+ * Da Laravel 13 si accettano anche le richieste che il browser dichiara dello stesso sito
+ * (intestazione Sec-Fetch-Site: same-origin, che una pagina di un altro sito non può falsificare).
  */
-class VerifyCsrfToken extends ValidateCsrfToken
+class VerifyCsrfToken extends PreventRequestForgery
 {
     protected $addHttpCookie = false;
 

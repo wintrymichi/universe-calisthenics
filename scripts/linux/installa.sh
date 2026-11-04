@@ -973,7 +973,10 @@ fi
 passo "Dipendenze PHP (composer install)"
 # Senza gli script di Composer: l'unico che serve (package:discover) parte dopo, come utente del sito.
 come_build "$PHP" "$(command -v composer)" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
-rm -f "$CARTELLA/bootstrap/cache/packages.php" "$CARTELLA/bootstrap/cache/services.php"
+# Le cache della versione di prima (pacchetti, servizi, configurazione, rotte, eventi) potrebbero non
+# andare bene con le dipendenze nuove, per esempio dopo un cambio di versione di Laravel: si tolgono
+# tutte prima di lanciare artisan, e alla fine si rifanno.
+find "$CARTELLA/bootstrap/cache" -maxdepth 1 -type f -name '*.php' -delete
 
 passo "Dipendenze JavaScript e build (npm ci, npm run build)"
 come_build npm ci --no-audit --no-fund

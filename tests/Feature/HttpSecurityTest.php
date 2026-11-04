@@ -120,6 +120,25 @@ class HttpSecurityTest extends TestCase
         $this->assertSame($admin->getKey(), AuditLog::where('event', 'client.created')->value('user_id'));
     }
 
+    public function test_without_token_only_requests_the_browser_marks_as_same_origin_pass(): void
+    {
+        $this->enableCsrfCheck();
+        $this->actingAsAdmin();
+        $dati = ['first_name' => 'Lara', 'last_name' => 'Bianchi', 'email' => 'lara@example.test'];
+
+        // Da un altro sito, o dallo stesso dominio ma da un sottodominio diverso: rifiutata.
+        foreach (['cross-site', 'same-site', 'none'] as $provenienza) {
+            $this->withHeader('Sec-Fetch-Site', $provenienza)
+                ->post(route('admin.clients.store'), $dati)->assertStatus(419);
+        }
+        $this->assertDatabaseMissing('users', ['email' => 'lara@example.test']);
+
+        // Il browser dice che la pagina che invia è del sito stesso: passa (Laravel 13).
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->post(route('admin.clients.store'), $dati)->assertRedirect();
+        $this->assertDatabaseHas('users', ['email' => 'lara@example.test']);
+    }
+
     public function test_login_form_also_needs_the_csrf_token(): void
     {
         $this->enableCsrfCheck();

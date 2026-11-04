@@ -14,7 +14,7 @@ tabelle del database) senza toccare dati, foto, allegati e segreti già creati.
 
 Serve un server con accesso `sudo` e collegamento a Internet. Lo script è stato provato da zero su
 Ubuntu 22.04 e 24.04, Debian 12 e 13 e Rocky Linux 9, con nginx e con Apache; è pensato anche per
-Alma Linux 8 e 9 e Fedora. Su Debian 13 usa il PHP 8.4 del sistema (supportato da Laravel 12), altrove
+Alma Linux 8 e 9 e Fedora. Su Debian 13 usa il PHP 8.4 del sistema (supportato da Laravel 13), altrove
 PHP 8.3 come nei test automatici. Si scarica il progetto da GitHub e si lancia lo script:
 
 ```sh

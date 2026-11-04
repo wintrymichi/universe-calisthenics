@@ -1,7 +1,7 @@
 # Universe Calisthenics
 
 Sito della palestra Universe Calisthenics di Paradiso: sito pubblico, area clienti con le
-schede di allenamento e pannello di gestione. Laravel 12 e PHP 8.3; in produzione MySQL o MariaDB.
+schede di allenamento e pannello di gestione. Laravel 13 e PHP 8.3; in produzione MySQL o MariaDB.
 
 ## Com'è fatto
 
