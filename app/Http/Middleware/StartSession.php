@@ -11,12 +11,12 @@ use Symfony\Component\HttpFoundation\Response;
  * Chi visita il sito pubblico senza aver fatto l'accesso non riceve cookie e non lascia
  * una sessione nel database (con IP e browser): la sessione serve solo per accedere,
  * per l'area clienti, per il pannello e per l'anteprima delle bozze.
- * Se una pagina pubblica avrà un modulo (per esempio di contatto), la sua rotta va tolta
- * da PUBLIC_ROUTES: senza sessione il token CSRF del modulo non verrebbe ricordato.
+ * Anche il modulo di contatto (contact.send) funziona senza sessione: non ha token CSRF e mostra
+ * gli errori rispondendo con la pagina stessa (vedi ContactMessageController).
  */
 class StartSession extends BaseStartSession
 {
-    private const PUBLIC_ROUTES = ['home', 'page', 'sitemap'];
+    private const PUBLIC_ROUTES = ['home', 'page', 'sitemap', 'contact.send'];
 
     protected function addCookieToResponse(Response $response, Session $session)
     {

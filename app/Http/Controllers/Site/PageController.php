@@ -26,7 +26,11 @@ class PageController extends Controller
         return $this->render($content, $slug);
     }
 
-    private function render(ContentRepository $content, string $slug): Response
+    /**
+     * La pagina pubblicata (o la bozza, in anteprima). Il modulo di contatto la usa anche per
+     * mostrare di nuovo la pagina con gli errori, con lo stato 422.
+     */
+    public function render(ContentRepository $content, string $slug, int $status = 200): Response
     {
         $page = $content->page($slug);
         abort_if($page === null, 404);
@@ -35,7 +39,7 @@ class PageController extends Controller
             'slug' => $slug,
             'meta' => (array) ($page['meta'] ?? []),
             'sections' => array_filter((array) ($page['sections'] ?? []), fn ($section) => is_array($section) && isset($section['type'])),
-        ]);
+        ], $status);
 
         // In anteprima si vedono bozze: niente cache e niente indicizzazione.
         if ($content->previewing()) {

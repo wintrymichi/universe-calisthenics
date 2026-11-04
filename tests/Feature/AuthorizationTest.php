@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContactMessage;
 use App\Models\ContentEntry;
 use App\Models\Media;
 use App\Models\User;
@@ -200,6 +201,7 @@ class AuthorizationTest extends TestCase
         $media->save();
         $membership = $client->memberships()->create(['kind' => 'entries', 'name' => '10 ingressi', 'entries_total' => 10, 'starts_on' => '2026-10-01']);
         $membershipEntry = $membership->entries()->create(['used_on' => '2026-10-02']);
+        $message = ContactMessage::create(['name' => 'Chi scrive', 'email' => 'chi@example.test', 'interest' => 'altro', 'message' => 'Messaggio di prova.']);
 
         return [[
             'client' => $client->getKey(),
@@ -215,6 +217,7 @@ class AuthorizationTest extends TestCase
             'media' => $media->getKey(),
             'membership' => $membership->getKey(),
             'membershipEntry' => $membershipEntry->getKey(),
+            'message' => $message->getKey(),
             'admin' => User::factory()->admin()->create()->getKey(),
         ]];
     }

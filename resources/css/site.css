@@ -859,6 +859,59 @@ body:has(> .site-footer) > main {
     object-fit: cover;
 }
 
+/* ---------- Modulo per scriverci ---------- */
+
+.contact-form {
+    max-width: 880px;
+}
+
+.contact-form__intro {
+    margin-bottom: 20px;
+}
+
+.contact-form__intro .section__title {
+    margin-bottom: 12px;
+}
+
+.contact-form .notice {
+    margin-bottom: 20px;
+}
+
+.contact-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 18px 24px;
+}
+
+.contact-form__wide {
+    grid-column: 1 / -1;
+}
+
+.contact-form .required-mark {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.contact-form [aria-invalid='true'] {
+    border-color: var(--red);
+}
+
+.contact-form__privacy {
+    margin-top: 20px;
+    max-width: var(--measure);
+    color: var(--ink-soft);
+    font-size: 15px;
+}
+
+/* Fuori dallo schermo, non display:none: alcuni programmi saltano i campi nascosti così. */
+.contact-form__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 .hours {
     max-width: 560px;
     margin-top: 20px;

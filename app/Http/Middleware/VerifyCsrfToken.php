@@ -11,4 +11,13 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 class VerifyCsrfToken extends ValidateCsrfToken
 {
     protected $addHttpCookie = false;
+
+    /**
+     * Il modulo di contatto del sito pubblico non ha token: chi lo usa non ha una sessione (né un
+     * cookie) in cui ricordarlo. Le sue protezioni sono in ContactMessageController.
+     */
+    protected function inExceptArray($request)
+    {
+        return $request->routeIs('contact.send') || parent::inExceptArray($request);
+    }
 }
