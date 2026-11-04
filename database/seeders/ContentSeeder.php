@@ -292,7 +292,22 @@ class ContentSeeder extends Seeder
                 'immagine' => null,
                 'mostra_apertura' => true,
             ]),
+            $this->section('modulo', self::contactFormSection()),
         ]);
+    }
+
+    /**
+     * Contenuto della sezione «Modulo per scriverci» della pagina Contatti. Pubblico perché lo usa
+     * anche la migrazione che aggiunge il modulo ai siti già installati.
+     *
+     * @return array<string, mixed>
+     */
+    public static function contactFormSection(): array
+    {
+        return [
+            'titolo' => 'Scrivici',
+            'testo' => 'Hai domande sui corsi o sugli abbonamenti, o vuoi prenotare una lezione di prova? Scrivici qui e ti rispondiamo il prima possibile.',
+        ];
     }
 
     private function privacyPage(): array
@@ -304,6 +319,23 @@ class ContentSeeder extends Seeder
             ]),
         ]);
     }
+
+    /**
+     * Modifiche all'informativa per il modulo di contatto (novembre 2026), come [testo di prima =>
+     * testo nuovo]. Le usa la migrazione che aggiorna i siti già installati.
+     */
+    public const PRIVACY_CONTACT_FORM_CHANGES = [
+        'Attraverso il sito non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>'
+            => 'Per l\'area clienti non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>',
+        '<p>Il sito non ha un modulo di contatto. Se ci scrivi un\'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene email e messaggi ricevuti]</p>'
+            => '<p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l\'oggetto se li indichi, e l\'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un\'impronta cifrata dell\'indirizzo IP.</p><p>Se ci scrivi un\'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene le email e i messaggi ricevuti nella sua casella e sui social]</p>',
+        '<li>Per la sicurezza del sito e degli account:'
+            => '<li>Per risponderti quando ci scrivi, anche con il modulo di contatto (interesse legittimo a rispondere a chi ci contatta e, se vuoi iscriverti, preparazione del contratto).</li><li>Per la sicurezza del sito e degli account:',
+        '<li>invio delle email per la password:'
+            => '<li>invio delle email per la password e degli avvisi dei messaggi del modulo di contatto:',
+        '<li>Registri degli errori del sito: 30 giorni.</li>'
+            => '<li>Messaggi scritti con il modulo di contatto: 12 mesi nel pannello, poi si cancellano da soli.</li><li>Registri degli errori del sito: 30 giorni.</li>',
+    ];
 
     /**
      * Testo dell'informativa. Pubblico perché lo usa anche la migrazione che aggiorna la versione
@@ -328,13 +360,13 @@ class ContentSeeder extends Seeder
             <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
             <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d'iscrizione]</p>
             <p>Nell'area clienti vedi anche il tuo abbonamento: il piano, fino a quando vale o quante entrate ti restano. Per questo registriamo il giorno di ogni entrata che usi.</p>
-            <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Attraverso il sito non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
+            <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Per l'area clienti non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
             <h3>Se ci contatti</h3>
-            <p>Il sito non ha un modulo di contatto. Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene email e messaggi ricevuti]</p>
+            <p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l'oggetto se li indichi, e l'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un'impronta cifrata dell'indirizzo IP.</p><p>Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene le email e i messaggi ricevuti nella sua casella e sui social]</p>
             <h3>Perché li trattiamo</h3>
             <ul>
             <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti, il tuo abbonamento e le tue schede (esecuzione del contratto con la palestra).</li>
-            <li>Per la sicurezza del sito e degli account: registri degli accessi, cookie tecnici, blocco dei tentativi ripetuti (interesse legittimo a proteggere i dati di tutti).</li>
+            <li>Per risponderti quando ci scrivi, anche con il modulo di contatto (interesse legittimo a rispondere a chi ci contatta e, se vuoi iscriverti, preparazione del contratto).</li><li>Per la sicurezza del sito e degli account: registri degli accessi, cookie tecnici, blocco dei tentativi ripetuti (interesse legittimo a proteggere i dati di tutti).</li>
             <li>Per le indicazioni sulla salute nelle schede: il tuo consenso, che puoi revocare in ogni momento.</li>
             </ul>
             <p>Non usiamo i dati per pubblicità, non creiamo profili e non prendiamo decisioni automatiche su di te.</p>
@@ -342,7 +374,7 @@ class ContentSeeder extends Seeder
             <p>I tuoi dati li vedono solo tu e gli amministratori della palestra, cioè le persone che gestiscono il sito e preparano le schede. Per far funzionare il sito ci affidiamo a pochi fornitori, che trattano i dati solo per nostro conto e secondo le nostre istruzioni:</p>
             <ul>
             <li>hosting del sito e dei backup: [Da completare: nome del fornitore di hosting e paese dei server]</li>
-            <li>invio delle email per la password: [Da completare: servizio email usato e paese dei server]</li>
+            <li>invio delle email per la password e degli avvisi dei messaggi del modulo di contatto: [Da completare: servizio email usato e paese dei server]</li>
             <li>controllo delle password rubate: quando scegli una nuova password, il sito chiede al servizio Have I Been Pwned se compare tra le password finite in rete. Invia solo i primi 5 caratteri di un codice ricavato dalla password, mai la password né la tua email.</li>
             </ul>
             <p>Non vendiamo e non cediamo i dati ad altri. Li comunichiamo alle autorità solo se la legge ci obbliga.</p>
@@ -354,7 +386,7 @@ class ContentSeeder extends Seeder
             <li>Account, abbonamenti con le entrate, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento].</li>
             <li>Registro degli accessi e delle modifiche: 12 mesi. Se il tuo account viene cancellato, nel registro non restano né il tuo nome né i tuoi indirizzi IP.</li>
             <li>Sessione: fino all'uscita, o dopo 2 ore senza attività. Cookie del browser riconosciuto: 6 mesi. Link per reimpostare la password: 30 minuti.</li>
-            <li>Registri degli errori del sito: 30 giorni.</li>
+            <li>Messaggi scritti con il modulo di contatto: 12 mesi nel pannello, poi si cancellano da soli.</li><li>Registri degli errori del sito: 30 giorni.</li>
             <li>Copie di sicurezza (backup): si cancellano da sole dopo circa 6 mesi, e fino ad allora possono contenere anche i dati di un account già cancellato.</li>
             </ul>
             <h3>I tuoi diritti</h3>

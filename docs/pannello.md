@@ -116,6 +116,29 @@ con Excel. Nell'elenco clienti il filtro «Abbonamento valido» mostra chi ha un
 Nelle schede scrivi solo quello che serve all'allenamento: le informazioni sulla salute sono dati
 delicati (vedi [privacy.md](privacy.md)).
 
+## Messaggi dal sito
+
+La pagina Contatti ha in fondo il modulo «Scrivici», con gli stessi campi del vecchio sito: nome, email,
+telefono (facoltativo), di cosa si tratta (informazioni, lezione di prova, abbonamento, personal training,
+eventi, altro), oggetto e messaggio. È la sezione «Modulo per scriverci»: si può spostare, togliere o
+aggiungere ad altre pagine come le altre sezioni, e se ne cambiano titolo e testo.
+
+Ogni messaggio arriva in due posti:
+
+- nel menu **Messaggi** del pannello, che dice quanti sono da leggere. Aprire un messaggio lo segna come
+  letto («Segna come da leggere» lo rimette tra i nuovi); «Rispondi via email» apre la posta con
+  l'indirizzo già scritto; «Elimina» lo cancella. I messaggi si cancellano da soli dopo 12 mesi
+  (`CONTACT_RETENTION_MONTHS`);
+- per email, all'indirizzo di «Email che riceve i messaggi del modulo» in «Contatti e impostazioni» o, se
+  è vuoto, all'«Email» della palestra. Con «Rispondi» si scrive direttamente a chi ha mandato il messaggio.
+  Serve che il server sappia spedire email (`MAIL_…` nel file `.env`); se la posta non funziona il
+  messaggio resta comunque nel pannello.
+
+Contro lo spam il modulo ha un campo trappola invisibile, scarta gli invii fatti meno di 3 secondi dopo
+aver aperto la pagina e accetta al massimo 3 messaggi l'ora e 10 al giorno dalla stessa connessione, e 200
+al giorno in tutto (`config/contact.php`). A chi supera il limite il modulo chiede di riprovare più tardi o
+di telefonare.
+
 ## Amministratori
 
 In «Amministratori» crei un nuovo amministratore (riceve una password temporanea e attiva la 2FA al

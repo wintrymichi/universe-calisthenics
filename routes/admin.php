@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\CollectionController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KeepAliveController;
 use App\Http\Controllers\Admin\MediaController;
@@ -147,6 +148,12 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
         });
         // Fuori da scopeBindings ({entry} è già il nome di un contenuto): la proprietà si verifica nel controller.
         Route::delete('/clienti/{client}/abbonamenti/{membership}/entrate/{membershipEntry}', [MembershipController::class, 'destroyEntry'])->name('memberships.entries.destroy');
+
+        // Messaggi dal modulo di contatto del sito
+        Route::get('/messaggi', [ContactMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messaggi/{message}', [ContactMessageController::class, 'show'])->name('messages.show');
+        Route::post('/messaggi/{message}/da-leggere', [ContactMessageController::class, 'markUnread'])->name('messages.unread');
+        Route::delete('/messaggi/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
 
         // Amministratori
         Route::get('/amministratori', [AdminController::class, 'index'])->name('admins.index');

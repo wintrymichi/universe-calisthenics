@@ -1260,3 +1260,9 @@ body {
         background: var(--paper);
     }
 }
+
+/* Testo di un messaggio arrivato dal sito: a capo come l'ha scritto chi l'ha mandato. */
+.message-text {
+    max-width: var(--measure);
+    overflow-wrap: anywhere;
+}

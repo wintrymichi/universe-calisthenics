@@ -1,5 +1,6 @@
 @php
     $user = auth()->user();
+    $unreadMessages = \App\Models\ContactMessage::unread()->count();
     $nav = [
         'Sito' => [
             ['Panoramica', route('admin.dashboard'), 'admin.dashboard'],
@@ -11,6 +12,7 @@
             ['Contatti e impostazioni', route('admin.settings.edit'), 'admin.settings.*'],
         ],
         'Persone' => [
+            [$unreadMessages ? 'Messaggi ('.$unreadMessages.' da leggere)' : 'Messaggi', route('admin.messages.index'), 'admin.messages.*'],
             ['Clienti e schede', route('admin.clients.index'), 'admin.clients.*|admin.plans.*|admin.memberships.*'],
             ['Entrate', route('admin.entries.index'), 'admin.entries.*'],
             ['Amministratori', route('admin.admins.index'), 'admin.admins.*'],

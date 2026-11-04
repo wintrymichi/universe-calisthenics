@@ -52,6 +52,7 @@ final class AuditEvents
         'membership.entry_added' => 'Entrata registrata',
         'membership.entry_removed' => 'Entrata tolta',
         'membership.entries_exported' => 'Elenco delle entrate scaricato',
+        'message.deleted' => 'Messaggio dal sito eliminato',
         'admin.created' => 'Amministratore creato',
         'admin.deactivated' => 'Amministratore disattivato',
         'admin.activated' => 'Amministratore riattivato',

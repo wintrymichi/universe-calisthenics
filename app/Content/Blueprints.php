@@ -43,6 +43,7 @@ final class Blueprints
             'allenatori' => ['label' => 'Allenatori', 'help' => 'Gli allenatori presi da "Allenatori".'],
             'galleria' => ['label' => 'Galleria di foto', 'help' => 'Più foto con didascalia.'],
             'contatti' => ['label' => 'Dove siamo e contatti', 'help' => 'Indirizzo, come arrivare e orari di apertura, presi da "Contatti e impostazioni".'],
+            'modulo' => ['label' => 'Modulo per scriverci', 'help' => 'Il modulo con cui i visitatori mandano un messaggio alla palestra. I messaggi arrivano in "Messaggi".'],
             'domande' => ['label' => 'Domande frequenti', 'help' => 'Domande e risposte.'],
             'invito' => ['label' => 'Riquadro scuro', 'help' => 'Un breve messaggio in evidenza, con un link.'],
         ];
@@ -106,6 +107,10 @@ final class Blueprints
                 Field::textarea('testo', 'Testo', max: 600),
                 Field::image('immagine', 'Foto'),
                 Field::checkbox('mostra_apertura', 'Mostra gli orari di apertura', default: true),
+            ],
+            'modulo' => [
+                Field::text('titolo', 'Titolo', max: 90, help: 'Se resta vuoto: "Scrivici".'),
+                Field::textarea('testo', 'Testo sopra il modulo', max: 400),
             ],
             'domande' => [
                 Field::text('titolo', 'Titolo', max: 90),
@@ -222,6 +227,7 @@ final class Blueprints
             Field::text('cap_citta', 'CAP e località', required: true, max: 80, width: 'half'),
             Field::text('telefono', 'Telefono', max: 40, width: 'half'),
             Field::email('email', 'Email', width: 'half'),
+            Field::email('email_messaggi', 'Email che riceve i messaggi del modulo', help: 'Ogni messaggio scritto con il modulo del sito arriva anche qui. Se resta vuota si usa l\'email qui sopra. I messaggi restano comunque nel pannello, in "Messaggi".'),
             Field::textarea('come_arrivare', 'Come arrivare', max: 600),
             Field::url('mappa_url', 'Link alla mappa'),
             Field::repeater('orari_apertura', 'Orari di apertura', [

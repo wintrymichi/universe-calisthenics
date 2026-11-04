@@ -25,6 +25,7 @@
         <div><strong>{{ $activeClients }}</strong><span>clienti attivi</span></div>
         <div><strong>{{ $publishedPlans }}</strong><span>schede pubblicate</span></div>
         <div><strong>{{ $drafts->count() }}</strong><span>contenuti con modifiche da pubblicare</span></div>
+        <div><strong>{{ $unreadMessages }}</strong><span><a href="{{ route('admin.messages.index', ['stato' => 'da-leggere']) }}">{{ $unreadMessages === 1 ? 'messaggio dal sito da leggere' : 'messaggi dal sito da leggere' }}</a></span></div>
     </div>
 
     <div class="panel-pair">
