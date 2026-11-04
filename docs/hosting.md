@@ -21,18 +21,25 @@ Nel pannello di Hostpoint: «Advanced» → «SSH Access» attivo, «Password Ch
 dell'account principale, «Databases» per un database e il suo utente. Poi, in SSH
 (`ssh UTENTE@UTENTE.ssh.cloud.hostpoint.ch`):
 
+Il progetto va **fuori** da `~/www`: così `.env`, `storage` e `vendor` non sono raggiungibili dal
+web neanche se `~/www` o un altro sito dell'account fossero serviti per intero.
+
 ```sh
-cd ~/www
+cd ~
 git clone https://github.com/wintrymichi/universe-calisthenics.git
 cd universe-calisthenics
 composer install --no-dev --optimize-autoloader
 git fetch origin compilato
+test "$(git show origin/compilato:COMMIT)" = "$(git rev-parse HEAD)" && echo "CSS e JavaScript: ok"
 mkdir -p public/build
 git archive origin/compilato | tar -xf - -C public/build
 rm public/build/COMMIT
 cp .env.example .env
 chmod 600 .env
 ```
+
+Se la riga `test` non stampa «CSS e JavaScript: ok», GitHub sta ancora compilando la versione appena
+scaricata: aspetta un paio di minuti e rifai da `git fetch origin compilato`.
 
 Il repository è privato: quando git chiede utente e password si scrivono il nome GitHub e un token
 (PAT) con il solo permesso «Contents: Read-only» su questo repository.
@@ -57,15 +64,18 @@ Poi i comandi del «Primo avvio» di [installazione.md](installazione.md), da `k
 
 ### La cartella del dominio
 
-Il dominio deve aprire solo `public/`. Nel pannello, «Websites»: come cartella del sito
-`universe-calisthenics/public`. Se il pannello non lo accetta, un collegamento al posto della cartella
-che ha creato (qui `universecalisthenics.ch`):
+Il dominio deve aprire solo `public/`. Nel pannello, «Websites», crea il sito per il dominio: Hostpoint
+crea la cartella `~/www/<nome>` (qui `universecalisthenics.ch`). Mettici al suo posto un collegamento
+a `public/`:
 
 ```sh
 cd ~/www
 mv universecalisthenics.ch universecalisthenics.ch-vuota
-ln -s universe-calisthenics/public universecalisthenics.ch
+ln -s ~/universe-calisthenics/public universecalisthenics.ch
 ```
+
+Se il sito non si apre (il server web non segue il collegamento), chiedi al supporto di Hostpoint di
+impostare come cartella del sito `/home/UTENTE/universe-calisthenics/public`.
 
 Prova: `https://dominio/composer.json` e `https://dominio/.env` devono dare un errore, non del testo.
 
@@ -77,7 +87,7 @@ Prova: `https://dominio/composer.json` e `https://dominio/.env` devono dare un e
 «Advanced» → «Cronjob Manager», ogni minuto (o ogni 5: le operazioni del sito sono a orari multipli di 5):
 
 ```
-cd /home/UTENTE/www/universe-calisthenics && /usr/local/bin/php artisan schedule:run >/dev/null 2>&1
+cd /home/UTENTE/universe-calisthenics && /usr/local/bin/php artisan schedule:run >/dev/null 2>&1
 ```
 
 Con PHP-FPM le email per la password partono subito, senza coda; il cron serve per backup e pulizie.
@@ -85,7 +95,7 @@ Con PHP-FPM le email per la password partono subito, senza coda; il cron serve p
 ## Aggiornare
 
 ```sh
-cd ~/www/universe-calisthenics
+cd ~/universe-calisthenics
 scripts/hosting/aggiorna.sh --token      # la prima volta: chiede il token GitHub e lo ricorda
 scripts/hosting/aggiorna.sh              # le volte dopo
 scripts/hosting/aggiorna.sh --controlla  # dice solo se c'è una versione nuova

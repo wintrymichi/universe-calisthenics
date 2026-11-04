@@ -91,6 +91,17 @@ printf '\n%sUniverse Calisthenics: aggiornamento del %s%s\n' "$GRASSETTO" "$(dat
 
 artisan() { "$PHP" artisan "$@"; }
 
+# Composer gira con lo stesso PHP del sito (UC_PHP), e così anche gli script artisan che lancia.
+# Se il comando composer è uno script di shell (alcuni hosting ne hanno uno per versione di PHP),
+# si lancia così com'è: sceglie già lui il PHP.
+composer_lancia() {
+    local php=$1 percorso prima
+    shift
+    percorso=$(command -v "$COMPOSER")
+    IFS= read -r prima <"$percorso" || true
+    if [[ $prima == '#!'*php* ]]; then "$php" "$percorso" "$@"; else "$percorso" "$@"; fi
+}
+
 env_leggi() {
     local valore
     valore=$(sed -n "s/^$1=//p" .env | tail -n 1)
@@ -327,7 +338,7 @@ fi
 
 # File in cache della versione di prima (pacchetti, servizi, configurazione, rotte): si rifanno.
 rm -f bootstrap/cache/*.php
-"$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress \
+composer_lancia "$PHP" install --no-dev --optimize-autoloader --no-interaction --no-progress \
     || ripristina "composer install non riuscito"
 info "librerie PHP installate"
 
