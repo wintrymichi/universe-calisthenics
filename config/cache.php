@@ -114,4 +114,17 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Nella cache il sito mette solo testo e numeri: nessun oggetto PHP viene
+    | ricostruito leggendola (protezione contro dati manomessi, come nello
+    | scheletro di Laravel 13).
+    |
+    */
+
+    'serializable_classes' => false,
+
 ];

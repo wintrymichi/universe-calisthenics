@@ -826,6 +826,10 @@ FLUSH PRIVILEGES;
         if ($AdminEmail -and -not (Env-Leggi 'BACKUP_NOTIFICATION_EMAIL')) { Env-Scrivi 'BACKUP_NOTIFICATION_EMAIL' $AdminEmail }
 
         Passo 'Dipendenze PHP (composer install)'
+        # Le cache della versione di prima (configurazione, rotte, eventi, pacchetti) potrebbero non andare
+        # bene con le dipendenze nuove, per esempio dopo un cambio di versione di Laravel: si tolgono prima
+        # di lanciare artisan, e alla fine si rifanno.
+        Get-ChildItem -Path (Join-Path $Progetto 'bootstrap\cache') -Filter '*.php' -File -ErrorAction SilentlyContinue | Remove-Item -Force
         $env:COMPOSER_HOME = Join-Path $Cartelle.Composer 'home'
         Esegui (Php) @((Join-Path $Cartelle.Composer 'composer.phar'), 'install', '--no-dev', '--optimize-autoloader', '--no-interaction', '--no-progress')
 
