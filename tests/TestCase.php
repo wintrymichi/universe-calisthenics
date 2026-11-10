@@ -39,9 +39,13 @@ abstract class TestCase extends BaseTestCase
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
     }
 
+    /**
+     * Nome fisso: con un nome casuale (faker it_CH) l'amministratore può chiamarsi come un
+     * cliente del test, per esempio "Rossi", e far fallire a caso un assertDontSee.
+     */
     protected function admin(array $attributes = []): User
     {
-        return User::factory()->admin()->create($attributes);
+        return User::factory()->admin()->create($attributes + ['first_name' => 'Amministratore', 'last_name' => 'Diprova']);
     }
 
     protected function client(array $attributes = []): User
