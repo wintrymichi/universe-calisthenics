@@ -43,6 +43,7 @@ final class Blueprints
             'allenatori' => ['label' => 'Allenatori', 'help' => 'Gli allenatori presi da "Allenatori".'],
             'galleria' => ['label' => 'Galleria di foto', 'help' => 'Più foto con didascalia.'],
             'contatti' => ['label' => 'Dove siamo e contatti', 'help' => 'Indirizzo, come arrivare e orari di apertura, presi da "Contatti e impostazioni".'],
+            'modulo' => ['label' => 'Modulo per scriverci', 'help' => 'Il modulo con cui i visitatori mandano un messaggio alla palestra. I messaggi arrivano in "Messaggi".'],
             'domande' => ['label' => 'Domande frequenti', 'help' => 'Domande e risposte.'],
             'invito' => ['label' => 'Riquadro scuro', 'help' => 'Un breve messaggio in evidenza, con un link.'],
         ];
@@ -107,6 +108,10 @@ final class Blueprints
                 Field::image('immagine', 'Foto'),
                 Field::checkbox('mostra_apertura', 'Mostra gli orari di apertura', default: true),
             ],
+            'modulo' => [
+                Field::text('titolo', 'Titolo', max: 90, help: 'Se resta vuoto: "Scrivici".'),
+                Field::textarea('testo', 'Testo sopra il modulo', max: 400),
+            ],
             'domande' => [
                 Field::text('titolo', 'Titolo', max: 90),
                 Field::repeater('voci', 'Domande', [
@@ -166,6 +171,7 @@ final class Blueprints
             ], maxItems: 6, blankRows: 1),
             Field::lines('comprende', 'Cosa comprende'),
             Field::textarea('condizioni', 'Condizioni', max: 1200, help: 'Rinnovo, sospensione, disdetta, validità.'),
+            Field::text('nastro', 'Scritta in evidenza', max: 30, help: 'Facoltativa, per esempio "Il più scelto". Se la scrivi, il riquadro sul sito è messo in risalto.'),
             Field::checkbox('visibile', 'Visibile sul sito', default: true),
             Field::checkbox('da_verificare', 'Da verificare', help: 'Sul sito compare l\'avviso "da verificare" finché non togli la spunta.'),
         ];
@@ -221,6 +227,7 @@ final class Blueprints
             Field::text('cap_citta', 'CAP e località', required: true, max: 80, width: 'half'),
             Field::text('telefono', 'Telefono', max: 40, width: 'half'),
             Field::email('email', 'Email', width: 'half'),
+            Field::email('email_messaggi', 'Email che riceve i messaggi del modulo', help: 'Ogni messaggio scritto con il modulo del sito arriva anche qui. Se resta vuota si usa l\'email qui sopra. I messaggi restano comunque nel pannello, in "Messaggi".'),
             Field::textarea('come_arrivare', 'Come arrivare', max: 600),
             Field::url('mappa_url', 'Link alla mappa'),
             Field::repeater('orari_apertura', 'Orari di apertura', [
@@ -246,17 +253,7 @@ final class Blueprints
             Field::date('starts_on', 'Valida dal'),
             Field::date('ends_on', 'Valida fino al'),
             Field::text('trainer', 'Allenatore', max: 60),
-            Field::textarea('notes', 'Note per il cliente', max: 2000),
-            Field::repeater('days', 'Giorni', [
-                Field::text('name', 'Nome del giorno', max: 60, help: 'Per esempio "Giorno A" o "Lunedì".'),
-                Field::repeater('exercises', 'Esercizi', [
-                    Field::text('name', 'Esercizio', required: true, max: 120),
-                    Field::text('sets', 'Serie', max: 20, width: 'third'),
-                    Field::text('reps', 'Ripetizioni o tempo', max: 30, width: 'third'),
-                    Field::text('rest', 'Recupero', max: 30, width: 'third'),
-                    Field::text('notes', 'Note', max: 200),
-                ], maxItems: 30, blankRows: 2),
-            ], maxItems: 7, blankRows: 1),
+            Field::textarea('notes', 'Note per il cliente', max: 2000, help: 'Facoltative: compaiono sopra il PDF.'),
         ];
     }
 }

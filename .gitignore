@@ -26,3 +26,6 @@ Thumbs.db
 # Foto caricate dal pannello (si salvano nei backup, non nel repository)
 /public/media/*
 !/public/media/.htaccess
+
+# Programmi e dati dell'installazione su Windows (scripts/windows)
+/.windows

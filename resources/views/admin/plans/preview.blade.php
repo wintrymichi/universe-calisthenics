@@ -9,9 +9,9 @@
 @section('content')
     @include('client.plans.workout', [
         'plan' => $preview,
-        'files' => $files,
+        'pdf' => $pdf,
         'heading' => 'h1',
         'label' => 'Scheda di '.$client->fullName(),
-        'fileUrl' => fn ($file) => route('admin.plans.files.show', [$client, $plan, $file]),
+        'pdfUrl' => fn ($file) => route('admin.plans.files.show', [$client, $plan, $file]),
     ])
 @endsection

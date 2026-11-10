@@ -1,5 +1,11 @@
 * text=auto eol=lf
 
+# Gli script per Windows restano con gli a capo di Windows anche nello ZIP scaricato da GitHub;
+# quelli per Linux sempre con gli a capo Unix.
+*.bat -text
+*.ps1 -text
+*.sh text eol=lf
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ContactMessage;
 use App\Models\ContentEntry;
 use App\Models\Media;
 use App\Models\User;
@@ -57,21 +58,21 @@ class AuthorizationTest extends TestCase
         $marco = $this->client();
         $plan = $this->planFor($marco);
         $file = $this->fileFor($plan);
-        $plan->saveDraft([...$plan->published, 'files' => [$file->getKey()]]);
+        $plan->saveDraft([...$plan->published, 'pdf' => $file->getKey()]);
         $plan->publish($this->admin());
 
         $this->actingAs($marco);
-        $this->get(route('client.plans.show', $plan))->assertOk();
-        $this->get(route('client.plans.files.show', [$plan, $file]))->assertOk();
+        $this->get(route('client.plans.show', $plan))->assertOk()->assertSee(route('client.plans.pdf', $plan));
+        $this->get(route('client.plans.pdf', $plan))->assertOk();
 
         // Stessi indirizzi, ma con l'account di un altro cliente: la scheda per lui non esiste.
         $this->actingAs($lara);
         $this->get(route('client.plans.show', $plan))->assertNotFound();
-        $this->get(route('client.plans.files.show', [$plan, $file]))->assertNotFound();
+        $this->get(route('client.plans.pdf', $plan))->assertNotFound();
         $this->get('/area-clienti')->assertOk()->assertDontSee('Ottobre 2026');
     }
 
-    public function test_an_attachment_cannot_be_reached_through_another_plan(): void
+    public function test_a_pdf_of_another_plan_cannot_be_published_through_your_own(): void
     {
         Storage::fake('local');
         $lara = $this->client();
@@ -79,8 +80,12 @@ class AuthorizationTest extends TestCase
         $other = $this->planFor($this->client());
         $foreign = $this->fileFor($other);
 
+        // Anche se una versione citasse l'ID del PDF di un'altra scheda, si cerca solo tra i file di questa.
+        $own->saveDraft([...$own->published, 'pdf' => $foreign->getKey()]);
+        $own->publish($this->admin());
+
         $this->actingAs($lara)
-            ->get(route('client.plans.files.show', [$own, $foreign]))
+            ->get(route('client.plans.pdf', $own))
             ->assertNotFound();
     }
 
@@ -92,15 +97,15 @@ class AuthorizationTest extends TestCase
 
         $published = $this->planFor($lara, ['title' => 'Settembre 2026']);
         $file = $this->fileFor($published);
-        $published->saveDraft([...$published->published, 'title' => 'Titolo nuovo', 'files' => [$file->getKey()]]);
+        $published->saveDraft([...$published->published, 'title' => 'Titolo nuovo', 'pdf' => $file->getKey()]);
 
         $this->actingAs($lara);
         $this->get(route('client.plans.show', $draftOnly))->assertNotFound();
         $this->get('/area-clienti')->assertDontSee('Bozza segreta')->assertDontSee('Titolo nuovo')->assertSee('Settembre 2026');
-        $this->get(route('client.plans.files.show', [$published, $file]))->assertNotFound();
+        $this->get(route('client.plans.pdf', $published))->assertNotFound();
 
         $published->publish($this->admin());
-        $this->get(route('client.plans.files.show', [$published, $file]))->assertOk();
+        $this->get(route('client.plans.pdf', $published))->assertOk();
     }
 
     public function test_admin_urls_check_that_plan_and_attachment_belong_together(): void
@@ -127,10 +132,10 @@ class AuthorizationTest extends TestCase
         $lara = $this->client();
         $plan = $this->planFor($lara);
         $file = $this->fileFor($plan);
-        $plan->saveDraft([...$plan->published, 'files' => [$file->getKey()]]);
+        $plan->saveDraft([...$plan->published, 'pdf' => $file->getKey()]);
         $plan->publish($this->admin());
 
-        $response = $this->actingAs($lara)->get(route('client.plans.files.show', [$plan, $file]));
+        $response = $this->actingAs($lara)->get(route('client.plans.pdf', $plan));
 
         $response->assertOk()
             ->assertHeader('X-Content-Type-Options', 'nosniff')
@@ -194,6 +199,9 @@ class AuthorizationTest extends TestCase
         $media = new Media(['original_name' => 'foto', 'alt' => '', 'width' => 10, 'height' => 10, 'variants' => []]);
         $media->id = '01jaaaaaaaaaaaaaaaaaaaaaaa';
         $media->save();
+        $membership = $client->memberships()->create(['kind' => 'entries', 'name' => '10 ingressi', 'entries_total' => 10, 'starts_on' => '2026-10-01']);
+        $membershipEntry = $membership->entries()->create(['used_on' => '2026-10-02']);
+        $message = ContactMessage::create(['name' => 'Chi scrive', 'email' => 'chi@example.test', 'interest' => 'altro', 'message' => 'Messaggio di prova.']);
 
         return [[
             'client' => $client->getKey(),
@@ -207,6 +215,9 @@ class AuthorizationTest extends TestCase
             'collection' => 'abbonamenti',
             'item' => 'voce',
             'media' => $media->getKey(),
+            'membership' => $membership->getKey(),
+            'membershipEntry' => $membershipEntry->getKey(),
+            'message' => $message->getKey(),
             'admin' => User::factory()->admin()->create()->getKey(),
         ]];
     }

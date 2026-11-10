@@ -15,7 +15,7 @@ Route::middleware(['auth', 'role:client', 'password.changed', 'no-store'])
     ->group(function () {
         Route::get('/', [WorkoutPlanController::class, 'index'])->name('plans.index');
         Route::get('/schede/{plan}', [WorkoutPlanController::class, 'show'])->name('plans.show');
-        Route::get('/schede/{plan}/allegati/{file}', [WorkoutPlanController::class, 'download'])->name('plans.files.show');
+        Route::get('/schede/{plan}/pdf', [WorkoutPlanController::class, 'pdf'])->name('plans.pdf');
         Route::get('/i-miei-dati', DataExportController::class)
             ->middleware('throttle:sensitive')
             ->name('export');

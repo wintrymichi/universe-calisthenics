@@ -3,6 +3,7 @@
 namespace App\Services\Audit;
 
 use App\Models\AuditLog;
+use App\Models\Membership;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,7 @@ class AuditLogger
         $actor ??= auth()->user();
         $clientId = $client?->getKey() ?? match (true) {
             $subject instanceof User && $subject->isClient() => $subject->getKey(),
-            $subject instanceof WorkoutPlan => $subject->client_id,
+            $subject instanceof WorkoutPlan, $subject instanceof Membership => $subject->client_id,
             default => null,
         };
 

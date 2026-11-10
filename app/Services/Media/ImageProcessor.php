@@ -9,7 +9,8 @@ use App\Services\Audit\AuditLogger;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Decoders\FilePathImageDecoder;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 
 /**
@@ -22,7 +23,6 @@ class ImageProcessor
 {
     public const WIDTHS = [480, 960, 1600];
 
-    /** Vale anche per le foto allegate alle schede (PlanFileStorage). */
     public const MAX_PIXELS = 30_000_000;
 
     public function __construct(private AuditLogger $audit) {}
@@ -67,8 +67,8 @@ class ImageProcessor
     {
         self::raiseMemoryLimit();
 
-        $manager = ImageManager::gd(autoOrientation: true, decodeAnimation: false, strip: true);
-        $image = $manager->read($file->getRealPath(), FilePathImageDecoder::class);
+        $manager = new ImageManager(Driver::class, autoOrientation: true, decodeAnimation: false, strip: true);
+        $image = $manager->decodePath($file->getRealPath());
 
         $id = strtolower((string) Str::ulid());
         $disk = Storage::disk('media');
@@ -78,7 +78,7 @@ class ImageProcessor
 
         foreach ($targets as $width) {
             $path = $id.'/'.$width.'.webp';
-            $encoded = (clone $image)->scaleDown(width: $width)->toWebp(quality: 80);
+            $encoded = (clone $image)->scaleDown(width: $width)->encodeUsingFormat(Format::WEBP, quality: 80);
             $disk->put($path, (string) $encoded);
             $variants[$width] = 'media/'.$path;
         }

@@ -23,5 +23,6 @@
             @yield('content')
         </div>
     </main>
+    @include('partials.site-footer')
 </body>
 </html>

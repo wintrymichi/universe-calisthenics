@@ -7,6 +7,9 @@
 | Nome, cognome, email, password (solo l'hash), data dell'ultimo accesso | Clienti e amministratori | Dare accesso all'area clienti e al pannello | Database, tabella `users` | Finché l'account esiste |
 | Segreto 2FA e codici di recupero (cifrati) | Amministratori | Verifica in due passaggi | Database | Finché la 2FA è attiva |
 | Schede di allenamento, versioni precedenti e allegati | Clienti | Il servizio per cui il cliente si è iscritto | Database e `storage/app/private` | Finché il cliente esiste |
+| Abbonamento (piano, tipo, date, numero di entrate) e giorno di ogni entrata usata, con chi l'ha registrata | Clienti | Sapere fino a quando vale l'abbonamento e quante entrate restano | Database, tabelle `memberships` e `membership_entries` | Finché il cliente esiste |
+| Messaggi del modulo di contatto: nome, email, messaggio, e se indicati telefono e oggetto; chi li ha letti | Chi scrive alla palestra dal sito | Rispondere | Database, tabella `contact_messages`, e la casella email che riceve gli avvisi | 12 mesi nel pannello (`CONTACT_RETENTION_MONTHS`, comando `uc:pulisci-messaggi`); nella casella email lo decide la palestra |
+| Contatori degli invii del modulo di contatto (impronta cifrata dell'IP, non l'IP) | Chi scrive dal sito | Fermare lo spam | Cache nel database | Al massimo un giorno |
 | Registro attività: chi, cosa, quando, IP | Clienti e amministratori | Sicurezza e tracciabilità delle modifiche | Database, tabella `audit_logs` | 12 mesi (`AUDIT_RETENTION_DAYS`); senza nome e senza IP del cliente dopo la sua cancellazione |
 | Sessione: IP, browser, contenuto cifrato | Chi apre accesso, area clienti o pannello | Restare collegati | Database, tabella `sessions` | Fino all'uscita o dopo 120 minuti di inattività (30 per gli amministratori) |
 | Cookie di sessione | Come sopra | Restare collegati, proteggere i moduli | Browser | Fino alla chiusura della sessione |
@@ -17,7 +20,9 @@
 | Log degli errori | Nessuno in particolare; mai password | Correggere i guasti | `storage/logs` | 30 giorni (`LOG_DAILY_DAYS`) |
 | Backup cifrati di tutto quanto sopra | Tutti | Recupero dopo un guasto | `BACKUP_LOCAL_PATH` | Circa 6 mesi (vedi [backup.md](backup.md)) |
 
-Chi visita il sito pubblico senza accedere non riceve cookie e non lascia una sessione nel database.
+Chi visita il sito pubblico senza accedere non riceve cookie e non lascia una sessione nel database,
+nemmeno quando manda un messaggio con il modulo di contatto: il modulo non usa la sessione e con il
+messaggio non si salva l'indirizzo IP.
 Non ci sono statistiche, pubblicità, mappe incorporate o caratteri tipografici di servizi esterni. Il
 server dell'hosting registra comunque IP e pagine richieste nei propri log: per quanto tempo lo decide
 l'hosting e va scritto nell'informativa.
@@ -32,8 +37,8 @@ sulla salute, la palestra deve avere il consenso del cliente.
 
 ## Esportazione dei dati
 
-- Il cliente, dall'area clienti, usa «Scarica i miei dati»: riceve uno ZIP con `dati.json` (account e
-  schede pubblicate) e gli allegati.
+- Il cliente, dall'area clienti, usa «Scarica i miei dati»: riceve uno ZIP con `dati.json` (account,
+  abbonamenti con i giorni delle entrate e schede pubblicate) e gli allegati.
 - Un amministratore può fare lo stesso dalla scheda del cliente con «Scarica i suoi dati», per esempio
   se il cliente lo chiede per email.
 - Le bozze non ancora pubblicate e il registro attività non sono nell'esportazione; se il cliente li
@@ -43,7 +48,7 @@ sulla salute, la palestra deve avere il consenso del cliente.
 
 1. Nel pannello: «Clienti e schede», il cliente, «Elimina il cliente…».
 2. Servono la propria password e l'email del cliente scritta per esteso.
-3. Si cancellano subito account, schede, versioni, allegati, sessioni e link per la password. Nel
+3. Si cancellano subito account, abbonamenti con le entrate, schede, versioni, allegati, sessioni e link per la password. Nel
    registro attività gli eventi restano (chi ha fatto cosa e quando), ma senza il nome del cliente, senza
    i titoli delle sue schede e senza i suoi IP.
 4. I dati restano solo nei backup cifrati, che si cancellano da soli entro circa 6 mesi.
@@ -54,14 +59,30 @@ palestra e va scritto nell'informativa.
 
 ## L'informativa sulla privacy
 
-La pagina `/privacy` si modifica dal pannello («Pagine», «Privacy»). Sono da completare, e sul sito
-sono segnati in rosso:
+La pagina `/privacy` si modifica dal pannello («Pagine», «Privacy»). Il link è nel piè di pagina del
+sito, dell'area clienti e delle pagine di accesso. Il testo fa riferimento alla LPD svizzera (e al GDPR
+per chi abita nell'UE) e segue la tabella qui sopra: se cambia cosa salva il sito, va aggiornato anche
+il testo. Non è una consulenza legale: prima di andare online è meglio farlo rileggere a un esperto.
 
-- chi è il titolare del trattamento (persona o società);
+Sono da completare, e sul sito sono segnati in rosso:
+
+- chi è il titolare del trattamento (persona o ragione sociale, eventuale numero IDI);
+- se c'è un consulente per la protezione dei dati o un rappresentante nell'UE;
 - il fornitore di hosting e il paese dei server, e per quanti giorni tiene i log;
-- il servizio che spedisce le email;
+- il servizio che spedisce le email e il paese dei server;
+- se un fornitore è fuori da Svizzera e SEE, quale garanzia si usa (per esempio clausole contrattuali standard);
+- come la palestra raccoglie il consenso per le indicazioni sulla salute nelle schede;
+- per quanto tempo si tengono le email e i messaggi ricevuti nella casella della palestra e sui social
+  (nel pannello i messaggi del modulo si cancellano dopo 12 mesi: se cambia `CONTACT_RETENTION_MONTHS`,
+  va cambiato anche il testo);
 - dopo quanto tempo dalla fine dell'abbonamento si cancellano gli account;
 - la data di pubblicazione.
+
+Su un sito già installato l'aggiornamento sostituisce il testo dell'informativa solo se nessuno l'ha
+ancora modificato dal pannello (migrazioni `2026_10_23_000200_update_privacy_page` e, per il modulo di
+contatto, `2026_11_04_000200_add_contact_form_to_site`); la versione precedente resta tra le versioni
+della pagina. Se il testo era già stato modificato, i paragrafi sul modulo di contatto vanno aggiunti a
+mano: il testo nuovo è in `database/seeders/ContentSeeder.php`.
 
 ## Cosa resta da fare alla palestra
 

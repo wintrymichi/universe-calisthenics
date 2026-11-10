@@ -7,12 +7,27 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # PHPUnit 13 e symfony/html-sanitizer 8 richiedono PHP >= 8.4.1, mentre la CI
+    # e il server sono su PHP 8.3: le loro versioni major si ignorano finché il
+    # progetto resta su PHP 8.3. Minor e patch (anche di sicurezza) arrivano lo stesso.
+    # Quando si passa a PHP 8.4, togliere questo blocco.
+    ignore:
+      - dependency-name: phpunit/phpunit
+        update-types: ["version-update:semver-major"]
+      - dependency-name: symfony/html-sanitizer
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # I pacchetti tiptap sono fissati a versioni esatte e devono restare allineati:
+    # aggiornati uno alla volta npm dà ERESOLVE, quindi arrivano in un'unica PR.
+    groups:
+      tiptap:
+        patterns:
+          - "@tiptap/*"
 
   - package-ecosystem: github-actions
     directory: /

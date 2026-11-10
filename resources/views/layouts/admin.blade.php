@@ -1,5 +1,6 @@
 @php
     $user = auth()->user();
+    $unreadMessages = \App\Models\ContactMessage::unread()->count();
     $nav = [
         'Sito' => [
             ['Panoramica', route('admin.dashboard'), 'admin.dashboard'],
@@ -11,7 +12,9 @@
             ['Contatti e impostazioni', route('admin.settings.edit'), 'admin.settings.*'],
         ],
         'Persone' => [
-            ['Clienti e schede', route('admin.clients.index'), 'admin.clients.*|admin.plans.*'],
+            [$unreadMessages ? 'Messaggi ('.$unreadMessages.' da leggere)' : 'Messaggi', route('admin.messages.index'), 'admin.messages.*'],
+            ['Clienti e schede', route('admin.clients.index'), 'admin.clients.*|admin.plans.*|admin.memberships.*'],
+            ['Entrate', route('admin.entries.index'), 'admin.entries.*'],
             ['Amministratori', route('admin.admins.index'), 'admin.admins.*'],
             ['Registro attività', route('admin.audit.index'), 'admin.audit.*'],
         ],
@@ -22,6 +25,7 @@
         return request()->routeIs(...explode('|', $routes))
             && ($param === null || request()->route('collection') === $param);
     };
+    $currentLabel = collect($nav)->flatten(1)->first(fn ($item) => $isCurrent($item[2]))[0] ?? null;
 @endphp
 <!DOCTYPE html>
 <html lang="it">
@@ -52,15 +56,16 @@
         </div>
     </header>
     <div class="admin-layout">
+        {{-- Sul telefono il menu è chiuso in una tendina che dice dove sei; dal computer è la colonna a sinistra. --}}
+        <details class="admin-menu">
+            <summary>
+                <span class="admin-menu__label">Menu</span>
+                <span class="admin-menu__current">{{ $currentLabel ?? 'Scegli una sezione' }}</span>
+            </summary>
+            @include('admin.partials.nav-list', ['label' => 'Pannello'])
+        </details>
         <nav class="admin-nav" aria-label="Pannello">
-            <ul>
-                @foreach ($nav as $group => $items)
-                    <li class="admin-nav__group" aria-hidden="true">{{ $group }}</li>
-                    @foreach ($items as [$label, $href, $pattern])
-                        <li><a href="{{ $href }}" @if ($isCurrent($pattern)) aria-current="page" @endif>{{ $label }}</a></li>
-                    @endforeach
-                @endforeach
-            </ul>
+            @include('admin.partials.nav-list')
         </nav>
         <main id="contenuto" class="admin-main">
             @hasSection('crumbs')

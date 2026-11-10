@@ -23,7 +23,7 @@
         <p class="empty">{{ Text::inline('[Orari dei corsi da inserire]') }}</p>
     @else
         <div class="table-scroll">
-            <table class="data-table @if ($columns > 3) data-table--wide @endif">
+            <table class="data-table data-table--stack data-table--schedule @if ($columns > 3) data-table--wide @endif">
                 <caption class="visually-hidden">Lezioni di ogni settimana, per giorno</caption>
                 <thead>
                     <tr>
@@ -43,9 +43,9 @@
                             <tr>
                                 <td class="mono">{{ $lesson['inizio'] ?? '' }}–{{ $lesson['fine'] ?? '' }}</td>
                                 <td class="strong">{{ Text::inline($lesson['corso'] ?? '') }}</td>
-                                @if ($hasTrainer)<td>{{ $lesson['istruttore'] ?? '' }}</td>@endif
-                                @if ($hasSeats)<td class="num">{{ $lesson['posti'] ?? '' }}</td>@endif
-                                @if ($hasNotes)<td>{{ Text::inline($lesson['note'] ?? '') }}</td>@endif
+                                @if ($hasTrainer)<td data-label="Allenatore">{{ $lesson['istruttore'] ?? '' }}</td>@endif
+                                @if ($hasSeats)<td class="num" data-label="Posti">{{ $lesson['posti'] ?? '' }}</td>@endif
+                                @if ($hasNotes)<td data-label="Note">{{ Text::inline($lesson['note'] ?? '') }}</td>@endif
                             </tr>
                         @endforeach
                     </tbody>

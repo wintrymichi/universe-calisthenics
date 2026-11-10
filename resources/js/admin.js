@@ -4,11 +4,9 @@ import StarterKit from '@tiptap/starter-kit';
 /*
  * Pannello di gestione. Tutto funziona anche senza JavaScript; qui ci sono solo
  * la conferma prima delle azioni delicate, l'avviso per le modifiche non salvate,
- * la sessione tenuta aperta mentre si scrive e l'editor di testo al posto del campo HTML.
+ * la sessione tenuta aperta mentre si scrive, l'editor di testo al posto del campo HTML
+ * e i valori proposti nel modulo dell'abbonamento.
  */
-
-// Sul telefono il menu scorre in orizzontale: si porta in vista la voce della pagina aperta.
-document.querySelector('.admin-nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
 document.addEventListener('submit', (event) => {
     const form = event.target;
@@ -254,4 +252,101 @@ document.querySelectorAll('textarea[data-richtext]').forEach((textarea) => {
 
     editor.on('selectionUpdate', refresh);
     editor.on('transaction', refresh);
+});
+
+/*
+ * Abbonamento di un cliente: il numero di entrate si vede solo per gli abbonamenti a entrate.
+ * Scegliendo un piano il modulo propone tipo, entrate e data di fine dalla sua «Durata»
+ * («20 ingressi», «12 mesi»); i valori restano modificabili.
+ */
+const isoDate = (date) => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+].join('-');
+
+// L'abbonamento vale fino al giorno prima della stessa data: dal 15.01 per 1 mese → 14.02.
+// Se quel giorno nel mese di arrivo non esiste, vale fino all'ultimo del mese: dal 31.01 → 28/29.02.
+const endDate = (startValue, months, days) => {
+    const [year, month, day] = startValue.split('-').map(Number);
+    let end;
+
+    if (months) {
+        const last = new Date(year, month - 1 + months + 1, 0).getDate();
+
+        if (day > last) {
+            return isoDate(new Date(year, month - 1 + months, last));
+        }
+
+        end = new Date(year, month - 1 + months, day);
+    } else {
+        end = new Date(year, month - 1, day + days);
+    }
+
+    end.setDate(end.getDate() - 1);
+
+    return isoDate(end);
+};
+
+document.querySelectorAll('[data-membership-fields]').forEach((box) => {
+    const plan = box.querySelector('[data-membership-plan]');
+    const kind = box.querySelector('[data-membership-kind]');
+    const start = box.querySelector('[data-membership-start]');
+    const end = box.querySelector('[data-membership-end]');
+    const entryFields = box.querySelectorAll('[data-membership-only]');
+    const entries = box.querySelector('[data-membership-only] input');
+    let proposedEnd = null;
+
+    const showFields = () => {
+        if (kind) {
+            entryFields.forEach((field) => {
+                field.hidden = field.dataset.membershipOnly !== kind.value;
+            });
+        }
+    };
+
+    const proposeEnd = () => {
+        const option = plan?.selectedOptions[0];
+        const months = Number(option?.dataset.months || 0);
+        const days = Number(option?.dataset.days || 0);
+
+        // Si propone solo se la data di fine è vuota o l'aveva proposta il modulo stesso.
+        if (!start?.value || !end || (!months && !days) || (end.value && end.value !== proposedEnd)) {
+            return;
+        }
+
+        proposedEnd = endDate(start.value, months, days);
+        end.value = proposedEnd;
+    };
+
+    plan?.addEventListener('change', () => {
+        const option = plan.selectedOptions[0];
+
+        if (kind && option?.dataset.kind) {
+            kind.value = option.dataset.kind;
+        }
+
+        if (entries && option?.dataset.entries) {
+            entries.value = option.dataset.entries;
+        }
+
+        if (end && end.value === proposedEnd) {
+            end.value = '';
+            proposedEnd = null;
+        }
+
+        showFields();
+        proposeEnd();
+    });
+
+    kind?.addEventListener('change', showFields);
+    start?.addEventListener('change', () => {
+        if (end && end.value === proposedEnd) {
+            end.value = '';
+            proposedEnd = null;
+            proposeEnd();
+        }
+    });
+
+    showFields();
 });

@@ -1,4 +1,5 @@
 @import './base.css';
+@import './motion.css';
 
 /* ---------- Intestazione e piè di pagina ---------- */
 
@@ -39,6 +40,19 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+/* Nelle pagine corte (contatti, area clienti, accesso) il piede resta in fondo allo schermo
+   invece di lasciare una striscia bianca sotto. */
+body:has(> .site-footer) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body:has(> .site-footer) > main {
+    flex: 1 0 auto;
+    width: 100%;
 }
 
 .site-header {
@@ -108,7 +122,7 @@
 
 .site-nav .site-nav__cta {
     padding: 10px 14px;
-    background: var(--ink);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -199,7 +213,7 @@
     position: relative;
     flex: 999 1 560px;
     min-width: 0;
-    min-height: 420px;
+    min-height: clamp(420px, 34vw, 680px);
     display: flex;
     align-items: flex-end;
     background: var(--stone);
@@ -219,7 +233,7 @@
 
 .opening__title {
     position: relative;
-    max-width: 580px;
+    max-width: max(580px, 36vw);
     padding: 20px 24px 0 0;
     background: var(--paper);
 }
@@ -227,7 +241,7 @@
 .opening__title h1 {
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: clamp(52px, 11vw, 88px);
+    font-size: clamp(52px, 11vw, min(128px, max(88px, 6vw)));
     line-height: 0.88;
     text-transform: uppercase;
 }
@@ -238,7 +252,7 @@
 }
 
 .week {
-    flex: 1 1 300px;
+    flex: 1 1 clamp(300px, 24vw, 440px);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -340,17 +354,23 @@
 }
 
 .text-block {
-    max-width: 760px;
+    max-width: var(--measure);
 }
 
 .text-block .section__title {
     margin-bottom: 16px;
 }
 
-/* Tabelle (orari, abbonamenti in breve) */
+/* Tabelle (orari, abbonamenti in breve): su schermi molto larghi non arrivano da un bordo all'altro,
+   così l'occhio segue la riga dal nome al prezzo; il titolo della sezione si allinea alla tabella. */
 .table-scroll {
+    max-width: max(1100px, 75%);
     overflow-x: auto;
     border-top: var(--rule);
+}
+
+.section:has(> .table-scroll) > .section__head {
+    max-width: max(1100px, 75%);
 }
 
 .data-table {
@@ -380,6 +400,13 @@
     padding-left: 0;
 }
 
+/* Dal computer la riga sotto il mouse si colora appena: aiuta a seguirla fino al prezzo. */
+@media (hover: hover) {
+    .data-table tbody tr:has(td):hover {
+        background: var(--paper-soft);
+    }
+}
+
 .data-table .num {
     font-family: var(--font-mono);
     text-align: right;
@@ -400,6 +427,102 @@
     min-width: 640px;
 }
 
+.data-table .price-alt__amount {
+    white-space: nowrap;
+}
+
+/* Sul telefono le tabelle di abbonamenti e orari non scorrono di lato (la colonna di destra
+   restava tagliata): ogni riga diventa un blocco a due colonne, con il resto sotto il nome. */
+@media (max-width: 599px) {
+    .data-table--stack,
+    .data-table--stack tbody {
+        display: block;
+    }
+
+    .data-table--stack.data-table--wide {
+        min-width: 0;
+    }
+
+    .data-table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .data-table--stack tr {
+        display: grid;
+        column-gap: 16px;
+        row-gap: 4px;
+        padding: 14px 0;
+        border-bottom: var(--line);
+    }
+
+    .data-table--stack td {
+        min-width: 0;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .data-table--stack td[data-label]:empty {
+        display: none;
+    }
+
+    .data-table--stack td[data-label] {
+        font-size: 14px;
+        text-align: left;
+    }
+
+    .data-table--stack td[data-label]::before {
+        content: attr(data-label) ': ';
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-transform: uppercase;
+    }
+
+    .data-table--plans tr {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .data-table--plans td.num {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        max-width: 55vw;
+        white-space: normal;
+    }
+
+    .data-table--plans .plan-duration {
+        grid-column: 1;
+        color: var(--ink-soft);
+        font-size: 14px;
+    }
+
+    .data-table--schedule tr {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .data-table--schedule tr:has(th[scope='rowgroup']) {
+        display: block;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .data-table--schedule th[scope='rowgroup'] {
+        display: block;
+    }
+
+    .data-table--schedule td:first-child {
+        grid-row: 1;
+        white-space: nowrap;
+    }
+
+    .data-table--schedule td:not(:first-child) {
+        grid-column: 2;
+    }
+}
+
 .schedule-day th[scope='rowgroup'] {
     padding-top: 22px;
     font-family: var(--font-display);
@@ -416,6 +539,8 @@
 
 .plan-group__title {
     margin-bottom: 4px;
+    padding-bottom: 6px;
+    border-bottom: var(--rule);
     font-family: var(--font-mono);
     font-weight: 600;
     font-size: 14px;
@@ -425,70 +550,150 @@
 .plans {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    gap: 0 40px;
-    border-top: var(--rule);
+    gap: 24px;
+    margin-top: 16px;
 }
 
+/* Riquadro di un abbonamento: bordo pieno, prezzo in alto, timbro in fondo. */
 .plan {
-    padding: 22px 0;
-    border-bottom: var(--line);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 22px 22px;
+    background: var(--paper);
+    border: var(--line);
+    border-top: 6px solid var(--ink);
 }
 
-.plan__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
+.plan--featured {
+    border: 2px solid var(--blue);
+    border-top: 6px solid var(--blue);
+    background: var(--paper-soft);
+}
+
+.plan__ribbon {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    padding: 3px 10px;
+    background: var(--blue);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 
 .plan__name {
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: 32px;
+    font-size: 30px;
+    line-height: 1.05;
     text-transform: uppercase;
+}
+
+.plan__meta {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.plan__pricing {
+    padding: 14px 0;
+    border-top: var(--line);
+    border-bottom: var(--line);
 }
 
 .plan__price {
     font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 22px;
-    white-space: nowrap;
+    font-size: 30px;
+    line-height: 1.1;
 }
 
-.plan__meta {
-    margin-top: 2px;
-    font-family: var(--font-mono);
-    font-size: 13px;
+.plan__price-label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 500;
     text-transform: uppercase;
+    color: var(--ink-soft);
 }
 
-.plan__desc {
-    margin-top: 10px;
-}
-
-.plan__details {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    gap: 8px 12px;
-    margin-top: 14px;
+.plan__alt {
+    margin-top: 6px;
+    padding: 0;
+    list-style: none;
     font-size: 15px;
 }
 
-.plan__details dt {
-    font-weight: 700;
+.plan__alt strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
 }
 
-.plan__details dd {
-    margin: 0;
+.plan__label {
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
 }
 
-.plan__details ul {
+.plan__includes {
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+}
+
+.plan__includes li {
+    position: relative;
+    padding-left: 22px;
+}
+
+.plan__includes li + li {
+    margin-top: 4px;
+}
+
+.plan__includes li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.45em;
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--blue);
+    border-bottom: 2px solid var(--blue);
+    transform: rotate(-45deg);
+}
+
+.plan__instalments {
     padding-left: 1.1em;
+    font-size: 15px;
+}
+
+.plan__conditions {
+    font-size: 15px;
+}
+
+.plan__conditions summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--blue);
+}
+
+.plan__conditions p {
+    margin-top: 6px;
+}
+
+.plan__foot {
+    margin-top: auto;
 }
 
 .plan .stamp {
-    margin-top: 12px;
     font-size: 12px;
 }
 
@@ -531,6 +736,44 @@
 
 .trainer__body p {
     margin-top: 6px;
+}
+
+/* Sul telefono la foto resta accanto al nome, più piccola, invece di stare da sola su una riga
+   con mezzo schermo vuoto accanto. */
+@media (max-width: 599px) {
+    .trainers {
+        gap: 28px;
+    }
+
+    .trainer {
+        flex-wrap: nowrap;
+        gap: 16px;
+    }
+
+    .trainer__photo {
+        width: 112px;
+    }
+
+    .trainer__photo img,
+    .trainer__photo .photo-placeholder {
+        width: 112px;
+        height: 140px;
+    }
+
+    .trainer__photo .photo-placeholder {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .trainer__body {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .trainer__body h3 {
+        font-size: 28px;
+        overflow-wrap: anywhere;
+    }
 }
 
 /* Galleria */
@@ -579,8 +822,33 @@
     margin-top: 12px;
 }
 
+.contact__text {
+    max-width: var(--measure);
+}
+
 .contact__media {
     flex: 2 1 480px;
+}
+
+/* Senza foto, dal computer gli orari di apertura vanno accanto all'indirizzo invece che sotto. */
+@media (min-width: 960px) {
+    .contact:not(:has(.contact__media)) .contact__info {
+        display: grid;
+        grid-template-columns: minmax(0, var(--measure)) minmax(300px, 560px);
+        column-gap: clamp(40px, 6vw, 120px);
+        align-content: start;
+    }
+
+    .contact:not(:has(.contact__media)) .contact__info > * {
+        grid-column: 1;
+    }
+
+    .contact:not(:has(.contact__media)) .contact__info > .hours {
+        grid-column: 2;
+        grid-row: 2 / span 10;
+        align-self: start;
+        margin-top: 0;
+    }
 }
 
 .contact__media img,
@@ -591,7 +859,61 @@
     object-fit: cover;
 }
 
+/* ---------- Modulo per scriverci ---------- */
+
+.contact-form {
+    max-width: 880px;
+}
+
+.contact-form__intro {
+    margin-bottom: 20px;
+}
+
+.contact-form__intro .section__title {
+    margin-bottom: 12px;
+}
+
+.contact-form .notice {
+    margin-bottom: 20px;
+}
+
+.contact-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 18px 24px;
+}
+
+.contact-form__wide {
+    grid-column: 1 / -1;
+}
+
+.contact-form .required-mark {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.contact-form [aria-invalid='true'] {
+    border-color: var(--red);
+}
+
+.contact-form__privacy {
+    margin-top: 20px;
+    max-width: var(--measure);
+    color: var(--ink-soft);
+    font-size: 15px;
+}
+
+/* Fuori dallo schermo, non display:none: alcuni programmi saltano i campi nascosti così. */
+.contact-form__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 .hours {
+    max-width: 560px;
     margin-top: 20px;
     font-family: var(--font-mono);
     font-size: 15px;
@@ -667,15 +989,29 @@
 }
 
 .faq details > div {
-    max-width: 760px;
+    max-width: var(--measure);
     padding-bottom: 18px;
 }
 
-/* Riquadro scuro */
+/* Riquadro blu */
 .callout {
-    background: var(--ink);
+    background: var(--blue);
     color: var(--paper);
     padding: 28px var(--gutter);
+}
+
+/* Sul blu il rosso dei segnaposto non si legge: diventa un'etichetta rossa con il testo bianco. */
+.callout mark.todo {
+    padding: 0 0.15em;
+    background: var(--red);
+    color: var(--paper);
+}
+
+/* Sui fondi colorati l'anello blu del focus non si vede: diventa bianco. */
+.preview-bar :focus-visible,
+.callout :focus-visible,
+.site-footer :focus-visible {
+    outline-color: var(--paper);
 }
 
 .callout h2 {
@@ -777,6 +1113,63 @@
     margin-bottom: 20px;
 }
 
+/* Area clienti: l'abbonamento */
+.membership-card {
+    margin: 12px 0 var(--space);
+    padding: 18px 20px;
+    border: var(--rule);
+    background: var(--paper-soft);
+}
+
+.membership-card--expired,
+.membership-card--used_up {
+    border-color: var(--red);
+}
+
+.membership-card__title {
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(28px, 6vw, 40px);
+    line-height: 0.95;
+    text-transform: uppercase;
+}
+
+.membership-card__big {
+    margin-top: 12px;
+    font-weight: 700;
+    font-size: clamp(22px, 4.5vw, 28px);
+    line-height: 1.15;
+}
+
+.membership-card__big span {
+    font-weight: 500;
+    font-size: 0.7em;
+}
+
+.membership-card--expired .membership-card__big,
+.membership-card--used_up .membership-card__big {
+    color: var(--red);
+}
+
+.membership-card__next {
+    margin-top: 10px;
+}
+
+.membership-card__entries {
+    margin-top: 14px;
+}
+
+.membership-card__entries summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.membership-card__entries ol {
+    margin-top: 8px;
+    padding-left: 28px;
+}
+
 .workout {
     margin-top: 12px;
 }
@@ -813,77 +1206,97 @@
 
 .workout__notes {
     margin-top: 18px;
-    max-width: 760px;
+    max-width: var(--measure);
 }
 
-.workout-day {
-    margin-top: 32px;
+.plan-pdf {
+    margin-top: 28px;
 }
 
-.workout-day__title {
-    font-family: var(--font-display);
-    font-weight: 900;
-    font-size: 30px;
-    text-transform: uppercase;
-    margin-bottom: 8px;
+.plan-pdf__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    padding-bottom: 14px;
 }
 
-.exercises {
-    border-top: var(--rule);
-    padding: 0;
-    list-style: none;
+.plan-pdf__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 260px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
-.exercise {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 2px 10px;
-    padding: 14px 0;
-    border-bottom: var(--line);
+.plan-pdf__name .mono {
+    font-weight: 500;
+    font-size: 14px;
 }
 
-.exercise__num {
-    grid-row: span 3;
+.plan-pdf__icon {
+    flex: none;
+    padding: 4px 6px;
+    background: var(--ink);
+    color: var(--paper);
     font-family: var(--font-mono);
+    font-size: 12px;
     font-weight: 600;
 }
 
-.exercise__name {
-    font-weight: 700;
-    font-size: 18px;
-}
-
-.exercise__dose {
-    font-family: var(--font-mono);
-    font-size: 15px;
-}
-
-.exercise__notes {
-    color: var(--ink-soft);
-    font-size: 15px;
-}
-
-.files {
-    margin-top: 32px;
-}
-
-.files ul {
-    padding: 0;
-    list-style: none;
-    border-top: var(--line);
-}
-
-.files li {
+.plan-pdf__zoom {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 16px;
-    padding: 12px 0;
-    border-bottom: var(--line);
+    align-items: center;
+    gap: 8px;
 }
 
-.files .mono {
+.plan-pdf__zoom[hidden] {
+    display: none;
+}
+
+.plan-pdf__zoom .mono {
+    min-width: 4.5ch;
+    text-align: center;
     font-size: 14px;
+}
+
+.plan-pdf__viewer {
+    border-top: var(--rule);
+    background: var(--paper-deep);
+    overflow-x: auto;
+    container-type: inline-size;
+}
+
+.plan-pdf__status {
+    padding: 40px var(--gutter);
+    text-align: center;
+}
+
+.plan-pdf__pages {
+    --pdf-zoom: 1;
+    --pdf-pad: clamp(8px, 2cqw, 16px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    min-width: 100%;
+    padding: var(--pdf-pad);
+}
+
+.plan-pdf__page {
+    position: relative;
+    width: calc(min(100cqw - 2 * var(--pdf-pad), 980px) * var(--pdf-zoom));
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(13 42 92 / 0.25);
+}
+
+.plan-pdf__page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .history {
@@ -950,23 +1363,12 @@
     font-weight: 600;
 }
 
-@media (min-width: 720px) {
-    .exercise {
-        grid-template-columns: 36px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr);
-        align-items: baseline;
-    }
-
-    .exercise__num {
-        grid-row: auto;
-    }
-}
-
 @media print {
     .site-header,
     .site-footer,
     .client-bar,
     .preview-bar,
-    .files,
+    .plan-pdf,
     .history {
         display: none;
     }

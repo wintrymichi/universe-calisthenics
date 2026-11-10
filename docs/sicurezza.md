@@ -29,7 +29,7 @@ sul server.
 | Requisito | Come è fatto |
 | --- | --- |
 | Permessi controllati sul server a ogni richiesta | Ogni rotta del pannello passa da `auth` e `role:admin`, ogni rotta dell'area clienti da `auth` e `role:client` (`routes/admin.php`, `routes/client.php`, `EnsureRole`). Le azioni delicate chiedono di nuovo la password. Test: `AuthorizationTest` prova da cliente ogni rotta del pannello. |
-| Niente IDOR | Il cliente cerca le schede solo tra le proprie pubblicate (`Client/WorkoutPlanController`): l'ID di un'altra scheda dà 404. Gli allegati si scaricano solo se fanno parte della versione pubblicata di quella scheda. Nel pannello `{client}` è sempre un cliente, `{admin}` sempre un amministratore e la scheda deve appartenere al cliente dell'indirizzo. Test: `AuthorizationTest`. |
+| Niente IDOR | Il cliente cerca le schede solo tra le proprie pubblicate (`Client/WorkoutPlanController`): l'ID di un'altra scheda dà 404. Il PDF si apre solo se è quello della versione pubblicata di quella scheda. Nel pannello `{client}` è sempre un cliente, `{admin}` sempre un amministratore e la scheda deve appartenere al cliente dell'indirizzo. Test: `AuthorizationTest`. |
 | Minimo privilegio, negazione di default | Senza ruolo giusto la risposta è 403; le bozze non sono mai visibili ai clienti; un amministratore non vede l'area clienti. Test: `AuthorizationTest`. |
 
 ## Input e contenuti
@@ -39,22 +39,23 @@ sul server.
 | Validazione sul server di tutti gli input | Ogni campo del pannello ha la sua regola, generata dalla stessa definizione del modulo (`app/Content/Field.php`, `FormSchema.php`): lunghezze, numeri, date, email, scelte ammesse. I link accettano solo `https`, `http`, `mailto`, `tel` e indirizzi interni (`app/Rules/SafeUrl.php`). Test: `ContentTest`, `SafeOutputTest`. |
 | Query parametrizzate | Solo Eloquent e query builder con parametri; l'unica espressione SQL scritta a mano (la ricerca dei clienti) usa i parametri. |
 | HTML dell'editor sanitizzato | symfony/html-sanitizer con elenco chiuso di tag (paragrafi, titoletti, grassetto, corsivo, elenchi, citazioni, link sicuri), sia al salvataggio sia alla visualizzazione (`app/Support/HtmlSanitizer.php`). Il testo semplice viene sempre fatto passare per l'escape. La CSP vieta gli script inline. Test: `ContentTest`, `SafeOutputTest`. |
-| CSRF su ogni azione che modifica dati | Token su ogni modulo e ogni POST, PUT e DELETE; logout solo in POST; cookie SameSite=Strict. Test: `HttpSecurityTest`. |
+| CSRF su ogni azione che modifica dati | Token su ogni modulo e ogni POST, PUT e DELETE; logout solo in POST; cookie SameSite=Strict. Con Laravel 13 (`PreventRequestForgery`) passa senza token anche una richiesta che il browser dichiara dallo stesso sito (`Sec-Fetch-Site: same-origin`, che un altro sito non può impostare). Test: `HttpSecurityTest`. Unica eccezione, il modulo di contatto del sito pubblico: chi lo usa non ha sessione né cookie, quindi un invio da un altro sito non può agire a nome di nessuno; si rifiutano comunque gli invii che il browser segnala come arrivati da un altro sito (`Sec-Fetch-Site`, `Origin`). |
+| Spam dal modulo di contatto | Campo trappola nascosto, ora di apertura del modulo cifrata con la chiave del sito (`app/Support/FormTimer.php`: niente invii senza aver aperto la pagina o entro 3 secondi), limite per IP (3 l'ora, 10 al giorno) e per tutto il sito (200 al giorno), validazione sul server di ogni campo. Il testo dei messaggi si mostra sempre con l'escape e l'email di avviso è solo testo. Test: `ContactFormTest`. |
 
 ## Upload
 
 | Requisito | Come è fatto |
 | --- | --- |
-| Whitelist di tipi e dimensioni | Foto del sito: JPG, PNG, WebP fino a 15 MB e 30 megapixel. Allegati delle schede: PDF, Excel (.xlsx), JPG, PNG, WebP fino a 15 MB, al massimo 20 per scheda. |
-| Controllo del contenuto reale | Firma del file e tipo letto dal server, non dall'estensione. Le foto vengono decodificate e ricodificate (spariscono EXIF e posizione GPS); i file .xlsx devono avere la struttura di un foglio Excel, senza macro e senza contenuti che decompressi diventano enormi (`ImageProcessor`, `PlanFileStorage`). Test: `UploadTest`. |
+| Whitelist di tipi e dimensioni | Foto del sito: JPG, PNG, WebP fino a 15 MB e 30 megapixel. Schede: un solo PDF per versione, fino a 15 MB (al massimo 60 PDF salvati per scheda, contando le versioni precedenti). |
+| Controllo del contenuto reale | Firma del file e tipo letto dal server, non dall'estensione. Le foto vengono decodificate e ricodificate (spariscono EXIF e posizione GPS); i PDF delle schede devono iniziare con `%PDF-`, finire con `%%EOF` ed essere riconosciuti come PDF dal server (`ImageProcessor`, `PlanFileStorage`). Test: `UploadTest`. |
 | Nomi decisi dal server | ID casuale; il nome originale serve solo da etichetta. |
-| Fuori dalla web root, scaricabili solo da chi ne ha diritto | Gli allegati sono in `storage/app/private` e si scaricano solo dai controller: il cliente proprietario (solo se pubblicati) o un amministratore. Il download ha `Content-Disposition: attachment`, `nosniff` e una CSP `sandbox`. Le foto del sito sono pubbliche per natura e stanno in `public/media`, dove il server rifiuta qualunque file che non sia una foto WebP generata dal sito. Test: `AuthorizationTest`, `UploadTest`. |
+| Fuori dalla web root, scaricabili solo da chi ne ha diritto | I PDF delle schede sono in `storage/app/private` e si leggono solo dai controller: il cliente proprietario (solo quello pubblicato) o un amministratore. Si accettano solo PDF veri (estensione, firma, tipo MIME, fine del file), senza JavaScript, azioni Launch o file incorporati. Quest'ultimo controllo cerca i nomi scritti in chiaro: un PDF con nomi in esadecimale o dentro oggetti compressi lo supera, quindi è una difesa in più, non una garanzia (a caricare sono solo gli allenatori, il visualizzatore non esegue script e il download è un attachment). PDF.js non decodifica le immagini JPEG 2000 (servirebbe WebAssembly nella CSP): in quel raro caso la foto resta vuota nella pagina e il cliente usa «Scarica il PDF». La risposta ha sempre `Content-Disposition: attachment`, `nosniff` e una CSP `sandbox`: il visualizzatore nella pagina (PDF.js, eval disattivato) la legge con fetch, il browser non la apre mai come documento. Le foto del sito sono pubbliche per natura e stanno in `public/media`, dove il server rifiuta qualunque file che non sia una foto WebP generata dal sito. Test: `AuthorizationTest`, `UploadTest`. |
 
 ## Trasporto e header
 
 | Requisito | Come è fatto |
 | --- | --- |
-| Solo HTTPS con HSTS | Redirect a HTTPS in `public/.htaccess` (o nella configurazione nginx di [installazione.md](installazione.md)); HSTS di un anno con sottodomini in produzione. |
+| Solo HTTPS con HSTS | Redirect a HTTPS in `public/.htaccess` (o nella configurazione nginx di [installazione.md](installazione.md)); HSTS di un anno con sottodomini in produzione. Per le prove in rete locale `ALLOW_HTTP_LAN=true` fa funzionare il sito in HTTP, ma con `APP_ENV=production` non ha effetto e `uc:controlla` lo segnala da correggere (`app/Support/HttpLan.php`, [installazione-automatica.md](installazione-automatica.md)). Test: `HttpLanTest`. |
 | Content-Security-Policy restrittiva | Tutto da `'self'`, niente `unsafe-inline` né `unsafe-eval`, `object-src 'none'`, `base-uri` e `form-action 'self'`, `frame-ancestors 'none'` (`SecurityHeaders`). I caratteri tipografici sono sul server: nessuna risorsa esterna. |
 | X-Content-Type-Options, Referrer-Policy, clickjacking | `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Permissions-Policy e Cross-Origin-Opener-Policy su ogni pagina; gli stessi header sui file statici via `.htaccess`. Le pagine riservate hanno `Cache-Control: no-store`. Test: `HttpSecurityTest`. |
 
@@ -93,8 +94,9 @@ dal livello `warning`. Test: `AuthenticationTest`, `HttpSecurityTest`.
    quella, ma può soltanto cambiarla e poi attivare la 2FA: il pannello resta chiuso finché non lo fa.
 2. **Copia dei backup fuori dal server.** Oggi i backup restano sullo stesso server, fuori dalla cartella
    pubblica. Una seconda copia altrove (SFTP o storage S3 svizzero) va decisa e configurata: vedi [backup.md](backup.md).
-3. **Informativa sulla privacy.** Mancano titolare del trattamento, fornitore di hosting e di posta, tempo
-   di conservazione dopo la fine dell'abbonamento e data: sono segnati sul sito come «Da completare».
+3. **Informativa sulla privacy.** Mancano titolare del trattamento, fornitori di hosting e di posta (e
+   paese dei server), consenso per i dati sulla salute nelle schede, tempi di conservazione e data: sono
+   segnati sul sito come «Da completare», elenco completo in [privacy.md](privacy.md).
 4. **HSTS.** L'header include i sottodomini; prima di andare online tutti i sottodomini devono avere HTTPS.
    L'iscrizione alla lista «preload» dei browser non è stata chiesta.
 5. **Argon2id.** Se l'hosting non lo supporta, `uc:controlla` lo segnala: in `.env` si mette

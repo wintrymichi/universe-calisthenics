@@ -2,6 +2,7 @@
 
 namespace App\Services\Clients;
 
+use App\Models\Membership;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +13,7 @@ use ZipArchive;
 
 /**
  * Esportazione dei dati di un cliente (diritto di accesso e portabilità, GDPR / LPD):
- * un file ZIP con i dati in JSON e gli allegati delle schede.
+ * un file ZIP con i dati in JSON (account, abbonamenti, schede) e gli allegati delle schede.
  */
 class ClientDataExporter
 {
@@ -48,12 +49,22 @@ class ClientDataExporter
                 'creato_il' => $client->created_at?->toIso8601String(),
                 'ultimo_accesso' => $client->last_login_at?->toIso8601String(),
             ],
+            'abbonamenti' => $client->memberships()->with('entries')->get()->map(fn (Membership $membership) => [
+                'abbonamento' => $membership->title(),
+                'tipo' => $membership->kindLabel(),
+                'dal' => $membership->starts_on?->format('Y-m-d'),
+                'al' => $membership->ends_on?->format('Y-m-d'),
+                'entrate_totali' => $membership->entries_total,
+                'entrate_usate' => $membership->isEntries()
+                    ? $membership->entries->sortBy('used_on')->map(fn ($entry) => $entry->used_on->format('Y-m-d'))->values()->all()
+                    : null,
+            ])->all(),
             'schede' => $plans,
         ];
 
         $zip->addFromString('dati.json', json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $zip->addFromString('LEGGIMI.txt', "Dati di {$client->fullName()} conservati da Universe Calisthenics.\n"
-            ."dati.json contiene l'account e le schede di allenamento; la cartella allegati i file delle schede.\n");
+            ."dati.json contiene l'account, gli abbonamenti con le entrate e le schede di allenamento; la cartella allegati i file delle schede.\n");
         $zip->close();
 
         $name = 'dati-'.Str::slug($client->fullName() ?: 'cliente').'-'.now()->format('Y-m-d').'.zip';
@@ -66,7 +77,7 @@ class ClientDataExporter
 
     private function plan(WorkoutPlan $plan, bool $complete, ZipArchive $zip): array
     {
-        $allowed = $complete ? $plan->files->pluck('id')->all() : $plan->publishedFileIds();
+        $allowed = $complete ? $plan->files->pluck('id')->all() : array_filter([$plan->publishedPdfId()]);
         $files = [];
 
         foreach ($plan->files as $file) {
@@ -99,7 +110,7 @@ class ClientDataExporter
             return null;
         }
 
-        unset($data['files']);
+        unset($data['files'], $data['pdf']);
 
         return $data;
     }

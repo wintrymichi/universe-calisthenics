@@ -5,6 +5,9 @@
  */
 
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     font-size: 16px;
 }
 
@@ -45,53 +48,122 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 16px;
+    gap: 0 18px;
     font-size: 15px;
 }
 
+/* Link piccoli ma con un'area di tocco alta come un dito. */
 .admin-user a,
 .admin-user .btn--link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     color: var(--ink);
 }
 
 .admin-layout {
     display: block;
+    flex: 1 0 auto;
 }
 
-.admin-nav {
-    border-bottom: var(--line);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.admin-nav ul {
-    display: flex;
-    gap: 2px;
+.nav-list {
     margin: 0;
-    padding: 0 var(--gutter);
+    padding: 0;
     list-style: none;
-    white-space: nowrap;
 }
 
-.admin-nav a {
+.nav-list a {
     display: block;
-    padding: 12px 10px;
     color: var(--ink);
     font-weight: 600;
     font-size: 15px;
     text-decoration: none;
 }
 
-.admin-nav a:hover {
+.nav-list a:hover {
     text-decoration: underline;
 }
 
-.admin-nav a[aria-current='page'] {
-    background: var(--ink);
+.nav-list a[aria-current='page'] {
+    background: var(--blue);
     color: var(--paper);
 }
 
-.admin-nav__group {
+.nav-list__group {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+/* Menu del telefono: una riga che dice dove sei; si apre con un tocco. */
+.admin-menu {
+    border-bottom: var(--rule);
+}
+
+.admin-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px var(--gutter);
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-menu__label {
+    padding: 4px 8px;
+    border: 2px solid var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.admin-menu__current {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-menu > summary::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-right: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    transform: translateY(-3px) rotate(45deg);
+}
+
+.admin-menu[open] > summary::after {
+    transform: translateY(3px) rotate(-135deg);
+}
+
+.admin-menu .nav-list {
+    padding-bottom: 10px;
+    border-top: var(--line);
+}
+
+.admin-menu .nav-list a {
+    padding: 12px var(--gutter);
+    border-bottom: 1px solid var(--stone);
+    font-size: 16px;
+}
+
+.admin-menu .nav-list__group {
+    padding: 14px var(--gutter) 4px;
+}
+
+.admin-nav {
     display: none;
 }
 
@@ -103,40 +175,36 @@ body {
 @media (min-width: 980px) {
     .admin-layout {
         display: grid;
-        grid-template-columns: 230px minmax(0, 1fr);
+        grid-template-columns: clamp(230px, 15vw, 280px) minmax(0, 1fr);
     }
 
+    .admin-menu {
+        display: none;
+    }
+
+    /* La colonna del menu arriva in fondo allo schermo anche nelle pagine corte; i rientri restano
+       fissi, così le voci lunghe («Contatti e impostazioni») stanno su una riga anche su schermi larghi. */
     .admin-nav {
-        border-bottom: 0;
+        display: block;
         border-right: var(--line);
-        overflow: visible;
     }
 
-    .admin-nav ul {
-        display: block;
+    .admin-nav .nav-list {
         position: sticky;
         top: 0;
         padding: 16px 0;
-        white-space: normal;
     }
 
-    .admin-nav a {
-        padding: 9px var(--gutter);
+    .admin-nav .nav-list a {
+        padding: 9px 24px;
     }
 
-    .admin-nav__group {
-        display: block;
-        padding: 18px var(--gutter) 4px;
-        font-family: var(--font-mono);
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: var(--ink-soft);
+    .admin-nav .nav-list__group {
+        padding: 18px 24px 4px;
     }
 
     .admin-main {
         padding-top: 28px;
-        max-width: 1040px;
     }
 }
 
@@ -166,7 +234,7 @@ body {
 
 .admin-lead {
     margin-top: 8px;
-    max-width: 720px;
+    max-width: var(--measure);
     color: var(--ink-soft);
 }
 
@@ -210,6 +278,80 @@ body {
     text-transform: none;
 }
 
+/* Titolo di una parte dentro un modulo (es. «Abbonamento» nel modulo «Nuovo cliente»). */
+.form .panel__title {
+    margin: 28px 0 14px;
+}
+
+/* Abbonamenti nella pagina del cliente */
+.membership {
+    padding: 14px 0;
+    border-bottom: var(--line);
+}
+
+.membership__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.membership__count {
+    margin-top: 10px;
+}
+
+.membership__count strong {
+    font-family: var(--font-display);
+    font-size: 28px;
+}
+
+.membership__add {
+    margin-top: 8px;
+}
+
+.membership__entries {
+    margin-top: 14px;
+}
+
+.membership__entries summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.membership--past {
+    color: var(--ink-soft);
+}
+
+.membership-history__title {
+    margin-top: 22px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+/* Sottotitolo di un gruppo dentro un elenco (es. i gruppi degli abbonamenti). */
+.rows-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 22px;
+    padding-bottom: 6px;
+    border-bottom: var(--line);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+
+.rows-group .btn {
+    font-family: var(--font-body);
+    text-transform: none;
+}
+
 .panel > p,
 .panel > .help {
     margin-top: 12px;
@@ -228,7 +370,7 @@ body {
     margin-top: 16px;
     padding: 12px 16px;
     border: var(--line);
-    background: #fbfaf7;
+    background: var(--paper-soft);
     font-size: 15px;
 }
 
@@ -392,6 +534,12 @@ body {
     vertical-align: top;
 }
 
+.table__sub {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
 .table th:first-child,
 .table td:first-child {
     padding-left: 0;
@@ -418,6 +566,12 @@ body {
     flex: 0 1 200px;
 }
 
+/* Spiegazione sotto a tutta la riga dei filtri: così il pulsante resta allineato al campo. */
+.filters > .filters__help {
+    flex: 1 1 100%;
+    margin-top: -4px;
+}
+
 .tabs {
     display: flex;
     flex-wrap: wrap;
@@ -435,7 +589,8 @@ body {
 }
 
 .tabs a[aria-current='true'] {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -462,7 +617,8 @@ body {
 }
 
 .pagination [aria-current='page'] span {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -477,6 +633,7 @@ body {
 
 .fields {
     display: grid;
+    max-width: 1080px;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 18px 14px;
 }
@@ -673,7 +830,7 @@ body {
 /* Editor di testo (Tiptap) */
 .richtext {
     border: 2px solid var(--ink);
-    background: #fbfaf7;
+    background: var(--paper);
 }
 
 .richtext__toolbar {
@@ -696,7 +853,8 @@ body {
 }
 
 .richtext__toolbar button[aria-pressed='true'] {
-    background: var(--ink);
+    border-color: var(--blue);
+    background: var(--blue);
     color: var(--paper);
 }
 
@@ -846,21 +1004,265 @@ body {
     margin: 0;
 }
 
-.files-list {
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
+.repeater.pdf-upload {
+    margin-bottom: 24px;
 }
 
-.files-list li {
+.pdf-current {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
-    padding: 10px 0;
+    gap: 8px 14px;
+    margin: 8px 0 16px;
+    padding: 12px 0;
+    border-top: var(--line);
     border-bottom: var(--line);
 }
 
-.files-list .check {
+.pdf-current__icon {
+    padding: 4px 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pdf-current__name {
     flex: 1 1 260px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pdf-current__name .mono {
+    font-weight: 500;
+}
+
+/*
+ * Computer: su schermi larghi titolo e pulsanti di una riga sono lontani; la riga sotto il mouse
+ * si colora appena, così l'occhio non salta alla riga sbagliata.
+ */
+@media (hover: hover) and (min-width: 980px) {
+    .rows > li:hover,
+    .table tbody tr:hover {
+        background: var(--paper-soft);
+    }
+
+    .rows > li:hover {
+        box-shadow: -10px 0 0 var(--paper-soft), 10px 0 0 var(--paper-soft);
+    }
+}
+
+/* Panoramica: i due elenchi corti stanno affiancati invece che uno sotto l'altro. */
+@media (min-width: 1280px) {
+    .panel-pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: clamp(32px, 3vw, 56px);
+    }
+
+    /* Le due righe sotto ai titoli restano alla stessa altezza anche se solo uno ha il pulsante. */
+    .panel-pair .panel__title {
+        align-items: flex-end;
+        min-height: 52px;
+    }
+}
+
+/*
+ * Moduli dal computer. Nei moduli lunghi «Salva» resta in vista in fondo allo schermo;
+ * sugli schermi molto larghi si sposta in una colonna a destra dei campi, ferma mentre si scorre,
+ * e usa lo spazio che prima restava vuoto.
+ */
+@media (min-width: 640px) {
+    .form-actions--sticky {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        padding: 12px 0;
+        border-top: var(--rule);
+        background: var(--paper);
+    }
+
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 96px;
+    }
+}
+
+@media (min-width: 1600px) {
+    .form:has(> .fields) {
+        display: grid;
+        grid-template-columns: minmax(0, 1080px) minmax(240px, 320px);
+        justify-content: space-between;
+        column-gap: 40px;
+        align-items: start;
+    }
+
+    .form:has(> .fields) > * {
+        grid-column: 1;
+    }
+
+    .form:has(> .fields) > .form-actions {
+        position: sticky;
+        top: 24px;
+        bottom: auto;
+        grid-column: 2;
+        grid-row: 1 / span 50;
+        flex-direction: column;
+        align-items: stretch;
+        margin: 0;
+        padding: 16px;
+        border: var(--line);
+        border-top: var(--rule);
+        background: var(--paper-soft);
+    }
+
+    .form:has(> .fields) > .form-actions > .btn {
+        width: 100%;
+    }
+
+    .form:has(> .fields) > .form-actions > a {
+        justify-content: center;
+    }
+
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 0;
+    }
+}
+
+/*
+ * Telefono e tablet: aree di tocco di almeno 44px, tabelle lette come schede,
+ * pulsante di salvataggio sempre a portata nei moduli lunghi.
+ */
+.crumbs a {
+    display: inline-block;
+    padding: 10px 0;
+    margin: -10px 0;
+}
+
+.form-actions > a,
+.image-field summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+@media (pointer: coarse) {
+    .icon-btn,
+    .btn--small,
+    .richtext__toolbar button,
+    .pagination a,
+    .pagination span {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .tabs a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .row-controls input[type='number'] {
+        min-height: 44px;
+    }
+
+    .row-controls input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 639px) {
+    .rows__actions {
+        flex: 1 1 100%;
+        gap: 8px;
+    }
+
+    /* «Togli» ed «Elimina» lontani dagli altri pulsanti, per non toccarli per sbaglio. */
+    .rows__actions > form:last-child:has(.btn--danger) {
+        margin-left: auto;
+    }
+
+    .table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .table--stack,
+    .table--stack tbody,
+    .table--stack tr,
+    .table--stack td {
+        display: block;
+    }
+
+    .table--stack tr {
+        padding: 10px 0;
+        border-bottom: var(--line);
+    }
+
+    .table--stack td {
+        display: grid;
+        grid-template-columns: 8.5em minmax(0, 1fr);
+        justify-items: start;
+        gap: 12px;
+        padding: 3px 0;
+        border-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .table--stack td::before {
+        content: attr(data-label);
+        color: var(--ink-soft);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.9;
+        text-transform: uppercase;
+    }
+
+    .table--stack td.table__title {
+        display: block;
+        padding-bottom: 6px;
+        font-weight: 700;
+    }
+
+    .table--stack td.table__title::before {
+        content: none;
+    }
+
+    .table--stack td.table__title a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    .table--stack .mono {
+        white-space: normal;
+    }
+
+    /* Nei moduli lunghi «Salva» resta in fondo allo schermo mentre si scorre;
+       il campo raggiunto con Tab si ferma sopra la barra, non sotto. */
+    html:has(.form-actions--sticky) {
+        scroll-padding-bottom: 96px;
+    }
+
+    .form-actions--sticky {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-inline: calc(var(--gutter) * -1);
+        padding: 10px var(--gutter);
+        border-top: var(--rule);
+        background: var(--paper);
+    }
+}
+
+/* Testo di un messaggio arrivato dal sito: a capo come l'ha scritto chi l'ha mandato. */
+.message-text {
+    max-width: var(--measure);
+    overflow-wrap: anywhere;
 }

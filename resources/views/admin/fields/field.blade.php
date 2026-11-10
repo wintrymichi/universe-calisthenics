@@ -3,6 +3,9 @@
     $id = 'f_'.preg_replace('/[^a-z0-9]+/i', '_', $fieldDot);
     $error = $errors->first($fieldDot) ?: $errors->first($fieldDot.'.*') ?: $errors->first($fieldUploadDot);
     $describedBy = trim(($field->help !== '' ? $id.'_help ' : '').($error ? $id.'_error' : ''));
+    // Dentro le righe di un ripetitore l'obbligo lo controlla solo il server: le righe lasciate
+    // vuote (o da togliere) non vengono salvate, e il browser non deve bloccare il salvataggio.
+    $browserRequired = $field->required && ! ($inRow ?? false);
     $width = in_array($field->type, ['repeater', 'checkbox', 'image', 'richtext'], true) ? 'full' : $field->width;
 @endphp
 
@@ -41,6 +44,7 @@
                     'dot' => $fieldDot.'.'.$key,
                     'upload' => $fieldUpload.'['.$key.']',
                     'uploadDot' => $fieldUploadDot.'.'.$key,
+                    'inRow' => true,
                 ])
                 <div class="row-controls">
                     <label>Posizione
@@ -108,16 +112,16 @@
         </label>
         @switch($field->type)
             @case('textarea')
-                <textarea id="{{ $id }}" name="{{ $fieldName }}" rows="4" maxlength="{{ $field->max }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>{{ is_scalar($current) ? $current : '' }}</textarea>
+                <textarea id="{{ $id }}" name="{{ $fieldName }}" rows="4" maxlength="{{ $field->max }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>{{ is_scalar($current) ? $current : '' }}</textarea>
                 @break
             @case('richtext')
-                <textarea id="{{ $id }}" name="{{ $fieldName }}" rows="8" data-richtext data-label-id="{{ $id }}_label" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>{{ is_scalar($current) ? $current : '' }}</textarea>
+                <textarea id="{{ $id }}" name="{{ $fieldName }}" rows="8" data-richtext data-label-id="{{ $id }}_label" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>{{ is_scalar($current) ? $current : '' }}</textarea>
                 @break
             @case('lines')
                 <textarea id="{{ $id }}" name="{{ $fieldName }}" rows="6" @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>{{ is_array($current) ? implode("\n", array_filter($current, 'is_string')) : (is_scalar($current) ? $current : '') }}</textarea>
                 @break
             @case('select')
-                <select id="{{ $id }}" name="{{ $fieldName }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <select id="{{ $id }}" name="{{ $fieldName }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                     @unless ($field->required)
                         <option value="">—</option>
                     @endunless
@@ -127,25 +131,25 @@
                 </select>
                 @break
             @case('time')
-                <input type="time" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <input type="time" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
             @case('date')
-                <input type="date" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <input type="date" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
             @case('number')
-                <input type="number" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" min="0" max="{{ $field->max }}" step="1" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <input type="number" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" min="0" max="{{ $field->max }}" step="1" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
             @case('money')
-                <input type="text" inputmode="decimal" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <input type="text" inputmode="decimal" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
             @case('email')
-                <input type="email" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" autocomplete="off" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>
+                <input type="email" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" autocomplete="off" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>
                 @break
             @case('url')
-                <input type="text" inputmode="url" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <input type="text" inputmode="url" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                 @break
             @default
-                <input type="text" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" @required($field->required) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>
+                <input type="text" id="{{ $id }}" name="{{ $fieldName }}" value="{{ is_scalar($current) ? $current : '' }}" maxlength="{{ $field->max }}" @required($browserRequired) @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif @if ($error) aria-invalid="true" @endif>
         @endswitch
         @include('admin.fields.help')
     </div>

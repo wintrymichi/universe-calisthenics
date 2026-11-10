@@ -4,9 +4,12 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\CollectionController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KeepAliveController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MembershipController;
+use App\Http\Controllers\Admin\MembershipEntryReportController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\PublishController;
@@ -113,7 +116,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
 
         // Schede dei clienti
         Route::get('/clienti/{client}/schede/nuova', [WorkoutPlanController::class, 'create'])->name('plans.create');
-        Route::post('/clienti/{client}/schede', [WorkoutPlanController::class, 'store'])->name('plans.store');
+        Route::post('/clienti/{client}/schede', [WorkoutPlanController::class, 'store'])
+            ->middleware('throttle:uploads')
+            ->name('plans.store');
 
         Route::scopeBindings()->group(function () {
             Route::get('/clienti/{client}/schede/{workoutPlan}', [WorkoutPlanController::class, 'edit'])->name('plans.edit');
@@ -123,12 +128,32 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
             Route::get('/clienti/{client}/schede/{workoutPlan}/anteprima', [WorkoutPlanController::class, 'preview'])->name('plans.preview');
             Route::post('/clienti/{client}/schede/{workoutPlan}/pubblica', [WorkoutPlanController::class, 'publish'])->name('plans.publish');
             Route::post('/clienti/{client}/schede/{workoutPlan}/scarta', [WorkoutPlanController::class, 'discard'])->name('plans.discard');
-            Route::post('/clienti/{client}/schede/{workoutPlan}/duplica', [WorkoutPlanController::class, 'duplicate'])->name('plans.duplicate');
             Route::get('/clienti/{client}/schede/{workoutPlan}/versioni', [WorkoutPlanController::class, 'revisions'])->name('plans.revisions');
             Route::post('/clienti/{client}/schede/{workoutPlan}/versioni/{revision}', [WorkoutPlanController::class, 'restore'])->name('plans.restore');
             Route::delete('/clienti/{client}/schede/{workoutPlan}', [WorkoutPlanController::class, 'destroy'])->name('plans.destroy');
             Route::get('/clienti/{client}/schede/{workoutPlan}/allegati/{file}', [WorkoutPlanFileController::class, 'show'])->name('plans.files.show');
         });
+
+        // Abbonamenti dei clienti e entrate
+        Route::get('/entrate', [MembershipEntryReportController::class, 'index'])->name('entries.index');
+        Route::get('/entrate/csv', [MembershipEntryReportController::class, 'csv'])->name('entries.csv');
+        Route::get('/clienti/{client}/abbonamenti/nuovo', [MembershipController::class, 'create'])->name('memberships.create');
+        Route::post('/clienti/{client}/abbonamenti', [MembershipController::class, 'store'])->name('memberships.store');
+
+        Route::scopeBindings()->group(function () {
+            Route::get('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'edit'])->name('memberships.edit');
+            Route::put('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'update'])->name('memberships.update');
+            Route::delete('/clienti/{client}/abbonamenti/{membership}', [MembershipController::class, 'destroy'])->name('memberships.destroy');
+            Route::post('/clienti/{client}/abbonamenti/{membership}/entrate', [MembershipController::class, 'storeEntry'])->name('memberships.entries.store');
+        });
+        // Fuori da scopeBindings ({entry} è già il nome di un contenuto): la proprietà si verifica nel controller.
+        Route::delete('/clienti/{client}/abbonamenti/{membership}/entrate/{membershipEntry}', [MembershipController::class, 'destroyEntry'])->name('memberships.entries.destroy');
+
+        // Messaggi dal modulo di contatto del sito
+        Route::get('/messaggi', [ContactMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messaggi/{message}', [ContactMessageController::class, 'show'])->name('messages.show');
+        Route::post('/messaggi/{message}/da-leggere', [ContactMessageController::class, 'markUnread'])->name('messages.unread');
+        Route::delete('/messaggi/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
 
         // Amministratori
         Route::get('/amministratori', [AdminController::class, 'index'])->name('admins.index');
