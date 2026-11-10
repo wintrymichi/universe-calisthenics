@@ -70,11 +70,11 @@
                         <option value="{{ $key }}" @selected(old('type') === $key)>{{ $type['label'] }}: {{ $type['help'] }}</option>
                     @endforeach
                 </select>
-                <p class="help" id="type_help">Dopo averla aggiunta la compili e la sposti con le frecce.</p>
             </div>
             <div class="filters__narrow">
                 <button class="btn" type="submit">Aggiungi</button>
             </div>
+            <p class="help filters__help" id="type_help">Dopo averla aggiunta la compili e la sposti con le frecce.</p>
         </form>
     </section>
 

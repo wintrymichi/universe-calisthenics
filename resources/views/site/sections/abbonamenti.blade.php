@@ -27,7 +27,7 @@
         <p class="empty">{{ Text::inline('[Abbonamenti da inserire]') }}</p>
     @elseif (($data['stile'] ?? 'completo') === 'tabella')
         <div class="table-scroll">
-            <table class="data-table">
+            <table class="data-table data-table--stack data-table--plans">
                 <caption class="visually-hidden">Abbonamenti e prezzi</caption>
                 <thead>
                     <tr>
@@ -44,13 +44,13 @@
                         @endphp
                         <tr>
                             <td class="strong">{{ $plan['nome'] ?? '' }}@if ($plan['da_verificare'] ?? false) <mark class="todo">da verificare</mark>@endif</td>
-                            <td>{{ Text::inline($plan['durata'] ?? '') }}</td>
+                            <td class="plan-duration">{{ Text::inline($plan['durata'] ?? '') }}</td>
                             <td class="num">
                                 @forelse ($variants as $index => $variant)
                                     @if ($index === 0)
                                         {{ Format::chf($variant['prezzo']) }}
                                     @else
-                                        <span class="price-alt">{{ ($variant['etichetta'] ?? '') ?: 'Altro prezzo' }} {{ Format::chf($variant['prezzo']) }}</span>
+                                        <span class="price-alt">{{ ($variant['etichetta'] ?? '') ?: 'Altro prezzo' }} <span class="price-alt__amount">{{ Format::chf($variant['prezzo']) }}</span></span>
                                     @endif
                                 @empty
                                     {{ Text::inline('[da inserire]') }}

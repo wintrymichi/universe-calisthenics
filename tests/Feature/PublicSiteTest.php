@@ -63,10 +63,10 @@ class PublicSiteTest extends TestCase
     public function test_the_full_price_comes_before_the_student_price(): void
     {
         $this->get('/abbonamenti')
-            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti: CHF 890'])
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti', 'CHF 890'])
             ->assertDontSee('da CHF 890');
         $this->get('/')
-            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti CHF 890'])
+            ->assertSeeInOrder(['Ultimate plan', 'CHF 990', 'Studenti', 'CHF 890'])
             ->assertDontSee('da CHF 890');
     }
 
@@ -106,6 +106,57 @@ class PublicSiteTest extends TestCase
     public function test_home_slug_redirects_to_the_root(): void
     {
         $this->get('/home')->assertRedirect('/');
+    }
+
+    public function test_privacy_notice_covers_swiss_law_data_and_rights(): void
+    {
+        $this->get('/privacy')
+            ->assertOk()
+            ->assertSee('Informativa sulla privacy')
+            ->assertSee('protezione dei dati (LPD)')
+            ->assertSee('GDPR')
+            ->assertSeeInOrder(['Chi è responsabile dei dati', 'Quando visiti il sito', 'Area clienti', 'Se ci contatti',
+                'Perché li trattiamo', 'Chi li vede', 'Come li proteggiamo', 'Per quanto tempo li teniamo', 'I tuoi diritti'])
+            ->assertSee('Scarica i miei dati')
+            ->assertSee('IFPDT')
+            // Titolare, fornitori e tempi non si inventano: restano segnati finché la palestra non li completa.
+            ->assertSee('<mark class="todo">[Da completare: nome della persona o ragione sociale', false)
+            ->assertSee('<mark class="todo">[Da completare: nome del fornitore di hosting', false);
+    }
+
+    public function test_privacy_link_is_on_the_public_site_the_login_page_and_the_client_area(): void
+    {
+        $link = '<a href="'.url('/privacy').'">Privacy</a>';
+
+        $this->get('/')->assertSee($link, false);
+        $this->get('/accedi')->assertSee($link, false);
+        $this->get('/password/dimenticata')->assertSee($link, false);
+
+        $this->actingAs($this->client())->get('/area-clienti')->assertOk()->assertSee($link, false);
+    }
+
+    public function test_migration_updates_the_initial_privacy_notice_but_not_an_edited_one(): void
+    {
+        $migration = require database_path('migrations/2026_10_23_000200_update_privacy_page.php');
+        $entry = ContentEntry::where('key', ContentEntry::pageKey('privacy'))->firstOrFail();
+        $previous = (new \ReflectionClassConstant($migration, 'PREVIOUS_TEXT'))->getValue();
+        $withText = function (string $text) use ($entry) {
+            $data = $entry->fresh()->published;
+            $data['sections'][0]['data']['testo'] = $text;
+            $entry->forceFill(['published' => $data])->save();
+        };
+
+        // Il testo iniziale della versione precedente viene sostituito, con una nuova versione.
+        $withText(preg_replace('/>\s+</', '><', $previous));
+        $revisions = $entry->revisions()->count();
+        $migration->up();
+        $this->assertSame(ContentSeeder::privacyText(), $entry->fresh()->published['sections'][0]['data']['testo']);
+        $this->assertSame($revisions + 1, $entry->revisions()->count());
+
+        // Un testo già modificato dal pannello resta com'è.
+        $withText('<p>Testo scritto dalla palestra.</p>');
+        $migration->up();
+        $this->assertSame('<p>Testo scritto dalla palestra.</p>', $entry->fresh()->published['sections'][0]['data']['testo']);
     }
 
     public function test_seeder_can_run_twice_without_overwriting_edits(): void

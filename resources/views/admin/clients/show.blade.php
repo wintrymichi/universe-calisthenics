@@ -53,13 +53,15 @@
         <a class="btn btn--ghost btn--small" href="{{ route('admin.clients.export', $client) }}">Scarica i suoi dati</a>
     </div>
 
+    @include('admin.memberships.panel', ['current' => $currentMembership])
+
     <section class="panel">
         <h2 class="panel__title">
             Schede
-            <a class="btn btn--small" href="{{ route('admin.plans.create', $client) }}">Nuova scheda</a>
+            <a class="btn btn--small" href="{{ route('admin.plans.create', $client) }}">Carica una scheda</a>
         </h2>
         @if ($plans->isEmpty())
-            <p>Nessuna scheda. Creane una: il cliente la vedrà quando la pubblichi.</p>
+            <p>Nessuna scheda. Carica il PDF della scheda: il cliente lo vedrà nella sua area quando la pubblichi.</p>
         @else
             <ul class="rows">
                 @foreach ($plans as $plan)
@@ -95,7 +97,7 @@
 
     <section class="danger-zone">
         <h2>Elimina il cliente</h2>
-        <p>Cancella l'account, tutte le schede e gli allegati. Serve per esempio quando un ex cliente chiede la cancellazione dei suoi dati. Se vuoi solo impedirgli di accedere, disattivalo.</p>
+        <p>Cancella l'account, gli abbonamenti con le entrate, tutte le schede e gli allegati. Serve per esempio quando un ex cliente chiede la cancellazione dei suoi dati. Se vuoi solo impedirgli di accedere, disattivalo.</p>
         <div class="toolbar">
             <a class="btn btn--danger" href="{{ route('admin.clients.delete', $client) }}">Elimina il cliente…</a>
         </div>

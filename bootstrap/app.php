@@ -14,7 +14,7 @@ use App\Http\Responses\LoginResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 
@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(
             append: [EnsureUserIsActive::class, IdleTimeout::class],
             replace: [
-                ValidateCsrfToken::class => VerifyCsrfToken::class,
+                PreventRequestForgery::class => VerifyCsrfToken::class,
                 BaseStartSession::class => StartSession::class,
             ],
         );

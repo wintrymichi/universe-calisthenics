@@ -6,6 +6,7 @@ use App\Content\ContentRepository;
 use App\Content\Documents;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ContactMessage;
 use App\Models\ContentEntry;
 use App\Models\User;
 use App\Models\WorkoutPlan;
@@ -25,6 +26,7 @@ class DashboardController extends Controller
             'scheduleToVerify' => (bool) ($schedule['da_verificare'] ?? false),
             'activeClients' => User::clients()->where('is_active', true)->count(),
             'publishedPlans' => WorkoutPlan::published()->count(),
+            'unreadMessages' => ContactMessage::unread()->count(),
             'recent' => AuditLog::with('user')->orderByDesc('id')->limit(12)->get(),
         ]);
     }

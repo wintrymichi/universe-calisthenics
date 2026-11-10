@@ -80,8 +80,7 @@ abstract class TestCase extends BaseTestCase
             'ends_on' => null,
             'trainer' => 'Patrick',
             'notes' => null,
-            'days' => [['name' => 'Giorno A', 'exercises' => [['name' => 'Trazioni', 'sets' => '4', 'reps' => '6', 'rest' => '2 min', 'notes' => null]]]],
-            'files' => [],
+            'pdf' => null,
             ...$data,
         ]);
 
@@ -93,7 +92,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Allegato salvato nel disco privato (da falsificare nel test con Storage::fake('local')).
+     * PDF salvato nel disco privato (da falsificare nel test con Storage::fake('local')).
      */
     protected function fileFor(WorkoutPlan $plan, string $contents = "%PDF-1.4\nprova\n"): WorkoutPlanFile
     {

@@ -231,6 +231,7 @@ class AuthenticationTest extends TestCase
     {
         $this->get('/registrati')->assertNotFound();
         $this->get('/register')->assertNotFound();
-        $this->post('/register', ['email' => 'x@example.test'])->assertStatus(405);
+        // In POST "/{pagina}" è il modulo di contatto, che risponde 404 dove non c'è.
+        $this->post('/register', ['email' => 'x@example.test'])->assertNotFound();
     }
 }

@@ -48,7 +48,7 @@
                     @if ($user?->isAdmin())
                         <li><a class="site-nav__cta" href="{{ route('admin.dashboard') }}">Gestione</a></li>
                     @elseif ($user?->isClient())
-                        <li><a class="site-nav__cta" href="{{ route('client.plans.index') }}">Le mie schede</a></li>
+                        <li><a class="site-nav__cta" href="{{ route('client.plans.index') }}">La mia area</a></li>
                     @else
                         <li><a class="site-nav__cta" href="{{ route('login') }}">Area clienti</a></li>
                     @endif

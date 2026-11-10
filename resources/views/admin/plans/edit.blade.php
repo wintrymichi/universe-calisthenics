@@ -1,9 +1,5 @@
 @extends('layouts.admin')
 
-@php
-    $checkedFiles = session()->hasOldInput('data') ? array_filter((array) old('files', []), 'is_string') : $selectedFiles;
-@endphp
-
 @section('title', $plan->title().' · '.$client->fullName())
 @section('crumbs')
     <li><a href="{{ route('admin.clients.index') }}">Clienti</a></li>
@@ -22,6 +18,25 @@
     <form method="post" action="{{ route('admin.plans.update', [$client, $plan]) }}" class="form panel" enctype="multipart/form-data">
         @csrf
         @method('put')
+        <fieldset class="repeater pdf-upload">
+            <legend>PDF della scheda</legend>
+            @if ($pdf)
+                <div class="pdf-current">
+                    <span class="pdf-current__icon" aria-hidden="true">PDF</span>
+                    <span class="pdf-current__name">{{ $pdf->original_name }} <span class="mono">· {{ $pdf->humanSize() }} · caricato il {{ \App\Support\Format::date($pdf->created_at) }}</span></span>
+                    <a href="{{ route('admin.plans.files.show', [$client, $plan, $pdf]) }}">Scarica</a>
+                </div>
+            @else
+                <p class="repeater__help">Questa scheda non ha ancora un PDF: caricalo per poterla pubblicare.</p>
+            @endif
+            <div class="field @error('pdf') field--error @enderror">
+                <label for="pdf">{{ $pdf ? 'Sostituisci con un altro PDF' : 'Carica il PDF' }}</label>
+                <input type="file" id="pdf" name="pdf" accept=".pdf,application/pdf" aria-describedby="pdf_help">
+                <p class="help" id="pdf_help">Solo PDF, fino a 15 MB. Il nuovo file entra nella bozza: {{ $client->first_name }} continua a vedere quello pubblicato finché non pubblichi.</p>
+                @error('pdf')<p class="error-text">{{ $message }}</p>@enderror
+            </div>
+        </fieldset>
+
         @include('admin.fields.fields', [
             'fields' => $fields,
             'values' => $values,
@@ -33,29 +48,6 @@
             'library' => collect(),
         ])
 
-        <fieldset class="repeater">
-            <legend>Allegati</legend>
-            <p class="repeater__help">{{ $client->first_name }} vede solo gli allegati spuntati, dopo la pubblicazione.</p>
-            @if ($files->isNotEmpty())
-                <ul class="files-list">
-                    @foreach ($files as $file)
-                        <li>
-                            <label class="check">
-                                <input type="checkbox" name="files[]" value="{{ $file->id }}" @checked(in_array($file->id, $checkedFiles, true))>
-                                <span>{{ $file->original_name }} <span class="mono">· {{ $file->humanSize() }}</span></span>
-                            </label>
-                            <a href="{{ route('admin.plans.files.show', [$client, $plan, $file]) }}">Scarica</a>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-            <div class="field @error('new_file') field--error @enderror">
-                <label for="new_file">Aggiungi un allegato</label>
-                <input type="file" id="new_file" name="new_file" accept=".pdf,.xlsx,.jpg,.jpeg,.png,.webp" aria-describedby="new_file_help">
-                <p class="help" id="new_file_help">PDF, Excel (.xlsx), JPG, PNG o WebP, fino a 15 MB. Si aggiunge spuntato quando salvi.</p>
-                @error('new_file')<p class="error-text">{{ $message }}</p>@enderror
-            </div>
-        </fieldset>
 
         <div class="form-actions">
             <button class="btn" type="submit">Salva nella bozza</button>
@@ -63,31 +55,9 @@
         </div>
     </form>
 
-    <section class="panel">
-        <h2 class="panel__title">Copia la scheda</h2>
-        <p>Crea una nuova bozza con gli stessi giorni ed esercizi, senza date né allegati. Serve per la scheda del mese dopo o per un altro cliente.</p>
-        <form method="post" action="{{ route('admin.plans.duplicate', [$client, $plan]) }}" class="filters">
-            @csrf
-            <div>
-                <label for="client_id">Per</label>
-                <select id="client_id" name="client_id">
-                    <option value="{{ $client->id }}" selected>{{ $client->fullName() }} (stesso cliente)</option>
-                    @foreach ($clients as $other)
-                        @unless ($other->is($client))
-                            <option value="{{ $other->id }}">{{ $other->last_name }} {{ $other->first_name }}</option>
-                        @endunless
-                    @endforeach
-                </select>
-            </div>
-            <div class="filters__narrow">
-                <button class="btn btn--ghost" type="submit">Crea la copia</button>
-            </div>
-        </form>
-    </section>
-
     <section class="danger-zone">
         <h2>Elimina la scheda</h2>
-        <p>Cancella la scheda con tutte le versioni e gli allegati. {{ $client->first_name }} non la vedrà più.</p>
+        <p>Cancella la scheda con tutte le versioni e i PDF. {{ $client->first_name }} non la vedrà più.</p>
         <form method="post" action="{{ route('admin.plans.destroy', [$client, $plan]) }}" class="toolbar" data-confirm="Eliminare la scheda «{{ $plan->title() }}»? Non si può annullare.">
             @csrf
             @method('delete')

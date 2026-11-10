@@ -1,13 +1,11 @@
 @use('App\Support\Format')
 @use('App\Support\Text')
-{{-- Una scheda pubblicata: solo la versione che il cliente può vedere. --}}
+{{-- Una scheda pubblicata: solo la versione che il cliente può vedere, con il PDF sfogliabile nella pagina. --}}
 @php
     $data = (array) $plan->published;
-    $days = array_values(array_filter((array) ($data['days'] ?? []), 'is_array'));
     $period = Format::period($data['starts_on'] ?? null, $data['ends_on'] ?? null);
     $heading ??= 'h2';
-    $fileUrl ??= fn ($file) => route('client.plans.files.show', [$plan, $file]);
-    $subheading = $heading === 'h1' ? 'h2' : 'h3';
+    $pdfUrl ??= fn ($file) => route('client.plans.pdf', $plan);
 @endphp
 <article class="workout">
     <header class="workout__head">
@@ -32,58 +30,26 @@
         </div>
     @endif
 
-    @foreach ($days as $day)
-        @php
-            $exercises = array_values(array_filter((array) ($day['exercises'] ?? []), 'is_array'));
-        @endphp
-        <section class="workout-day">
-            <{{ $subheading }} class="workout-day__title">{{ ($day['name'] ?? '') ?: 'Giorno '.$loop->iteration }}</{{ $subheading }}>
-            <ol class="exercises">
-                @foreach ($exercises as $exercise)
-                    @php
-                        $dose = [];
-                        $sets = trim((string) ($exercise['sets'] ?? ''));
-                        $reps = trim((string) ($exercise['reps'] ?? ''));
-                        $rest = trim((string) ($exercise['rest'] ?? ''));
-                        if ($sets !== '' && $reps !== '') {
-                            $dose[] = $sets.' × '.$reps;
-                        } elseif ($sets !== '') {
-                            $dose[] = $sets.' serie';
-                        } elseif ($reps !== '') {
-                            $dose[] = $reps;
-                        }
-                        if ($rest !== '') {
-                            $dose[] = 'recupero '.$rest;
-                        }
-                    @endphp
-                    <li class="exercise">
-                        <span class="exercise__num" aria-hidden="true">{{ $loop->iteration }}</span>
-                        <span class="exercise__name">{{ $exercise['name'] ?? '' }}</span>
-                        <span class="exercise__dose">{{ implode(' · ', $dose) }}</span>
-                        @if (! empty($exercise['notes']))
-                            <span class="exercise__notes">{{ $exercise['notes'] }}</span>
-                        @endif
-                    </li>
-                @endforeach
-            </ol>
+    @if ($pdf)
+        <section class="plan-pdf" aria-label="PDF della scheda">
+            <div class="plan-pdf__bar">
+                <p class="plan-pdf__name">
+                    <span class="plan-pdf__icon" aria-hidden="true">PDF</span>
+                    <span>{{ $pdf->original_name }} <span class="mono">· {{ $pdf->humanSize() }}</span></span>
+                </p>
+                <div class="plan-pdf__zoom" data-pdf-zoom hidden>
+                    <button class="btn btn--ghost btn--small" type="button" data-pdf-zoom-out aria-label="Rimpicciolisci">−</button>
+                    <span class="mono" data-pdf-zoom-level aria-live="polite">100%</span>
+                    <button class="btn btn--ghost btn--small" type="button" data-pdf-zoom-in aria-label="Ingrandisci">+</button>
+                </div>
+                <a class="btn" href="{{ $pdfUrl($pdf) }}" download>Scarica il PDF</a>
+            </div>
+            <div class="plan-pdf__viewer" data-pdf-viewer data-src="{{ $pdfUrl($pdf) }}" data-title="{{ $data['title'] ?? 'Scheda' }}">
+                <p class="plan-pdf__status" data-pdf-status>Per sfogliare la scheda qui serve JavaScript: puoi sempre aprirla con «Scarica il PDF».</p>
+            </div>
         </section>
-    @endforeach
-
-    @if ($days === [] && $files->isEmpty())
-        <p class="empty">La scheda non ha ancora esercizi.</p>
-    @endif
-
-    @if ($files->isNotEmpty())
-        <section class="files">
-            <{{ $subheading }} class="workout-day__title">Allegati</{{ $subheading }}>
-            <ul>
-                @foreach ($files as $file)
-                    <li>
-                        <a href="{{ $fileUrl($file) }}">{{ $file->original_name }}</a>
-                        <span class="mono">{{ strtoupper(pathinfo($file->path, PATHINFO_EXTENSION)) }} · {{ $file->humanSize() }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+        @vite('resources/js/pdf-viewer.js')
+    @else
+        <p class="empty">Il PDF di questa scheda non è ancora disponibile. Chiedi al tuo allenatore.</p>
     @endif
 </article>

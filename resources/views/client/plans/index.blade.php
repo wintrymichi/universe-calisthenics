@@ -1,17 +1,21 @@
 @extends('layouts.client')
 @use('App\Support\Format')
 
-@section('title', 'Le mie schede')
+@section('title', 'La mia area')
 
 @section('content')
-    <h1 class="page-title">Le mie schede</h1>
+    <h1 class="page-title">La mia area</h1>
+
+    @if ($membership)
+        @include('client.membership', ['membership' => $membership, 'next' => $nextMembership])
+    @endif
 
     @if ($current)
-        @include('client.plans.workout', ['plan' => $current, 'files' => $currentFiles, 'label' => 'Scheda in corso'])
+        @include('client.plans.workout', ['plan' => $current, 'pdf' => $currentPdf, 'label' => 'Scheda in corso'])
     @elseif ($history->isNotEmpty())
         <p class="page-lead">Oggi non hai una scheda in corso. Le schede precedenti sono qui sotto; per una nuova scheda chiedi al tuo allenatore.</p>
-    @else
-        <p class="page-lead">Non hai ancora una scheda. La prepara il tuo allenatore: quando è pronta la trovi qui.</p>
+    @elseif (! $membership)
+        <p class="page-lead">Non hai ancora un abbonamento né una scheda. Quando la palestra li prepara, li trovi qui.</p>
     @endif
 
     @if ($history->isNotEmpty())
