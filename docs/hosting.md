@@ -18,55 +18,46 @@ sostituito ogni volta: non va unito al ramo principale.
 ## Prima installazione
 
 Nel pannello di Hostpoint: «Advanced» → «SSH Access» attivo, «Password Change» per la password
-dell'account principale, «Databases» per un database e il suo utente. Poi, in SSH
+dell'account principale, «Databases» per un database e il suo utente, «Websites» per il sito del
+dominio (Hostpoint crea la cartella `~/www/<nome del sito>`). Poi, in SSH
 (`ssh UTENTE@UTENTE.ssh.cloud.hostpoint.ch`):
-
-Il progetto va **fuori** da `~/www`: così `.env`, `storage` e `vendor` non sono raggiungibili dal
-web neanche se `~/www` o un altro sito dell'account fossero serviti per intero.
 
 ```sh
 cd ~
 git clone https://github.com/wintrymichi/universe-calisthenics.git
 cd universe-calisthenics
-composer install --no-dev --optimize-autoloader
-git fetch origin compilato
-test "$(git show origin/compilato:COMMIT)" = "$(git rev-parse HEAD)" && echo "CSS e JavaScript: ok"
-mkdir -p public/build
-git archive origin/compilato | tar -xf - -C public/build
-rm public/build/COMMIT
-cp .env.example .env
-chmod 600 .env
+scripts/hosting/installa.sh
 ```
 
-Se la riga `test` non stampa «CSS e JavaScript: ok», GitHub sta ancora compilando la versione appena
-scaricata: aspetta un paio di minuti e rifai da `git fetch origin compilato`.
+Il progetto va **fuori** da `~/www`: così `.env`, `storage` e `vendor` non sono raggiungibili dal
+web neanche se `~/www` o un altro sito dell'account fossero serviti per intero (lo script si rifiuta
+di partire dentro `~/www`). Il repository è privato: quando git chiede utente e password si scrivono
+il nome GitHub e un token (PAT) con il solo permesso «Contents: Read-only» su questo repository; lo
+script chiede lo stesso token una volta e lo ricorda per gli aggiornamenti.
 
-Il repository è privato: quando git chiede utente e password si scrivono il nome GitHub e un token
-(PAT) con il solo permesso «Contents: Read-only» su questo repository.
+`installa.sh`, senza `sudo`:
 
-Nel `.env`, oltre a quanto scritto in [installazione.md](installazione.md):
+1. controlla PHP (8.3 o più, estensioni, Argon2id: se manca usa bcrypt), `mysql`, `mysqldump`, Composer;
+2. scarica il ramo `compilato` e controlla che `COMMIT` sia la versione scaricata (se GitHub sta
+   ancora compilando si ferma: si rilancia dopo un paio di minuti);
+3. `composer install --no-dev`, mette CSS e JavaScript in `public/build`;
+4. chiede indirizzo del sito, dati del database (prova a collegarsi) e della casella email con cui il
+   sito spedisce, e scrive il `.env` (permessi 600) con i valori per Hostpoint: `asmtp.mail.hostpoint.ch`
+   porta 587, backup cifrati in `~/backup-sito` con una password casuale;
+5. `key:generate`, `migrate`, `db:seed`, cache;
+6. se non c'è ancora un amministratore lo crea (chiede nome, cognome, email) e mostra **una volta
+   sola** la password temporanea;
+7. mette al posto di `~/www/<nome del sito>` un collegamento a `public/` (la cartella vuota di prima
+   resta come `<nome>-vuota`);
+8. lancia `uc:controlla` e dice che cosa resta da fare nel pannello (cron e impostazioni di PHP).
 
-```ini
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://universecalisthenics.ch
-DB_HOST=UTENTE.mysql.db.hostpoint.ch
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtp
-MAIL_HOST=asmtp.mail.hostpoint.ch
-MAIL_PORT=587
-BACKUP_LOCAL_PATH=/home/UTENTE/backup-sito
-```
-
-Se `php -r 'var_dump(defined("PASSWORD_ARGON2ID"));'` stampa `false`, aggiungi `HASH_DRIVER=bcrypt`.
-Poi i comandi del «Primo avvio» di [installazione.md](installazione.md), da `key:generate` a
-`uc:controlla` (prima `mkdir -p ~/backup-sito`).
+Se si ferma per un errore, dopo averlo corretto si rilancia: tiene i valori già scritti nel `.env` e
+non crea un secondo amministratore. Ogni dato si può dare anche come opzione (`--aiuto`).
 
 ### La cartella del dominio
 
-Il dominio deve aprire solo `public/`. Nel pannello, «Websites», crea il sito per il dominio: Hostpoint
-crea la cartella `~/www/<nome>` (qui `universecalisthenics.ch`). Mettici al suo posto un collegamento
-a `public/`:
+Il dominio deve aprire solo `public/`. Lo script mette il collegamento da solo; a mano sono questi comandi
+(qui la cartella del sito è `universecalisthenics.ch`):
 
 ```sh
 cd ~/www
