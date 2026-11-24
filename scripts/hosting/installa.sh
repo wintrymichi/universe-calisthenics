@@ -353,6 +353,15 @@ artisan view:cache >/dev/null
 
 passo "Cartella del sito"
 
+# Già collegata da un'installazione precedente?
+if [[ -z "$CARTELLA_SITO" ]]; then
+    for voce in "$CARTELLA_WEB"/*; do
+        if [[ -L "$voce" && "$(cd "$voce" 2>/dev/null && pwd -P)" == "$SITO/public" ]]; then
+            CARTELLA_SITO=$(basename "$voce")
+            break
+        fi
+    done
+fi
 if [[ -z "$CARTELLA_SITO" && -t 0 ]]; then
     printf '    Nome della cartella che il pannello ha creato in %s per il sito\n' "$CARTELLA_WEB"
     read -r -p "    (per esempio universecalisthenics.ch; Invio per saltare): " CARTELLA_SITO || true
