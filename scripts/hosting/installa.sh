@@ -122,7 +122,14 @@ env_leggi() {
     local valore
     valore=$(sed -n "s/^$1=//p" .env | tail -n 1)
     valore=${valore%$'\r'}
-    valore=${valore%\"}; valore=${valore#\"}; valore=${valore%\'}; valore=${valore#\'}
+    if [[ ${#valore} -ge 2 && $valore == \"*\" ]]; then
+        # Tra virgolette doppie (come le scrive installa.sh): si tolgono gli escape \\ \" \$.
+        valore=${valore:1:${#valore}-2}
+        valore=${valore//\\\\/$'\x01'}; valore=${valore//\\\"/\"}; valore=${valore//\\\$/\$}
+        valore=${valore//$'\x01'/\\}
+    elif [[ ${#valore} -ge 2 && $valore == \'*\' ]]; then
+        valore=${valore:1:${#valore}-2}
+    fi
     printf '%s' "$valore"
 }
 
@@ -229,6 +236,8 @@ fi
 
 passo "Codice, librerie PHP, CSS e JavaScript"
 
+# Resti di un'esecuzione interrotta mentre si sostituiva public/build.
+rm -rf "$SITO"/public/.build-nuova.*
 RAMO=$(git symbolic-ref --quiet --short HEAD) || errore "in $SITO non c'è un ramo attivo"
 REMOTO=$(git config --get "branch.$RAMO.remote" || true)
 [[ -n "$REMOTO" ]] || errore "il ramo $RAMO non segue un ramo remoto"
@@ -302,7 +311,7 @@ if [[ $GIA_INSTALLATO == no || -z "$(env_leggi MAIL_USERNAME)" ]]; then
     chiedi MAIL_INDIRIZZO "Indirizzo email" "info@$dominio"
     chiedi_segreto MAIL_PASSWORD "Password della casella"
     env_scrivi MAIL_MAILER smtp
-    env_scrivi MAIL_SCHEME smtp
+    if [[ "$MAIL_PORTA" == 465 ]]; then env_scrivi MAIL_SCHEME smtps; else env_scrivi MAIL_SCHEME smtp; fi
     env_scrivi MAIL_HOST "$MAIL_HOST"
     env_scrivi MAIL_PORT "$MAIL_PORTA"
     env_scrivi MAIL_USERNAME "$MAIL_INDIRIZZO"

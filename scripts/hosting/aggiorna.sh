@@ -106,7 +106,14 @@ env_leggi() {
     local valore
     valore=$(sed -n "s/^$1=//p" .env | tail -n 1)
     valore=${valore%$'\r'}
-    valore=${valore%\"}; valore=${valore#\"}; valore=${valore%\'}; valore=${valore#\'}
+    if [[ ${#valore} -ge 2 && $valore == \"*\" ]]; then
+        # Tra virgolette doppie (come le scrive installa.sh): si tolgono gli escape \\ \" \$.
+        valore=${valore:1:${#valore}-2}
+        valore=${valore//\\\\/$'\x01'}; valore=${valore//\\\"/\"}; valore=${valore//\\\$/\$}
+        valore=${valore//$'\x01'/\\}
+    elif [[ ${#valore} -ge 2 && $valore == \'*\' ]]; then
+        valore=${valore:1:${#valore}-2}
+    fi
     printf '%s' "$valore"
 }
 
