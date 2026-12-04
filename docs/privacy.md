@@ -27,8 +27,8 @@ Se in «Contatti e impostazioni» c'è l'ID di Google Analytics, le pagine pubbl
 Analytics, che mette i suoi cookie (`_ga`) e manda i dati a Google (anche negli Stati Uniti): è
 descritto nell'informativa, senza banner di consenso per scelta della palestra. Non ci sono pubblicità,
 mappe incorporate o caratteri tipografici di servizi esterni. Il
-server dell'hosting registra comunque IP e pagine richieste nei propri log: per quanto tempo lo decide
-l'hosting e va scritto nell'informativa.
+server dell'hosting registra comunque IP e pagine richieste nei propri log: Hostpoint li tiene di regola
+al massimo sei mesi, ed è scritto nell'informativa.
 
 Il sito non chiede altri dati: niente telefono, data di nascita o indirizzo dei clienti.
 
@@ -67,31 +67,40 @@ sito, dell'area clienti e delle pagine di accesso. Il testo fa riferimento alla 
 per chi abita nell'UE) e segue la tabella qui sopra: se cambia cosa salva il sito, va aggiornato anche
 il testo. Non è una consulenza legale: prima di andare online è meglio farlo rileggere a un esperto.
 
-Sono da completare, e sul sito sono segnati in rosso:
+Dati completati (dicembre 2026), confermati dalla palestra dove indicato:
 
-- chi è il titolare del trattamento (persona o ragione sociale, eventuale numero IDI);
-- se c'è un consulente per la protezione dei dati o un rappresentante nell'UE;
-- il fornitore di hosting e il paese dei server, e per quanti giorni tiene i log;
-- il servizio che spedisce le email e il paese dei server;
-- se un fornitore è fuori da Svizzera e SEE, quale garanzia si usa (per esempio clausole contrattuali standard);
-- come la palestra raccoglie il consenso per le indicazioni sulla salute nelle schede;
-- per quanto tempo si tengono le email e i messaggi ricevuti nella casella della palestra e sui social
-  (nel pannello i messaggi del modulo si cancellano dopo 12 mesi: se cambia `CONTACT_RETENTION_MONTHS`,
-  va cambiato anche il testo);
-- dopo quanto tempo dalla fine dell'abbonamento si cancellano gli account;
-- la data di pubblicazione.
+- titolare: Universe Calisthenics Sagl, IDI CHE-410.565.116, sede legale Via al Fiume 4, 6962 Viganello,
+  dal registro di commercio ([Zefix](https://www.zefix.ch)), confermato; la palestra è in Via Carzo 20, Paradiso;
+- hosting, backup e invio delle email: Hostpoint AG, server in Svizzera, confermato;
+- log del server: Hostpoint li tiene di regola al massimo sei mesi (FAQ GDPR di Hostpoint);
+- casella che riceve email e avvisi: Gmail di Google, confermato;
+- Stati Uniti (Google Analytics, Gmail): Google LLC certificata secondo il Data Privacy Framework
+  Svizzera-USA e UE-USA;
+- nessun consulente per la protezione dei dati né rappresentante nell'UE;
+- consenso per le indicazioni sulla salute: dato a voce (difficile da dimostrare: meglio una firma o
+  un'email, per esempio nel modulo d'iscrizione);
+- email e messaggi nella casella della palestra e sui social: un anno, poi la palestra li cancella a mano
+  (prima, se chi ha scritto lo chiede);
+- account: cancellati a mano un anno dopo la fine dell'abbonamento (il sito non lo fa da solo);
+- data: dicembre 2026.
+
+Nell'informativa non ci sono più segnaposto. Se cambia cosa salva il sito o uno dei dati qui sopra, va
+aggiornato anche il testo.
 
 Su un sito già installato l'aggiornamento sostituisce il testo dell'informativa solo se nessuno l'ha
 ancora modificato dal pannello (migrazioni `2026_10_23_000200_update_privacy_page` e, per il modulo di
-contatto, `2026_11_04_000200_add_contact_form_to_site`); la versione precedente resta tra le versioni
-della pagina. Se il testo era già stato modificato, i paragrafi sul modulo di contatto vanno aggiunti a
-mano: il testo nuovo è in `database/seeders/ContentSeeder.php`.
+contatto, `2026_11_04_000200_add_contact_form_to_site`, per Google Analytics
+`2026_12_04_000200_add_google_analytics_to_privacy` e per i dati completati
+`2026_12_04_000500_complete_privacy_notice`; poi `2026_12_04_000600_remove_to_verify_marks` toglie da
+tutti i contenuti i segnaposto rimasti e le spunte «da verificare»); la versione precedente resta tra le versioni
+della pagina. Se il testo era già stato modificato, le parti nuove vanno copiate a mano: il testo nuovo è in
+`database/seeders/ContentSeeder.php` (costanti `PRIVACY_*_CHANGES`, testo di prima => testo nuovo).
 
 ## Cosa resta da fare alla palestra
 
 - Firmare con l'hosting e con il servizio di posta il contratto per il trattamento dei dati (DPA),
   preferendo server in Svizzera o nell'Unione europea.
-- Decidere per quanto tempo tenere gli account disattivati, e cancellarli quando scade.
+- Cancellare dal pannello gli account un anno dopo la fine dell'abbonamento, come dice l'informativa.
 - In caso di violazione dei dati che possa causare danni ai clienti, avvisare l'Incaricato federale
   della protezione dei dati e della trasparenza (IFPDT) il prima possibile. Il registro attività aiuta a
   ricostruire cosa è successo.

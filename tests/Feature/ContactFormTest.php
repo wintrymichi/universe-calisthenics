@@ -383,8 +383,14 @@ class ContactFormTest extends TestCase
             $entry->forceFill(['published' => $data])->save();
         };
 
-        // Il testo di prima del modulo: quello di adesso senza le modifiche.
-        $before = ContentSeeder::privacyText();
+        // Il testo subito dopo il modulo: quello di adesso senza i dati completati dopo (dicembre 2026).
+        $after = ContentSeeder::privacyText();
+        foreach (ContentSeeder::PRIVACY_COMPLETION_CHANGES as $old => $new) {
+            $after = str_replace($new, $old, $after);
+        }
+
+        // Il testo di prima del modulo: quello subito dopo senza le modifiche del modulo.
+        $before = $after;
         foreach (ContentSeeder::PRIVACY_CONTACT_FORM_CHANGES as $old => $new) {
             $this->assertSame(1, substr_count($before, $new));
             $before = str_replace($new, $old, $before);
@@ -393,7 +399,7 @@ class ContactFormTest extends TestCase
 
         $withText($before);
         $migration->up();
-        $this->assertSame(ContentSeeder::privacyText(), $entry->fresh()->published['sections'][0]['data']['testo']);
+        $this->assertSame($after, $entry->fresh()->published['sections'][0]['data']['testo']);
 
         // Un testo già modificato dal pannello resta com'è.
         $edited = str_replace('Il sito non ha un modulo di contatto.', 'Scrivici quando vuoi.', $before);
