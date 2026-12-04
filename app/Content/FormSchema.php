@@ -16,8 +16,11 @@ use Illuminate\Validation\Rule;
  */
 class FormSchema
 {
-    /** Foto caricabili insieme in un campo con più foto, come nella libreria. */
-    public const MAX_UPLOADS_AT_ONCE = 10;
+    /**
+     * Foto caricabili insieme in un campo con più foto: 4 × 15 MB resta sotto il post_max_size
+     * di 64 MB; oltre, PHP scarterebbe tutto il modulo (pagina 413).
+     */
+    public const MAX_UPLOADS_AT_ONCE = 4;
 
     public function __construct(
         private HtmlSanitizer $sanitizer,

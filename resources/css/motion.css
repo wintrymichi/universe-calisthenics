@@ -71,6 +71,11 @@
         display: flex;
     }
 
+    /* La casella resta nascosta alla vista ma raggiungibile da tastiera solo qui. */
+    .opening__photo .slides__pause-input {
+        display: block;
+    }
+
     .slides__pause-input:checked ~ .slides .slides__item {
         animation-play-state: paused;
     }

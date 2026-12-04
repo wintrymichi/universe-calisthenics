@@ -298,14 +298,10 @@ class ContentSeeder extends Seeder
     }
 
     /**
-     * Contenuto della sezione «Modulo per scriverci» della pagina Contatti. Pubblico perché lo usa
-     * anche la migrazione che aggiunge il modulo ai siti già installati.
-     *
-     * @return array<string, mixed>
-     */
-    /**
      * Galleria della home: nasce vuota e sul sito non compare finché non si scelgono le foto.
      * Pubblico perché lo usa anche la migrazione che la aggiunge ai siti già installati.
+     *
+     * @return array<string, mixed>
      */
     public static function homeGallerySection(): array
     {
@@ -317,6 +313,12 @@ class ContentSeeder extends Seeder
         ];
     }
 
+    /**
+     * Contenuto della sezione «Modulo per scriverci» della pagina Contatti. Pubblico perché lo usa
+     * anche la migrazione che aggiunge il modulo ai siti già installati.
+     *
+     * @return array<string, mixed>
+     */
     public static function contactFormSection(): array
     {
         return [

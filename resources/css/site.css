@@ -247,7 +247,8 @@ body:has(> .site-footer) > main {
 }
 
 .slides__item--extra,
-.slides__pause {
+.slides__pause,
+.slides__pause-input {
     display: none;
 }
 
