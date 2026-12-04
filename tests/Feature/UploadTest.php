@@ -294,6 +294,18 @@ class UploadTest extends TestCase
         $this->get('/')->assertOk();
     }
 
+    public function test_only_admins_can_delete_all_photos(): void
+    {
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('a.jpg', 800, 600)]])->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $this->actingAs($this->client());
+        $this->delete(route('admin.media.destroy-all'), ['conferma' => 'ELIMINA'])->assertForbidden();
+        $this->get(route('admin.media.delete-all'))->assertForbidden();
+        $this->assertSame(1, Media::count());
+    }
+
     public function test_photo_uploads_refuse_non_images(): void
     {
         $this->actingAsAdmin();

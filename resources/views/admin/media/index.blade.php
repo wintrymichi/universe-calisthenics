@@ -13,7 +13,7 @@
                 <div class="field @if ($errors->has('files') || $errors->has('files.*')) field--error @endif">
                     <label for="files">Foto<span class="req">obbligatorio</span></label>
                     <input type="file" id="files" name="files[]" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="files_help">
-                    <p class="help" id="files_help">JPG, PNG o WebP, quante vuoi insieme (15 MB ciascuna): il pannello le carica una alla volta. Carica le foto originali (dal telefono o dalla macchina fotografica, non quelle passate da WhatsApp): per essere nitide sugli schermi grandi devono essere larghe almeno 2400 pixel.</p>
+                    <p class="help" id="files_help">JPG, PNG o WebP, quante vuoi insieme (15 MB ciascuna): il pannello le carica una alla volta. Se il browser ha JavaScript spento, caricane al massimo 4 per volta. Carica le foto originali (dal telefono o dalla macchina fotografica, non quelle passate da WhatsApp): per essere nitide sugli schermi grandi devono essere larghe almeno 2400 pixel.</p>
                 </div>
                 <div class="field @error('alt') field--error @enderror">
                     <label for="alt">Descrizione</label>

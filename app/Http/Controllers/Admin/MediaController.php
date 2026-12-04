@@ -27,7 +27,7 @@ class MediaController extends Controller
     /**
      * Con JavaScript il pannello manda una foto per richiesta (vedi admin.js), quindi non c'è un
      * limite al numero di foto; senza JavaScript ne arrivano al massimo 20 insieme (il
-     * max_file_uploads di PHP), purché stiano nel post_max_size del server.
+     * max_file_uploads di PHP), purché in tutto stiano nel post_max_size del server.
      */
     public function store(Request $request, ImageProcessor $images): RedirectResponse|JsonResponse
     {
@@ -99,13 +99,18 @@ class MediaController extends Controller
             'conferma.in' => 'Scrivi ELIMINA in maiuscolo per confermare.',
         ], ['conferma' => 'conferma']);
 
-        $count = DB::transaction(function () use ($images, $usage) {
-            $all = Media::all();
-            $usage->removeFromContent($all->modelKeys());
-            $all->each(fn (Media $media) => $images->delete($media));
+        $all = Media::all();
+        $directories = $all->flatMap(fn (Media $media) => $images->directories($media))->unique()->values()->all();
 
-            return $all->count();
+        // Prima contenuti e righe, tutto o niente; i file solo dopo: se qualcosa si interrompe
+        // restano al massimo file orfani, mai pagine che puntano a foto senza file.
+        DB::transaction(function () use ($all, $usage) {
+            $usage->removeFromContent($all->modelKeys());
+            Media::query()->whereKey($all->modelKeys())->delete();
         });
+
+        $images->deleteDirectories($directories);
+        $count = $all->count();
 
         $this->audit->log('media.deleted_all', null, $count.' foto');
 

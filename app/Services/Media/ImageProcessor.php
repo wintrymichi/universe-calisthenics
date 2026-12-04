@@ -154,7 +154,7 @@ class ImageProcessor
      *
      * @return array<int, string>
      */
-    private function directories(Media $media): array
+    public function directories(Media $media): array
     {
         $directories = [$media->getKey()];
 
@@ -165,6 +165,18 @@ class ImageProcessor
         }
 
         return array_values(array_unique(array_filter($directories, fn ($dir) => is_string($dir) && preg_match('/^[0-9a-z]{26}$/', $dir))));
+    }
+
+    /**
+     * @param  array<int, string>  $directories  cartelle date da directories()
+     */
+    public function deleteDirectories(array $directories): void
+    {
+        foreach ($directories as $directory) {
+            if (is_string($directory) && preg_match('/^[0-9a-z]{26}$/', $directory)) {
+                Storage::disk('media')->deleteDirectory($directory);
+            }
+        }
     }
 
     public function delete(Media $media): void

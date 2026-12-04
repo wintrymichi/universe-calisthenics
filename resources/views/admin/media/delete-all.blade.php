@@ -16,7 +16,7 @@
         @else
             <p>
                 Vengono cancellate {{ $count === 1 ? 'la foto' : 'tutte le '.$count.' foto' }} della libreria, con tutte le versioni ridimensionate.
-                Dove erano usate restano spazi vuoti: le foto spariscono dal sito subito, anche senza pubblicare.
+                Le foto spariscono dal sito subito, anche senza pubblicare: dove erano usate i visitatori vedono la scritta «[Foto da aggiungere]» (per esempio nella foto grande della home) finché non le ricarichi e le scegli di nuovo. La galleria invece sparisce finché è vuota.
             </p>
             @if ($usedIn->isNotEmpty())
                 <p>Sono usate in: {{ $usedIn->map->label()->implode(', ') }}. Dopo averle ricaricate, sceglile di nuovo lì e pubblica.</p>
