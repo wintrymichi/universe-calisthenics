@@ -100,8 +100,8 @@ class AnalyticsTest extends TestCase
     {
         $this->get('/privacy')->assertOk()
             ->assertSee('Statistiche delle visite (Google Analytics)')
-            ->assertSee('https://policies.google.com/privacy?hl=it', false)
-            ->assertSee('https://tools.google.com/dlpage/gaoptout?hl=it', false)
+            ->assertSee('href="https://policies.google.com/privacy', false)
+            ->assertSee('href="https://tools.google.com/dlpage/gaoptout', false)
             ->assertDontSee('strumenti di analisi');
     }
 
