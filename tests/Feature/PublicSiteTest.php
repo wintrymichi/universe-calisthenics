@@ -119,9 +119,9 @@ class PublicSiteTest extends TestCase
                 'Perché li trattiamo', 'Chi li vede', 'Come li proteggiamo', 'Per quanto tempo li teniamo', 'I tuoi diritti'])
             ->assertSee('Scarica i miei dati')
             ->assertSee('IFPDT')
-            // Titolare, fornitori e tempi non si inventano: restano segnati finché la palestra non li completa.
-            ->assertSee('<mark class="todo">[Da completare: nome della persona o ragione sociale', false)
-            ->assertSee('<mark class="todo">[Da completare: nome del fornitore di hosting', false);
+            // Quello che non si è trovato non si inventa: resta segnato finché la palestra non lo completa.
+            ->assertSee('<mark class="todo">[Da completare: come la palestra raccoglie questo consenso', false)
+            ->assertSee('<mark class="todo">[Da completare: dopo quanto tempo dalla fine dell', false);
     }
 
     public function test_privacy_link_is_on_the_public_site_the_login_page_and_the_client_area(): void

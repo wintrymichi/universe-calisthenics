@@ -370,6 +370,26 @@ class ContentSeeder extends Seeder
     ];
 
     /**
+     * Dati completati nell'informativa (dicembre 2026), come [testo di prima => testo nuovo]: titolare dal
+     * registro di commercio (Zefix), Hostpoint per hosting, backup ed email, Gmail per la casella della
+     * palestra, garanzia per gli Stati Uniti e data. Le usa la migrazione che aggiorna i siti già installati.
+     */
+    public const PRIVACY_COMPLETION_CHANGES = [
+        '<p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, <a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>, telefono <a href="tel:+41782154588">'.self::PHONE.'</a>. [Da completare: nome della persona o ragione sociale del titolare del trattamento, ed eventuale numero IDI]</p>'
+            => '<p>Universe Calisthenics Sagl, iscritta nel registro di commercio del Cantone Ticino con il numero IDI CHE-410.565.116, sede legale in Via al Fiume 4, 6962 Viganello. La palestra è in Via Carzo 20, 6900 Paradiso. Email <a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>, telefono <a href="tel:+41782154588">'.self::PHONE.'</a>.</p>',
+        'e non li usiamo per capire chi sei. [Da completare: per quanti giorni l\'hosting conserva questi registri]</p>'
+            => 'e non li usiamo per capire chi sei. Questi registri li tiene il nostro fornitore di hosting, Hostpoint, che di regola li conserva al massimo sei mesi e poi li cancella da solo.</p>',
+        '<li>hosting del sito e dei backup: [Da completare: nome del fornitore di hosting e paese dei server]</li>'
+            => '<li>hosting del sito e dei backup: Hostpoint AG, Rapperswil-Jona, con server in Svizzera.</li>',
+        'contatto: [Da completare: servizio email usato e paese dei server]</li>'
+            => 'contatto: il server di posta di Hostpoint, in Svizzera.</li><li>casella email della palestra, dove arrivano le tue email e gli avvisi dei messaggi del modulo di contatto: Gmail, un servizio di Google.</li>',
+        '<p>[Da completare: se hosting o servizio email hanno server fuori dalla Svizzera e dallo Spazio economico europeo, indicare il paese e la garanzia usata, per esempio le clausole contrattuali standard]</p>'
+            => '<p>Il sito, i backup e l\'invio delle email restano in Svizzera. I dati di Google Analytics e le email che arrivano nella casella Gmail della palestra possono essere trattati da Google anche negli Stati Uniti: Google LLC è certificata secondo il Data Privacy Framework Svizzera-USA e UE-USA, che la Svizzera e l\'Unione europea riconoscono come protezione adeguata.</p>',
+        '<p>Ultimo aggiornamento: [Da completare: data di pubblicazione dell\'informativa]</p>'
+            => '<p>Ultimo aggiornamento: dicembre 2026</p>',
+    ];
+
+    /**
      * Testo dell'informativa. Pubblico perché lo usa anche la migrazione che aggiorna la versione
      * precedente, se nessuno l'ha ancora modificata dal pannello.
      */
@@ -381,12 +401,12 @@ class ContentSeeder extends Seeder
         $text = <<<HTML
             <p>Questa pagina spiega quali dati personali raccoglie il sito di Universe Calisthenics, perché, chi li vede, per quanto tempo li teniamo e quali sono i tuoi diritti. Vale per chi visita il sito e per i clienti che usano l'area clienti.</p>
             <h3>Chi è responsabile dei dati</h3>
-            <p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, {$email}, telefono {$phone}. [Da completare: nome della persona o ragione sociale del titolare del trattamento, ed eventuale numero IDI]</p>
+            <p>Universe Calisthenics Sagl, iscritta nel registro di commercio del Cantone Ticino con il numero IDI CHE-410.565.116, sede legale in Via al Fiume 4, 6962 Viganello. La palestra è in Via Carzo 20, 6900 Paradiso. Email {$email}, telefono {$phone}.</p>
             <p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo. [Da completare: se la palestra nomina un consulente per la protezione dei dati o un rappresentante nell'UE, indicarne qui i contatti; altrimenti togliere questa frase]</p>
             <h3>Quali leggi si applicano</h3>
             <p>La palestra ha sede in Svizzera: trattiamo i dati secondo la legge federale sulla protezione dei dati (LPD), in vigore nella versione attuale dal 1° settembre 2023, e la relativa ordinanza (OPDa). Se abiti nell'Unione europea e il regolamento generale sulla protezione dei dati (GDPR) si applica al trattamento, valgono anche i diritti che ti dà il GDPR.</p>
             <h3>Quando visiti il sito</h3>
-            <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi, e non li usiamo per capire chi sei. [Da completare: per quanti giorni l'hosting conserva questi registri]</p>
+            <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi, e non li usiamo per capire chi sei. Questi registri li tiene il nostro fornitore di hosting, Hostpoint, che di regola li conserva al massimo sei mesi e poi li cancella da solo.</p>
             <p>Il sito in sé non dà cookie a chi lo visita, a parte quelli di Google Analytics descritti qui sotto. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Questi cookie sono indispensabili e non servono a seguirti. Non usiamo cookie di pubblicità, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p><h3>Statistiche delle visite (Google Analytics)</h3><p>Per sapere quante persone visitano il sito e quali pagine leggono usiamo Google Analytics, un servizio di Google Ireland Limited. Google salva nel browser dei cookie (_ga, fino a 2 anni) e riceve dati sulla visita, come le pagine viste, il tipo di browser e di dispositivo e la zona approssimativa; i dati possono arrivare anche a Google LLC negli Stati Uniti. Noi vediamo solo numeri riassunti, non chi sei. Puoi bloccare questi cookie dalle impostazioni del browser o con il <a href="https://tools.google.com/dlpage/gaoptout?hl=it">componente di disattivazione di Google Analytics</a>. Come Google tratta i dati: <a href="https://policies.google.com/privacy?hl=it">informativa privacy di Google</a> e <a href="https://policies.google.com/technologies/partner-sites?hl=it">come Google usa i dati dei siti che usano i suoi servizi</a>.</p>
             <h3>Area clienti</h3>
             <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
@@ -405,12 +425,12 @@ class ContentSeeder extends Seeder
             <h3>Chi li vede</h3>
             <p>I tuoi dati li vedono solo tu e gli amministratori della palestra, cioè le persone che gestiscono il sito e preparano le schede. Per far funzionare il sito ci affidiamo a pochi fornitori, che trattano i dati solo per nostro conto e secondo le nostre istruzioni:</p>
             <ul>
-            <li>hosting del sito e dei backup: [Da completare: nome del fornitore di hosting e paese dei server]</li>
-            <li>invio delle email per la password e degli avvisi dei messaggi del modulo di contatto: [Da completare: servizio email usato e paese dei server]</li>
+            <li>hosting del sito e dei backup: Hostpoint AG, Rapperswil-Jona, con server in Svizzera.</li>
+            <li>invio delle email per la password e degli avvisi dei messaggi del modulo di contatto: il server di posta di Hostpoint, in Svizzera.</li><li>casella email della palestra, dove arrivano le tue email e gli avvisi dei messaggi del modulo di contatto: Gmail, un servizio di Google.</li>
             <li>statistiche delle visite: Google Analytics (Google Ireland Limited, con possibile trasferimento a Google LLC negli Stati Uniti).</li><li>controllo delle password rubate: quando scegli una nuova password, il sito chiede al servizio Have I Been Pwned se compare tra le password finite in rete. Invia solo i primi 5 caratteri di un codice ricavato dalla password, mai la password né la tua email.</li>
             </ul>
             <p>Non vendiamo e non cediamo i dati ad altri. Li comunichiamo alle autorità solo se la legge ci obbliga.</p>
-            <p>[Da completare: se hosting o servizio email hanno server fuori dalla Svizzera e dallo Spazio economico europeo, indicare il paese e la garanzia usata, per esempio le clausole contrattuali standard]</p>
+            <p>Il sito, i backup e l'invio delle email restano in Svizzera. I dati di Google Analytics e le email che arrivano nella casella Gmail della palestra possono essere trattati da Google anche negli Stati Uniti: Google LLC è certificata secondo il Data Privacy Framework Svizzera-USA e UE-USA, che la Svizzera e l'Unione europea riconoscono come protezione adeguata.</p>
             <h3>Come li proteggiamo</h3>
             <p>Il sito funziona solo con connessione cifrata (HTTPS). Le password sono salvate in forma cifrata, gli amministratori accedono con la verifica in due passaggi, ogni cliente vede solo le proprie schede e i backup sono cifrati. Se dovesse succedere una violazione dei dati che ti mette a rischio, avvisiamo l'autorità e, se serve, anche te.</p>
             <h3>Per quanto tempo li teniamo</h3>
@@ -434,7 +454,7 @@ class ContentSeeder extends Seeder
             <p>Se pensi che trattiamo i tuoi dati in modo scorretto puoi rivolgerti all'Incaricato federale della protezione dei dati e della trasparenza (IFPDT, <a href="https://www.edoeb.admin.ch">www.edoeb.admin.ch</a>). Se abiti nell'Unione europea puoi rivolgerti anche all'autorità di protezione dei dati del tuo paese.</p>
             <h3>Modifiche a questa informativa</h3>
             <p>Se cambiamo il modo in cui trattiamo i dati aggiorniamo questa pagina. Fa fede la versione pubblicata qui.</p>
-            <p>Ultimo aggiornamento: [Da completare: data di pubblicazione dell'informativa]</p>
+            <p>Ultimo aggiornamento: dicembre 2026</p>
             HTML;
 
         return preg_replace('/>\s+</', '><', trim($text));
