@@ -56,7 +56,7 @@ sul server.
 | Requisito | Come è fatto |
 | --- | --- |
 | Solo HTTPS con HSTS | Redirect a HTTPS in `public/.htaccess` (o nella configurazione nginx di [installazione.md](installazione.md)); HSTS di un anno con sottodomini in produzione. Per le prove in rete locale `ALLOW_HTTP_LAN=true` fa funzionare il sito in HTTP, ma con `APP_ENV=production` non ha effetto e `uc:controlla` lo segnala da correggere (`app/Support/HttpLan.php`, [installazione-automatica.md](installazione-automatica.md)). Test: `HttpLanTest`. |
-| Content-Security-Policy restrittiva | Tutto da `'self'`, niente `unsafe-inline` né `unsafe-eval`, `object-src 'none'`, `base-uri` e `form-action 'self'`, `frame-ancestors 'none'` (`SecurityHeaders`). I caratteri tipografici sono sul server: nessuna risorsa esterna. |
+| Content-Security-Policy restrittiva | Tutto da `'self'`, niente `unsafe-inline` né `unsafe-eval`, `object-src 'none'`, `base-uri` e `form-action 'self'`, `frame-ancestors 'none'` (`SecurityHeaders`). I caratteri tipografici sono sul server. Unica risorsa esterna: Google Analytics, solo sulle pagine del sito pubblico che caricano il tag (ID in «Contatti e impostazioni», mai nel pannello, nell'area clienti, in anteprima o per gli amministratori collegati); per quelle risposte la CSP ammette `www.googletagmanager.com` negli script e i domini di Google Analytics in `connect-src` e `img-src`. L'avvio è in `resources/js/analytics.js`, non inline. Test: `AnalyticsTest`. |
 | X-Content-Type-Options, Referrer-Policy, clickjacking | `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, Permissions-Policy e Cross-Origin-Opener-Policy su ogni pagina; gli stessi header sui file statici via `.htaccess`. Le pagine riservate hanno `Cache-Control: no-store`. Test: `HttpSecurityTest`. |
 
 ## Segreti e dipendenze
@@ -70,7 +70,7 @@ sul server.
 ## Dati personali (LPD e GDPR)
 
 Dettagli in [privacy.md](privacy.md). In breve: dei clienti si salvano solo nome, cognome, email e le
-schede; chi visita il sito non riceve cookie e non ci sono statistiche né servizi esterni. Il cliente
+schede; il sito non dà cookie a chi lo visita e l'unico servizio esterno è Google Analytics, se attivo. Il cliente
 scarica da solo i propri dati dall'area clienti; la cancellazione la fa un amministratore e toglie
 account, schede, allegati, sessioni e il nome dal registro attività. L'informativa sulla privacy è
 aggiornata, con alcuni dati da completare.

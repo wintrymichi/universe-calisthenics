@@ -7,7 +7,7 @@ export default defineConfig({
     envDir: process.env.UC_VITE_ENV_DIR || undefined,
     plugins: [
         laravel({
-            input: ['resources/css/site.css', 'resources/css/admin.css', 'resources/js/admin.js', 'resources/js/pdf-viewer.js'],
+            input: ['resources/css/site.css', 'resources/css/admin.css', 'resources/js/admin.js', 'resources/js/pdf-viewer.js', 'resources/js/analytics.js'],
             refresh: true,
         }),
     ],

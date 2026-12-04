@@ -241,6 +241,7 @@ final class Blueprints
             Field::checkbox('orari_da_verificare', 'Orari di apertura da verificare', help: 'Sul sito compare l\'avviso "da verificare" accanto agli orari di apertura finché non togli la spunta.'),
             Field::url('instagram', 'Instagram'),
             Field::url('facebook', 'Facebook'),
+            Field::text('google_analytics', 'ID di Google Analytics', max: 30, help: 'L\'ID di misurazione, che inizia con "G-" (per esempio G-AB12CD34EF). Se c\'è, le pagine del sito pubblico caricano Google Analytics; le visite degli amministratori collegati e le anteprime non vengono contate. Lascialo vuoto per non usarlo. L\'informativa privacy lo descrive nella sezione «Statistiche delle visite».'),
         ];
     }
 

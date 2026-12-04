@@ -20,10 +20,13 @@
 | Log degli errori | Nessuno in particolare; mai password | Correggere i guasti | `storage/logs` | 30 giorni (`LOG_DAILY_DAYS`) |
 | Backup cifrati di tutto quanto sopra | Tutti | Recupero dopo un guasto | `BACKUP_LOCAL_PATH` | Circa 6 mesi (vedi [backup.md](backup.md)) |
 
-Chi visita il sito pubblico senza accedere non riceve cookie e non lascia una sessione nel database,
+Chi visita il sito pubblico senza accedere non riceve cookie dal sito e non lascia una sessione nel database,
 nemmeno quando manda un messaggio con il modulo di contatto: il modulo non usa la sessione e con il
 messaggio non si salva l'indirizzo IP.
-Non ci sono statistiche, pubblicità, mappe incorporate o caratteri tipografici di servizi esterni. Il
+Se in «Contatti e impostazioni» c'è l'ID di Google Analytics, le pagine pubbliche caricano Google
+Analytics, che mette i suoi cookie (`_ga`) e manda i dati a Google (anche negli Stati Uniti): è
+descritto nell'informativa, senza banner di consenso per scelta della palestra. Non ci sono pubblicità,
+mappe incorporate o caratteri tipografici di servizi esterni. Il
 server dell'hosting registra comunque IP e pagine richieste nei propri log: per quanto tempo lo decide
 l'hosting e va scritto nell'informativa.
 
