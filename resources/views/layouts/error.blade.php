@@ -20,12 +20,16 @@
     </header>
     <main id="contenuto" class="wrap error-page">
         <div class="narrow">
-            <p class="error-page__code">Errore @yield('code')</p>
+            @hasSection('code')
+                <p class="error-page__code">Errore @yield('code')</p>
+            @endif
             <h1 class="page-title">@yield('title')</h1>
             <p class="page-lead">@yield('message')</p>
-            <p class="form-actions">
-                <a class="btn" href="{{ url('/') }}">Vai alla home</a>
-            </p>
+            @hasSection('code')
+                <p class="form-actions">
+                    <a class="btn" href="{{ url('/') }}">Vai alla home</a>
+                </p>
+            @endif
         </div>
     </main>
 </body>

@@ -9,8 +9,8 @@
 # installa le librerie PHP, prende CSS e JavaScript compilati dal ramo «compilato», scrive il .env,
 # prepara il database, crea il primo amministratore, collega la cartella del sito in ~/www a public/
 # e controlla la configurazione. Alla fine dice che cosa resta da fare nel pannello (cron, PHP).
-# Alla prima installazione il sito resta chiuso per manutenzione: i visitatori vedono «Sito in
-# manutenzione», tu entri da un link segreto per caricare foto e testi, e quando è pronto lo apri
+# Alla prima installazione il sito resta chiuso per manutenzione: i visitatori vedono «Il nuovo
+# sito arriva a breve», tu entri da un link segreto per caricare foto e testi, e quando è pronto lo apri
 # con scripts/hosting/pubblica.sh --apri. Con --aperto il sito si apre subito.
 #
 # Ogni dato si può dare anche come opzione, per esempio:
@@ -375,8 +375,10 @@ for voce in "$CARTELLA_WEB"/*; do
 done
 if [[ $GIA_PUBBLICATO == no && $APERTO == no && ! -f storage/framework/down ]]; then
     passo "Sito chiuso per manutenzione finché non lo apri tu"
+    # Con questo file la pagina di attesa dice «Il nuovo sito arriva a breve» (errors/503.blade.php).
+    touch storage/framework/apertura
     artisan down --secret="$(casuale 32)" --retry=60 >/dev/null
-    info "i visitatori vedono «Sito in manutenzione»; il link per entrare è alla fine"
+    info "i visitatori vedono «Il nuovo sito arriva a breve»; il link per entrare è alla fine"
 fi
 
 # --- Cartella del sito in ~/www ---------------------------------------------------------------
@@ -418,8 +420,11 @@ fi
 
 # --- Controllo e passi che restano ------------------------------------------------------------
 
-passo "Controllo della configurazione (php artisan uc:controlla)"
-artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+# Lanciato da pubblica.sh il controllo lo fa lui, dopo i suoi.
+if [[ -z "${UC_DA_PUBBLICA:-}" ]]; then
+    passo "Controllo della configurazione (php artisan uc:controlla)"
+    artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+fi
 trap - ERR
 
 if [[ -n "${UC_DA_PUBBLICA:-}" ]]; then

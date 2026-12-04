@@ -281,7 +281,7 @@ COPIA="$CARTELLA_COPIE/$(date +%Y%m%d-%H%M%S)"
 # In manutenzione prima del backup: così niente cambia nel database tra il backup e l'aggiornamento.
 if [[ $GIA_CHIUSO == si ]]; then
     info "il sito è già chiuso per manutenzione: resta chiuso anche dopo l'aggiornamento"
-elif artisan down --retry=60 >/dev/null 2>&1; then
+elif rm -f storage/framework/apertura && artisan down --retry=60 >/dev/null 2>&1; then
     info "sito in manutenzione"
 else
     avviso "non riesco a mettere il sito in manutenzione: aggiorno lo stesso"
@@ -410,8 +410,11 @@ case "$codice" in
     *) ripristina "dopo l'aggiornamento la pagina /up risponde con il codice $codice" ;;
 esac
 
-passo "Controllo della configurazione (php artisan uc:controlla)"
-artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+# Lanciato da pubblica.sh il controllo lo fa lui, dopo i suoi.
+if [[ -z "${UC_DA_PUBBLICA:-}" ]]; then
+    passo "Controllo della configurazione (php artisan uc:controlla)"
+    artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+fi
 
 printf '\n%sAggiornamento completato:%s %s\n' "$VERDE" "$NORMALE" "$(git log -1 --format='%h %s' HEAD)"
 printf '  Backup di prima:  %s (si tengono le ultime %s)\n' "$COPIA" "$COPIE_DA_TENERE"

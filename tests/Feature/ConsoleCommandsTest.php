@@ -107,4 +107,28 @@ class ConsoleCommandsTest extends TestCase
 
         @unlink($file);
     }
+
+    public function test_maintenance_page_waits_for_the_opening_until_the_site_is_opened(): void
+    {
+        $flag = storage_path('framework/apertura');
+        $this->artisan('down', ['--secret' => 'segreto-di-prova'])->assertSuccessful();
+
+        try {
+            touch($flag);
+            $this->get('/')->assertStatus(503)
+                ->assertSee('Il nuovo sito arriva a breve')
+                ->assertDontSee('Errore 503');
+
+            unlink($flag);
+            $this->get('/')->assertStatus(503)->assertSee('Sito in manutenzione');
+
+            // Il link segreto lascia entrare chi carica foto e testi.
+            $this->get('/segreto-di-prova')->assertRedirect('/');
+        } finally {
+            @unlink($flag);
+            $this->artisan('up');
+        }
+
+        $this->get('/up')->assertOk();
+    }
 }

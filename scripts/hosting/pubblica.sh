@@ -8,8 +8,8 @@
 #   scripts/hosting/pubblica.sh --chiudi   chiude il sito per manutenzione e dà il link per entrare tu
 #   scripts/hosting/pubblica.sh --stato    dice se il sito è aperto o chiuso e rifà tutti i controlli
 #
-# Dopo la prima installazione il sito resta chiuso per manutenzione: i visitatori vedono «Sito in
-# manutenzione», tu entri da un link segreto per caricare foto e testi, e quando è pronto lo apri con
+# Dopo la prima installazione il sito resta chiuso per manutenzione: i visitatori vedono «Il nuovo sito
+# arriva a breve», tu entri da un link segreto per caricare foto e testi, e quando è pronto lo apri con
 # --apri. Gli aggiornamenti non lo riaprono da soli.
 #
 # Le altre opzioni passano a installa.sh (la prima volta) o ad aggiorna.sh (dopo), per esempio
@@ -112,6 +112,7 @@ chiudi_sito() {
     if chiuso && [[ -n "$(segreto)" ]]; then
         info "il sito è già chiuso per manutenzione"
     else
+        rm -f storage/framework/apertura
         artisan down --secret="$("$PHP" -r 'echo bin2hex(random_bytes(16));')" --retry=60 >/dev/null
         info "sito chiuso: i visitatori vedono «Sito in manutenzione»"
     fi
@@ -121,6 +122,7 @@ chiudi_sito() {
 apri_sito() {
     if chiuso; then
         artisan up >/dev/null
+        rm -f storage/framework/apertura
         printf '\n%sIl sito è aperto a tutti.%s\n' "$VERDE" "$NORMALE"
     else
         info "il sito era già aperto"
@@ -189,7 +191,7 @@ controlli_web_con_file() {
 
     # Aperto o chiuso, come deve essere.
     if chiuso; then
-        if [[ $codice == 503 ]]; then ok "i visitatori vedono «Sito in manutenzione» (codice 503)"
+        if [[ $codice == 503 ]]; then ok "i visitatori vedono la pagina di attesa (codice 503)"
         else grave "il sito dovrebbe essere chiuso ma la home risponde $codice: il dominio apre davvero questa cartella?"; fi
         s=$(segreto)
         [[ -z "$s" ]] || curl -s -o /dev/null --max-time 20 -c "$BISCOTTI" "$url/$s" || true
@@ -303,7 +305,7 @@ case $AZIONE in
         ;;
     pubblica)
         if installato; then
-            bash "$SITO/scripts/hosting/aggiorna.sh" ${ALTRE[@]+"${ALTRE[@]}"}
+            UC_DA_PUBBLICA=si bash "$SITO/scripts/hosting/aggiorna.sh" ${ALTRE[@]+"${ALTRE[@]}"}
         else
             UC_DA_PUBBLICA=si bash "$SITO/scripts/hosting/installa.sh" ${ALTRE[@]+"${ALTRE[@]}"}
         fi
