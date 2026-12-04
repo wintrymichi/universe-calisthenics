@@ -37,7 +37,7 @@
                 @foreach ($media as $item)
                     <li>
                         <a href="{{ route('admin.media.edit', $item) }}">
-                            <img src="{{ $item->url(480) }}" alt="" width="160" height="120" loading="lazy">
+                            <img src="{{ $item->url(960) }}" alt="" width="160" height="120" loading="lazy">
                             <span>{{ $item->original_name }}</span>
                             @if (trim((string) $item->alt) === '')
                                 <span class="badge badge--alert">Senza descrizione</span>

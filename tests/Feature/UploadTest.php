@@ -203,6 +203,9 @@ class UploadTest extends TestCase
         $this->assertStringEndsWith('/1200.webp 1200w', $small->srcset(1600));
         $this->assertStringNotContainsString('960.webp', $small->srcset(1600));
         $this->get(route('admin.media.edit', $large))->assertSee('480, 960, 1600, 2400, 3200 px');
+        // Anche nel pannello l'anteprima è in alta risoluzione e le miniature non usano la versione da 480.
+        $this->get(route('admin.media.edit', $large))->assertSee('/2400.webp', false)->assertDontSee('/480.webp', false);
+        $this->get(route('admin.media.index'))->assertSee('/960.webp', false)->assertDontSee('/480.webp', false);
     }
 
     public function test_replacing_a_photo_keeps_it_everywhere_it_is_used_and_removes_the_old_files(): void

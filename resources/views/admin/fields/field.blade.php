@@ -77,7 +77,7 @@
         <span class="label" id="{{ $id }}_label">{{ $field->label }}</span>
         <div class="image-field__current">
             @if ($selected)
-                <img src="{{ $selected->url(480) }}" alt="" width="120" height="90">
+                <img src="{{ $selected->url(960) }}" alt="" width="120" height="90">
                 <span>{{ $selected->original_name }}</span>
             @else
                 <div class="photo-placeholder">Nessuna foto</div>
@@ -97,7 +97,7 @@
                 @foreach ($library as $item)
                     <label>
                         <input type="radio" name="{{ $fieldName }}" value="{{ $item->id }}" @checked($selected && $selected->id === $item->id)>
-                        <img src="{{ $item->url(480) }}" alt="" width="160" height="120" loading="lazy">
+                        <img src="{{ $item->url(960) }}" alt="" width="160" height="120" loading="lazy">
                         <span>{{ $item->original_name }}</span>
                     </label>
                 @endforeach
@@ -125,7 +125,7 @@
                 @foreach ($ordered as $item)
                     <label>
                         <input type="checkbox" name="{{ $fieldName }}[]" value="{{ $item->id }}" @checked(in_array($item->id, $chosenIds, true))>
-                        <img src="{{ $item->url(480) }}" alt="" width="160" height="120" loading="lazy">
+                        <img src="{{ $item->url(960) }}" alt="" width="160" height="120" loading="lazy">
                         <span>{{ $item->original_name }}</span>
                     </label>
                 @endforeach

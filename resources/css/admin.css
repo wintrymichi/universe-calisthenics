@@ -939,7 +939,10 @@ body {
 }
 
 .media-preview {
-    max-width: 640px;
+    display: block;
+    width: 100%;
+    max-width: 1200px;
+    height: auto;
     border: 1px solid var(--ink);
 }
 

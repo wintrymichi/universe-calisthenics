@@ -9,7 +9,7 @@
 @section('heading', 'Foto')
 
 @section('content')
-    <img class="media-preview" src="{{ $media->url(960) }}" alt="{{ $media->alt }}" width="{{ $media->width }}" height="{{ $media->height }}">
+    <img class="media-preview" src="{{ $media->url(2400) }}" srcset="{{ $media->srcset(1600) }}" sizes="(min-width: 1300px) 1200px, 100vw" alt="{{ $media->alt }}" width="{{ $media->width }}" height="{{ $media->height }}">
 
     <dl class="details-list">
         <dt>File</dt>
