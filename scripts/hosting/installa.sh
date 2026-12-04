@@ -18,7 +18,9 @@
 #   --db-nome NOME  --db-utente UTENTE  --db-password PASSWORD
 #   --mail-indirizzo info@dominio.ch  --mail-password PASSWORD  --mail-host asmtp.mail.hostpoint.ch
 #   --mail-porta 587  --admin-nome NOME  --admin-cognome COGNOME  --admin-email EMAIL
-#   --cartella-sito NOME (la cartella in ~/www creata dal pannello; «-» per non collegarla)
+#   --cartella-sito CARTELLA (la cartella del sito del pannello: un nome in ~/www, per esempio
+#     universecalisthenics.ch, una sottocartella come universecalisthenics.ch/htdocs o un percorso
+#     intero; «-» per non collegarla)
 #   --token (chiede un token GitHub per il repository privato e lo ricorda)
 #   --aperto (alla prima installazione apre subito il sito invece di lasciarlo in manutenzione)
 # Le password date come opzione restano nella cronologia della shell: meglio lasciarle chiedere.
@@ -48,7 +50,7 @@ avviso() { printf '%s    ATTENZIONE: %s%s\n' "$GIALLO" "$*" "$NORMALE"; }
 errore() { printf '%sERRORE: %s%s\n' "$ROSSO" "$*" "$NORMALE" >&2; exit 1; }
 trap 'printf "%sERRORE: installazione interrotta alla riga %s. Correggi il problema e rilancia lo script: riprende da dove serve.%s\n" "$ROSSO" "$LINENO" "$NORMALE" >&2' ERR
 
-aiuto() { sed -n '2,28p' "$SITO/scripts/hosting/installa.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,27p' "$SITO/scripts/hosting/installa.sh" | sed 's/^# \{0,1\}//'; }
 
 URL="" DB_HOST="" DB_NOME="" DB_UTENTE="" DB_PASSWORD=""
 MAIL_INDIRIZZO="" MAIL_PASSWORD="" MAIL_HOST="asmtp.mail.hostpoint.ch" MAIL_PORTA="587"
@@ -370,12 +372,18 @@ artisan view:cache >/dev/null
 
 # Prima di collegare la cartella del sito: così i visitatori non vedono mai il sito ancora vuoto.
 # Si rilancia senza problemi: se il sito è già chiuso resta chiuso con lo stesso link.
-# «Già pubblicato» = una cartella di ~/www punta già a public/ (anche se un'esecuzione di prima si è
+# «Già pubblicato» = una cartella del sito punta già a public/ (anche se un'esecuzione di prima si è
 # fermata dopo aver scritto il .env, finché il sito non è collegato non l'ha visto nessuno).
-GIA_PUBBLICATO=no
-for voce in "$CARTELLA_WEB"/*; do
-    if [[ -L "$voce" && "$(cd "$voce" 2>/dev/null && pwd -P)" == "$SITO/public" ]]; then GIA_PUBBLICATO=si; fi
+collegata() { [[ -L "$1" && "$(cd "$1" 2>/dev/null && pwd -P)" == "$SITO/public" ]]; }
+# Cerca il collegamento: la cartella ricordata, poi ~/www/<sito> e ~/www/<sito>/<sottocartella>
+# (su Hostpoint per esempio ~/www/universecalisthenics.ch/htdocs).
+FILE_CARTELLA_SITO="$CARTELLA_DATI/cartella-sito"
+CARTELLA_COLLEGATA=""
+for voce in "$(cat "$FILE_CARTELLA_SITO" 2>/dev/null || true)" "$CARTELLA_WEB"/* "$CARTELLA_WEB"/*/*; do
+    if [[ -n "$voce" ]] && collegata "$voce"; then CARTELLA_COLLEGATA=$voce; break; fi
 done
+GIA_PUBBLICATO=no
+[[ -z "$CARTELLA_COLLEGATA" ]] || GIA_PUBBLICATO=si
 if [[ $GIA_PUBBLICATO == no && $APERTO == no && ! -f storage/framework/down ]]; then
     passo "Sito chiuso per manutenzione finché non lo apri tu"
     # Con questo file la pagina di attesa dice «Il nuovo sito arriva a breve» (errors/503.blade.php).
@@ -384,41 +392,61 @@ if [[ $GIA_PUBBLICATO == no && $APERTO == no && ! -f storage/framework/down ]]; 
     info "i visitatori vedono «Il nuovo sito arriva a breve»; il link per entrare è alla fine"
 fi
 
-# --- Cartella del sito in ~/www ---------------------------------------------------------------
+# --- Cartella del sito (document root) --------------------------------------------------------
 
 passo "Cartella del sito"
 
-# Già collegata da un'installazione precedente?
-if [[ -z "$CARTELLA_SITO" ]]; then
-    for voce in "$CARTELLA_WEB"/*; do
-        if [[ -L "$voce" && "$(cd "$voce" 2>/dev/null && pwd -P)" == "$SITO/public" ]]; then
-            CARTELLA_SITO=$(basename "$voce")
-            break
-        fi
-    done
+# Da quello che si scrive al percorso vero: «universecalisthenics.ch» → ~/www/universecalisthenics.ch;
+# «universecalisthenics.ch/htdocs» → ~/www/universecalisthenics.ch/htdocs; «~/…» e «/…» come sono
+# (se «/www/…» non esiste si prova dentro la cartella di casa, come mostra il pannello).
+percorso_sito() {
+    local scritto=${1%/}
+    case "$scritto" in
+        \~/*) printf '%s' "$HOME/${scritto#\~/}" ;;
+        /*) if [[ -d "$(dirname "$scritto")" || ! -d "$HOME$(dirname "$scritto")" ]]; then printf '%s' "$scritto"
+            else printf '%s' "$HOME$scritto"; fi ;;
+        *) printf '%s' "$CARTELLA_WEB/$scritto" ;;
+    esac
+}
+
+if [[ -z "$CARTELLA_SITO" && -n "$CARTELLA_COLLEGATA" ]]; then
+    CARTELLA_SITO=$CARTELLA_COLLEGATA
 fi
 if [[ -z "$CARTELLA_SITO" && -t 0 ]]; then
-    printf '    Nome della cartella che il pannello ha creato in %s per il sito\n' "$CARTELLA_WEB"
-    read -r -p "    (per esempio universecalisthenics.ch; Invio per saltare): " CARTELLA_SITO || true
+    printf '    Cartella del sito che il pannello mostra in «Websites» (la «document root»):\n'
+    printf '    un nome in %s (per esempio universecalisthenics.ch), una sottocartella\n' "$CARTELLA_WEB"
+    printf '    (per esempio universecalisthenics.ch/htdocs) o un percorso intero.\n'
+    read -r -p "    Cartella del sito (Invio per saltare): " CARTELLA_SITO || true
 fi
 if [[ -z "$CARTELLA_SITO" || "$CARTELLA_SITO" == - ]]; then
     avviso "cartella del sito non collegata: fallo a mano (docs/hosting.md)"
 else
-    [[ "$CARTELLA_SITO" != */* && "$CARTELLA_SITO" != .* ]] || errore "il nome della cartella non deve contenere / né iniziare con un punto"
-    destinazione="$CARTELLA_WEB/$CARTELLA_SITO"
-    if [[ -L "$destinazione" && "$(cd "$destinazione" && pwd -P)" == "$SITO/public" ]]; then
+    destinazione=$(percorso_sito "$CARTELLA_SITO")
+    case "/${destinazione#/}/" in
+        */./*|*/../*|*/.[!/]*) errore "la cartella del sito non deve contenere parti che iniziano con un punto: $destinazione" ;;
+    esac
+    case "$destinazione/" in
+        "$HOME"/*) ;;
+        *) errore "la cartella del sito deve stare nella tua cartella di casa ($HOME): $destinazione" ;;
+    esac
+    case "$destinazione/" in
+        "$SITO"/*) errore "la cartella del sito non può stare dentro il progetto: $destinazione" ;;
+    esac
+    [[ -d "$(dirname "$destinazione")" ]] \
+        || errore "$(dirname "$destinazione") non esiste: controlla la cartella del sito nel pannello («Websites») e rilancia con --cartella-sito"
+    if collegata "$destinazione"; then
         info "$destinazione è già collegata a $SITO/public"
     else
         if [[ -e "$destinazione" || -L "$destinazione" ]]; then
-            riserva="$destinazione-vuota"
-            [[ ! -e "$riserva" ]] || riserva="$destinazione-vuota-$(date +%Y%m%d%H%M%S)"
+            riserva="$destinazione-prima"
+            [[ ! -e "$riserva" ]] || riserva="$destinazione-prima-$(date +%Y%m%d%H%M%S)"
             mv "$destinazione" "$riserva"
-            info "la cartella di prima è ora $riserva (puoi cancellarla quando il sito funziona)"
+            info "la cartella di prima è ora $riserva (non è più online; puoi cancellarla quando il sito funziona)"
         fi
-        mkdir -p "$CARTELLA_WEB"
         ln -s "$SITO/public" "$destinazione"
         info "$destinazione → $SITO/public"
     fi
+    printf '%s\n' "$destinazione" >"$FILE_CARTELLA_SITO"
 fi
 
 # --- Controllo e passi che restano ------------------------------------------------------------
