@@ -47,6 +47,15 @@ final class Field
         return new self($name, 'image', $label, help: $help);
     }
 
+    /**
+     * Più foto della libreria in un solo campo: si spuntano quelle già caricate o se ne caricano
+     * diverse insieme. Nel dato resta l'elenco dei loro ID, nell'ordine scelto.
+     */
+    public static function images(string $name, string $label, int $maxItems = 24, string $help = ''): self
+    {
+        return new self($name, 'images', $label, maxItems: $maxItems, help: $help, default: []);
+    }
+
     public static function select(string $name, string $label, array $options, bool $required = true, string $help = '', string $width = 'full'): self
     {
         return new self($name, 'select', $label, $required, options: $options, help: $help, width: $width, default: $required ? (string) array_key_first($options) : null);

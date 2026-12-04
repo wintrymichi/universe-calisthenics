@@ -1,13 +1,14 @@
 {{-- Foto dalla libreria, con le varianti per schermi diversi; senza foto un segnaposto evidente. --}}
 @if ($image)
     <img
+        @if (! empty($class)) class="{{ $class }}" @endif
         src="{{ $image->url($width ?? 960) }}"
         srcset="{{ $image->srcset() }}"
         sizes="{{ $sizes ?? '100vw' }}"
-        alt="{{ $image->alt }}"
+        alt="{{ ($decorative ?? false) ? '' : $image->alt }}"
         width="{{ $image->width }}"
         height="{{ $image->height }}"
-        @if ($eager ?? false) fetchpriority="high" @else loading="lazy" @endif
+        @if ($eager ?? false) fetchpriority="high" @else loading="lazy" @if ($lowPriority ?? false) fetchpriority="low" @endif @endif
         decoding="async"
     >
 @elseif ($placeholder ?? true)

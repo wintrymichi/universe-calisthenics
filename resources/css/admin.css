@@ -827,6 +827,23 @@ body {
     white-space: nowrap;
 }
 
+.images-field {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.images-field__count {
+    margin: 4px 0 0;
+    font-size: 15px;
+}
+
+/* Con più foto da scegliere la griglia è più alta e le scelte sono in cima. */
+.media-picker--multi {
+    max-height: 520px;
+}
+
 /* Editor di testo (Tiptap) */
 .richtext {
     border: 2px solid var(--ink);
