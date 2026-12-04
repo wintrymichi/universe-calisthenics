@@ -73,7 +73,8 @@ sostituito ogni volta: non va unito al ramo principale.
 
 Nel pannello di Hostpoint: «Advanced» → «SSH Access» attivo, «Password Change» per la password
 dell'account principale, «Databases» per un database e il suo utente, «Websites» per il sito del
-dominio (Hostpoint crea la cartella `~/www/<nome del sito>`). Poi, in SSH
+dominio (Hostpoint crea la cartella del sito, per esempio `~/www/universecalisthenics.ch/htdocs`:
+il pannello la mostra come `/www/universecalisthenics.ch/htdocs`). Poi, in SSH
 (`ssh UTENTE@UTENTE.ssh.cloud.hostpoint.ch`):
 
 ```sh
@@ -104,8 +105,10 @@ script chiede lo stesso token una volta e lo ricorda per gli aggiornamenti.
 5. `key:generate`, `migrate`, `db:seed`, cache;
 6. se non c'è ancora un amministratore lo crea (chiede nome, cognome, email) e mostra **una volta
    sola** la password temporanea;
-7. mette al posto di `~/www/<nome del sito>` un collegamento a `public/` (la cartella vuota di prima
-   resta come `<nome>-vuota`);
+7. chiede la cartella del sito come la mostra il pannello (`universecalisthenics.ch/htdocs`,
+   `/www/universecalisthenics.ch/htdocs` o solo `universecalisthenics.ch` se non c'è una
+   sottocartella) e la sostituisce con un collegamento a `public/`; quello che c'era resta come
+   `htdocs-prima` (non più online). La cartella si ricorda in `~/.universe-calisthenics/cartella-sito`;
 8. chiude il sito per manutenzione prima di collegarlo (vedi «Sito chiuso finché non è pronto»;
    con `--aperto` no);
 9. lancia `uc:controlla` e dice che cosa resta da fare nel pannello (cron e impostazioni di PHP).
@@ -115,13 +118,14 @@ non crea un secondo amministratore. Ogni dato si può dare anche come opzione (`
 
 ### La cartella del dominio
 
-Il dominio deve aprire solo `public/`. Lo script mette il collegamento da solo; a mano sono questi comandi
-(qui la cartella del sito è `universecalisthenics.ch`):
+Il dominio deve aprire solo `public/`. Lo script mette il collegamento da solo
+(`--cartella-sito universecalisthenics.ch/htdocs` per non farselo chiedere); a mano sono questi
+comandi (qui la cartella del sito è `~/www/universecalisthenics.ch/htdocs`):
 
 ```sh
-cd ~/www
-mv universecalisthenics.ch universecalisthenics.ch-vuota
-ln -s ~/universe-calisthenics/public universecalisthenics.ch
+cd ~/www/universecalisthenics.ch
+mv htdocs htdocs-prima
+ln -s ~/universe-calisthenics/public htdocs
 ```
 
 Se il sito non si apre (il server web non segue il collegamento), chiedi al supporto di Hostpoint di
