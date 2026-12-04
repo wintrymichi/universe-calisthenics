@@ -70,7 +70,7 @@ sul server.
 ## Dati personali (LPD e GDPR)
 
 Dettagli in [privacy.md](privacy.md). In breve: dei clienti si salvano solo nome, cognome, email e le
-schede; chi visita il sito non riceve cookie e non ci sono statistiche né servizi esterni. Il cliente
+schede; il sito non dà cookie a chi lo visita e l'unico servizio esterno è Google Analytics, se attivo. Il cliente
 scarica da solo i propri dati dall'area clienti; la cancellazione la fa un amministratore e toglie
 account, schede, allegati, sessioni e il nome dal registro attività. L'informativa sulla privacy è
 aggiornata, con alcuni dati da completare.

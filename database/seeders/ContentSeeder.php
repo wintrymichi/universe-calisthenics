@@ -355,6 +355,19 @@ class ContentSeeder extends Seeder
     ];
 
     /**
+     * Modifiche all'informativa per Google Analytics (dicembre 2026), come [testo di prima => testo nuovo].
+     * Le usa la migrazione che aggiorna i siti già installati.
+     */
+    public const PRIVACY_ANALYTICS_CHANGES = [
+        '<p>Chi visita il sito non riceve cookie. Solo chi apre'
+            => '<p>Il sito in sé non dà cookie a chi lo visita, a parte quelli di Google Analytics descritti qui sotto. Solo chi apre',
+        'Non usiamo cookie di statistica o di pubblicità, strumenti di analisi, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>'
+            => 'Non usiamo cookie di pubblicità, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p><h3>Statistiche delle visite (Google Analytics)</h3><p>Per sapere quante persone visitano il sito e quali pagine leggono usiamo Google Analytics, un servizio di Google Ireland Limited. Google salva nel browser dei cookie (<code>_ga</code>, fino a 2 anni) e riceve dati sulla visita, come le pagine viste, il tipo di browser e di dispositivo e la zona approssimativa; i dati possono arrivare anche a Google LLC negli Stati Uniti. Noi vediamo solo numeri riassunti, non chi sei. Puoi bloccare questi cookie dalle impostazioni del browser o con il <a href="https://tools.google.com/dlpage/gaoptout?hl=it">componente di disattivazione di Google Analytics</a>. Come Google tratta i dati: <a href="https://policies.google.com/privacy?hl=it">informativa privacy di Google</a> e <a href="https://policies.google.com/technologies/partner-sites?hl=it">come Google usa i dati dei siti che usano i suoi servizi</a>.</p>',
+        '<li>controllo delle password rubate:'
+            => '<li>statistiche delle visite: Google Analytics (Google Ireland Limited, con possibile trasferimento a Google LLC negli Stati Uniti).</li><li>controllo delle password rubate:',
+    ];
+
+    /**
      * Testo dell'informativa. Pubblico perché lo usa anche la migrazione che aggiorna la versione
      * precedente, se nessuno l'ha ancora modificata dal pannello.
      */
@@ -372,7 +385,7 @@ class ContentSeeder extends Seeder
             <p>La palestra ha sede in Svizzera: trattiamo i dati secondo la legge federale sulla protezione dei dati (LPD), in vigore nella versione attuale dal 1° settembre 2023, e la relativa ordinanza (OPDa). Se abiti nell'Unione europea e il regolamento generale sulla protezione dei dati (GDPR) si applica al trattamento, valgono anche i diritti che ti dà il GDPR.</p>
             <h3>Quando visiti il sito</h3>
             <p>Il server registra l'indirizzo IP, la data e l'ora, la pagina richiesta e il tipo di browser. Questi dati servono solo a far funzionare il sito e a proteggerlo da abusi, e non li usiamo per capire chi sei. [Da completare: per quanti giorni l'hosting conserva questi registri]</p>
-            <p>Chi visita il sito non riceve cookie. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Questi cookie sono indispensabili e non servono a seguirti. Non usiamo cookie di statistica o di pubblicità, strumenti di analisi, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p>
+            <p>Il sito in sé non dà cookie a chi lo visita, a parte quelli di Google Analytics descritti qui sotto. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Questi cookie sono indispensabili e non servono a seguirti. Non usiamo cookie di pubblicità, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p><h3>Statistiche delle visite (Google Analytics)</h3><p>Per sapere quante persone visitano il sito e quali pagine leggono usiamo Google Analytics, un servizio di Google Ireland Limited. Google salva nel browser dei cookie (<code>_ga</code>, fino a 2 anni) e riceve dati sulla visita, come le pagine viste, il tipo di browser e di dispositivo e la zona approssimativa; i dati possono arrivare anche a Google LLC negli Stati Uniti. Noi vediamo solo numeri riassunti, non chi sei. Puoi bloccare questi cookie dalle impostazioni del browser o con il <a href="https://tools.google.com/dlpage/gaoptout?hl=it">componente di disattivazione di Google Analytics</a>. Come Google tratta i dati: <a href="https://policies.google.com/privacy?hl=it">informativa privacy di Google</a> e <a href="https://policies.google.com/technologies/partner-sites?hl=it">come Google usa i dati dei siti che usano i suoi servizi</a>.</p>
             <h3>Area clienti</h3>
             <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
             <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d'iscrizione]</p>
@@ -392,7 +405,7 @@ class ContentSeeder extends Seeder
             <ul>
             <li>hosting del sito e dei backup: [Da completare: nome del fornitore di hosting e paese dei server]</li>
             <li>invio delle email per la password e degli avvisi dei messaggi del modulo di contatto: [Da completare: servizio email usato e paese dei server]</li>
-            <li>controllo delle password rubate: quando scegli una nuova password, il sito chiede al servizio Have I Been Pwned se compare tra le password finite in rete. Invia solo i primi 5 caratteri di un codice ricavato dalla password, mai la password né la tua email.</li>
+            <li>statistiche delle visite: Google Analytics (Google Ireland Limited, con possibile trasferimento a Google LLC negli Stati Uniti).</li><li>controllo delle password rubate: quando scegli una nuova password, il sito chiede al servizio Have I Been Pwned se compare tra le password finite in rete. Invia solo i primi 5 caratteri di un codice ricavato dalla password, mai la password né la tua email.</li>
             </ul>
             <p>Non vendiamo e non cediamo i dati ad altri. Li comunichiamo alle autorità solo se la legge ci obbliga.</p>
             <p>[Da completare: se hosting o servizio email hanno server fuori dalla Svizzera e dallo Spazio economico europeo, indicare il paese e la garanzia usata, per esempio le clausole contrattuali standard]</p>

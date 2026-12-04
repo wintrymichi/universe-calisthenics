@@ -96,20 +96,41 @@ class AnalyticsTest extends TestCase
         $this->get(route('admin.settings.edit'))->assertOk()->assertSee('ID di Google Analytics');
     }
 
-    public function test_the_migration_fills_the_id_only_where_it_is_missing(): void
+    public function test_the_privacy_notice_explains_google_analytics_with_links(): void
     {
-        $migration = require database_path('migrations/2026_12_04_000200_add_google_analytics_id.php');
+        $this->get('/privacy')->assertOk()
+            ->assertSee('Statistiche delle visite (Google Analytics)')
+            ->assertSee('https://policies.google.com/privacy?hl=it', false)
+            ->assertSee('https://tools.google.com/dlpage/gaoptout?hl=it', false)
+            ->assertDontSee('strumenti di analisi');
+    }
 
-        $revisions = ContentEntry::where('key', Documents::SETTINGS)->firstOrFail()->revisions()->count();
+    public function test_the_migration_updates_the_privacy_notice_only_if_it_was_not_edited(): void
+    {
+        $migration = require database_path('migrations/2026_12_04_000200_add_google_analytics_to_privacy.php');
+        $entry = ContentEntry::where('key', ContentEntry::pageKey('privacy'))->firstOrFail();
+        $withText = function (string $text) use ($entry) {
+            $data = $entry->fresh()->published;
+            $data['sections'][0]['data']['testo'] = $text;
+            $entry->forceFill(['published' => $data])->save();
+        };
 
+        // Il testo di prima: quello di adesso senza le modifiche.
+        $before = ContentSeeder::privacyText();
+        foreach (ContentSeeder::PRIVACY_ANALYTICS_CHANGES as $old => $new) {
+            $this->assertSame(1, substr_count($before, $new));
+            $before = str_replace($new, $old, $before);
+        }
+        $this->assertStringContainsString('strumenti di analisi', $before);
+
+        $withText($before);
         $migration->up();
-        $settings = ContentEntry::where('key', Documents::SETTINGS)->firstOrFail();
-        $this->assertSame('G-NE6YR40F6M', $settings->published['google_analytics']);
-        $this->assertSame($revisions + 1, $settings->revisions()->count());
+        $this->assertSame(ContentSeeder::privacyText(), $entry->fresh()->published['sections'][0]['data']['testo']);
 
-        // Svuotato dal pannello resta vuoto anche se la migrazione ripassa.
-        $settings->forceFill(['published' => [...$settings->published, 'google_analytics' => null]])->save();
+        // Un testo già modificato dal pannello resta com'è.
+        $edited = str_replace('strumenti di analisi', 'analisi', $before);
+        $withText($edited);
         $migration->up();
-        $this->assertNull($settings->fresh()->published['google_analytics']);
+        $this->assertSame($edited, $entry->fresh()->published['sections'][0]['data']['testo']);
     }
 }

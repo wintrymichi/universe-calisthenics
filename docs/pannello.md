@@ -151,7 +151,9 @@ password. Non puoi disattivare o azzerare te stesso.
 In «Contatti e impostazioni», campo «ID di Google Analytics», c'è l'ID di misurazione (inizia con `G-`).
 Dopo la pubblicazione ogni pagina del sito pubblico carica Google Analytics. Non lo caricano il pannello,
 l'area clienti, le pagine di accesso, l'anteprima e le visite degli amministratori collegati. Svuota il
-campo e pubblica per spegnerlo. Google Analytics va citato nell'informativa privacy.
+campo e pubblica per spegnerlo. L'informativa privacy ha una sezione «Statistiche delle visite (Google
+Analytics)»; se avevi già riscritto l'informativa dal pannello, l'aggiornamento non la tocca e la
+sezione va aggiunta a mano.
 
 ## Registro attività
 
