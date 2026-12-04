@@ -20,7 +20,7 @@
 #   --mail-porta 587  --admin-nome NOME  --admin-cognome COGNOME  --admin-email EMAIL
 #   --cartella-sito CARTELLA (la cartella del sito del pannello: un nome in ~/www, per esempio
 #     universecalisthenics.ch, una sottocartella come universecalisthenics.ch/htdocs o un percorso
-#     intero; «-» per non collegarla)
+#     intero dentro ~/www; «-» per non collegarla)
 #   --token (chiede un token GitHub per il repository privato e lo ricorda)
 #   --aperto (alla prima installazione apre subito il sito invece di lasciarlo in manutenzione)
 # Le password date come opzione restano nella cronologia della shell: meglio lasciarle chiedere.
@@ -402,6 +402,7 @@ passo "Cartella del sito"
 percorso_sito() {
     local scritto=${1%/}
     case "$scritto" in
+        \~) printf '%s' "$HOME" ;;
         \~/*) printf '%s' "$HOME/${scritto#\~/}" ;;
         /*) if [[ -d "$(dirname "$scritto")" || ! -d "$HOME$(dirname "$scritto")" ]]; then printf '%s' "$scritto"
             else printf '%s' "$HOME$scritto"; fi ;;
@@ -415,7 +416,7 @@ fi
 if [[ -z "$CARTELLA_SITO" && -t 0 ]]; then
     printf '    Cartella del sito che il pannello mostra in «Websites» (la «document root»):\n'
     printf '    un nome in %s (per esempio universecalisthenics.ch), una sottocartella\n' "$CARTELLA_WEB"
-    printf '    (per esempio universecalisthenics.ch/htdocs) o un percorso intero.\n'
+    printf '    (per esempio universecalisthenics.ch/htdocs) o un percorso intero dentro %s.\n' "$CARTELLA_WEB"
     read -r -p "    Cartella del sito (Invio per saltare): " CARTELLA_SITO || true
 fi
 if [[ -z "$CARTELLA_SITO" || "$CARTELLA_SITO" == - ]]; then
@@ -425,12 +426,17 @@ else
     case "/${destinazione#/}/" in
         */./*|*/../*|*/.[!/]*) errore "la cartella del sito non deve contenere parti che iniziano con un punto: $destinazione" ;;
     esac
-    case "$destinazione/" in
-        "$HOME"/*) ;;
-        *) errore "la cartella del sito deve stare nella tua cartella di casa ($HOME): $destinazione" ;;
+    # Solo una cartella dentro ~/www (mai ~/www stessa, la cartella di casa o una che contiene il
+    # progetto): quella che c'è viene spostata, e spostare ~/www manderebbe offline tutti i siti.
+    case "$destinazione" in
+        "$CARTELLA_WEB"/?*) ;;
+        *) errore "la cartella del sito deve stare dentro $CARTELLA_WEB (per esempio $CARTELLA_WEB/universecalisthenics.ch/htdocs), non: $destinazione" ;;
     esac
     case "$destinazione/" in
         "$SITO"/*) errore "la cartella del sito non può stare dentro il progetto: $destinazione" ;;
+    esac
+    case "$SITO/" in
+        "$destinazione"/*) errore "la cartella del sito non può contenere il progetto: $destinazione" ;;
     esac
     [[ -d "$(dirname "$destinazione")" ]] \
         || errore "$(dirname "$destinazione") non esiste: controlla la cartella del sito nel pannello («Websites») e rilancia con --cartella-sito"
