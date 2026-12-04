@@ -243,6 +243,7 @@ class ContentSeeder extends Seeder
                 'link_url' => '/abbonamenti',
             ]),
             $this->section('allenatori', ['titolo' => 'Allenatori']),
+            $this->section('galleria', self::homeGallerySection()),
             $this->section('contatti', [
                 'titolo' => 'Dove siamo',
                 'testo' => null,
@@ -302,6 +303,20 @@ class ContentSeeder extends Seeder
      *
      * @return array<string, mixed>
      */
+    /**
+     * Galleria della home: nasce vuota e sul sito non compare finché non si scelgono le foto.
+     * Pubblico perché lo usa anche la migrazione che la aggiunge ai siti già installati.
+     */
+    public static function homeGallerySection(): array
+    {
+        return [
+            'titolo' => 'La palestra in foto',
+            'testo' => null,
+            'scelte' => [],
+            'foto' => [],
+        ];
+    }
+
     public static function contactFormSection(): array
     {
         return [

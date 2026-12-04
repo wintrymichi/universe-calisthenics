@@ -34,14 +34,14 @@ final class Blueprints
     public static function sectionTypes(): array
     {
         return [
-            'apertura' => ['label' => 'Apertura con foto', 'help' => 'Foto grande con il titolo della pagina e, accanto, le lezioni della settimana.'],
+            'apertura' => ['label' => 'Apertura con foto', 'help' => 'Foto grande con il titolo della pagina e, accanto, le lezioni della settimana. La foto può cambiare da sola tra più foto.'],
             'testo' => ['label' => 'Testo', 'help' => 'Un titolo e un testo.'],
             'foto_testo' => ['label' => 'Foto e testo', 'help' => 'Una foto accanto a un testo.'],
             'elenco' => ['label' => 'Elenco numerato', 'help' => 'Voci numerate con titolo e descrizione.'],
             'orari' => ['label' => 'Orari dei corsi', 'help' => 'La tabella dei corsi della settimana, presa da "Orari".'],
             'abbonamenti' => ['label' => 'Abbonamenti', 'help' => 'I piani presi da "Abbonamenti e prezzi".'],
             'allenatori' => ['label' => 'Allenatori', 'help' => 'Gli allenatori presi da "Allenatori".'],
-            'galleria' => ['label' => 'Galleria di foto', 'help' => 'Più foto con didascalia.'],
+            'galleria' => ['label' => 'Galleria di foto', 'help' => 'Le foto della palestra in una griglia: toccandone una si apre grande. Senza foto la sezione non compare sul sito.'],
             'contatti' => ['label' => 'Dove siamo e contatti', 'help' => 'Indirizzo, come arrivare e orari di apertura, presi da "Contatti e impostazioni".'],
             'modulo' => ['label' => 'Modulo per scriverci', 'help' => 'Il modulo con cui i visitatori mandano un messaggio alla palestra. I messaggi arrivano in "Messaggi".'],
             'domande' => ['label' => 'Domande frequenti', 'help' => 'Domande e risposte.'],
@@ -59,6 +59,7 @@ final class Blueprints
                 Field::text('titolo', 'Titolo', required: true, max: 90),
                 Field::textarea('testo', 'Testo sotto il titolo', max: 400),
                 Field::image('immagine', 'Foto'),
+                Field::images('altre_foto', 'Altre foto che si alternano con la prima', maxItems: 7, help: 'Facoltative. Se ne scegli almeno una, la foto grande cambia da sola ogni 6 secondi con una dissolvenza, nell\'ordine in cui le vedi qui (le foto nuove vanno in fondo). Chi ha chiesto al telefono o al computer di ridurre le animazioni vede solo la prima.'),
                 Field::checkbox('mostra_lezioni', 'Mostra accanto le lezioni della settimana', default: true),
                 Field::textarea('invito', 'Testo sotto le lezioni', max: 300, help: 'Per esempio come prenotare la prima lezione.'),
             ],
@@ -97,7 +98,9 @@ final class Blueprints
             ],
             'galleria' => [
                 Field::text('titolo', 'Titolo', max: 90),
-                Field::repeater('foto', 'Foto', [
+                Field::textarea('testo', 'Testo sopra le foto', max: 400),
+                Field::images('scelte', 'Foto', maxItems: 48, help: 'Spunta le foto da mostrare, oppure caricane di nuove. Sul sito compaiono nell\'ordine in cui le vedi qui (le foto nuove vanno in fondo); toccandone una si apre grande e si può passare alle altre. La descrizione di ogni foto (per chi non vede) si scrive in «Immagini».'),
+                Field::repeater('foto', 'Foto con didascalia', [
                     Field::image('immagine', 'Foto'),
                     Field::text('didascalia', 'Didascalia', max: 140),
                 ], maxItems: 24),

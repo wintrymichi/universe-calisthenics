@@ -231,6 +231,74 @@ body:has(> .site-footer) > main {
     justify-content: flex-start;
 }
 
+/* Foto che si alternano: senza animazioni (o se il sistema chiede meno movimento) resta la prima. */
+.slides {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.slides__item {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.slides__item--extra,
+.slides__pause {
+    display: none;
+}
+
+.slides__pause {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    cursor: pointer;
+}
+
+/* Due barre: «ferma»; una volta fermate, un triangolo: «riprendi». */
+.slides__pause::before,
+.slides__pause::after {
+    content: '';
+    width: 5px;
+    height: 16px;
+    background: var(--ink);
+}
+
+.slides__pause-input:checked ~ .slides__pause::after {
+    display: none;
+}
+
+.slides__pause-input:checked ~ .slides__pause::before {
+    width: 0;
+    height: 0;
+    margin-left: 4px;
+    background: none;
+    border-style: solid;
+    border-width: 9px 0 9px 14px;
+    border-color: transparent transparent transparent var(--ink);
+}
+
+.slides__pause:hover {
+    background: var(--paper-deep);
+}
+
+.slides__pause-input:focus-visible ~ .slides__pause {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+}
+
 .opening__title {
     position: relative;
     max-width: max(580px, 36vw);
@@ -781,6 +849,19 @@ body:has(> .site-footer) > main {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
     gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gallery figure {
+    margin: 0;
+}
+
+.gallery__open {
+    display: block;
+    overflow: hidden;
+    background: var(--stone);
 }
 
 .gallery img,
@@ -794,6 +875,201 @@ body:has(> .site-footer) > main {
 .gallery figcaption {
     margin-top: 6px;
     font-size: 14px;
+}
+
+/* Da 5 foto in su: mosaico con la prima grande, due colonne anche sul telefono. */
+.gallery--mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 8px;
+}
+
+.gallery--mosaic > li:first-child {
+    grid-column: span 2;
+}
+
+@media (min-width: 900px) {
+    .gallery--mosaic {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 12px;
+    }
+
+    .gallery--mosaic > li:first-child {
+        grid-row: span 2;
+    }
+
+    /* La foto grande riempie le due righe senza deciderne l'altezza (la decidono le altre). */
+    .gallery--mosaic > li:first-child figure,
+    .gallery--mosaic > li:first-child .gallery__open {
+        position: relative;
+        height: 100%;
+        min-height: 240px;
+    }
+
+    .gallery--mosaic > li:first-child img {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        aspect-ratio: auto;
+    }
+}
+
+/* Foto in grande (si apre con #…-foto-N) */
+.lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 16px 72px;
+    background: rgb(6 20 46 / 0.94);
+    color: #ffffff;
+}
+
+.lightbox:target {
+    display: flex;
+}
+
+html:has(.lightbox:target) {
+    overflow: hidden;
+}
+
+.lightbox__backdrop {
+    position: absolute;
+    inset: 0;
+}
+
+.lightbox__figure {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    pointer-events: none;
+}
+
+.lightbox__figure img {
+    display: block;
+    max-width: min(100%, 1600px);
+    max-height: calc(100dvh - 160px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    pointer-events: auto;
+}
+
+.lightbox__figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+    font-size: 15px;
+    text-align: center;
+}
+
+.lightbox__count {
+    font-family: var(--font-mono);
+}
+
+.lightbox__nav,
+.lightbox__close {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    color: var(--ink);
+}
+
+.lightbox__nav:hover,
+.lightbox__close:hover {
+    background: var(--paper-deep);
+}
+
+.lightbox__close {
+    top: 10px;
+    right: 10px;
+}
+
+/* Frecce e croce disegnate con il bordo: niente immagini né caratteri speciali. */
+.lightbox__nav::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-top: 3px solid currentColor;
+    border-left: 3px solid currentColor;
+}
+
+.lightbox__nav--prev::before {
+    margin-left: 6px;
+    transform: rotate(-45deg);
+}
+
+.lightbox__nav--next::before {
+    margin-right: 6px;
+    transform: rotate(135deg);
+}
+
+.lightbox__close::before,
+.lightbox__close::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 3px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.lightbox__close::after {
+    transform: rotate(-45deg);
+}
+
+/* Telefono: frecce in basso, a portata di pollice. */
+.lightbox__nav {
+    bottom: 10px;
+}
+
+.lightbox__nav--prev {
+    left: calc(50% - 64px);
+}
+
+.lightbox__nav--next {
+    right: calc(50% - 64px);
+}
+
+@media (min-width: 720px) {
+    .lightbox {
+        padding: 64px 88px;
+    }
+
+    .lightbox__figure img {
+        max-height: calc(100dvh - 140px);
+    }
+
+    .lightbox__nav {
+        top: calc(50% - 26px);
+        bottom: auto;
+    }
+
+    .lightbox__nav--prev {
+        left: 20px;
+    }
+
+    .lightbox__nav--next {
+        right: 20px;
+    }
+
+    .lightbox__close {
+        top: 20px;
+        right: 20px;
+    }
 }
 
 /* Dove siamo */

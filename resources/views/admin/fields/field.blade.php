@@ -1,12 +1,12 @@
 @php
     $current = $hasOld ? old($fieldDot) : $value;
     $id = 'f_'.preg_replace('/[^a-z0-9]+/i', '_', $fieldDot);
-    $error = $errors->first($fieldDot) ?: $errors->first($fieldDot.'.*') ?: $errors->first($fieldUploadDot);
+    $error = $errors->first($fieldDot) ?: $errors->first($fieldDot.'.*') ?: $errors->first($fieldUploadDot) ?: $errors->first($fieldUploadDot.'.*');
     $describedBy = trim(($field->help !== '' ? $id.'_help ' : '').($error ? $id.'_error' : ''));
     // Dentro le righe di un ripetitore l'obbligo lo controlla solo il server: le righe lasciate
     // vuote (o da togliere) non vengono salvate, e il browser non deve bloccare il salvataggio.
     $browserRequired = $field->required && ! ($inRow ?? false);
-    $width = in_array($field->type, ['repeater', 'checkbox', 'image', 'richtext'], true) ? 'full' : $field->width;
+    $width = in_array($field->type, ['repeater', 'checkbox', 'image', 'images', 'richtext'], true) ? 'full' : $field->width;
 @endphp
 
 @if ($field->type === 'repeater')
@@ -105,6 +105,36 @@
         </details>
         @include('admin.fields.help')
     </div>
+@elseif ($field->type === 'images')
+    @php
+        $chosenIds = array_values(array_filter(is_array($current) ? $current : [], 'is_string'));
+        $byId = $library->keyBy('id');
+        // Prima le foto scelte, nell'ordine in cui compaiono sul sito; poi il resto della libreria.
+        $ordered = collect($chosenIds)->map(fn ($mediaId) => $byId->get($mediaId))->filter()
+            ->concat($library->reject(fn ($item) => in_array($item->id, $chosenIds, true)));
+        $uploadId = $id.'_upload';
+    @endphp
+    <fieldset class="field field--full images-field @if ($error) field--error @endif" @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+        <legend class="label">{{ $field->label }}</legend>
+        <p class="images-field__count">{{ count($chosenIds) === 1 ? '1 foto scelta' : count($chosenIds).' foto scelte' }} (al massimo {{ $field->maxItems }}).</p>
+        <input type="hidden" name="{{ $fieldName }}[]" value="">
+        @if ($ordered->isEmpty())
+            <p class="help">Nella libreria non ci sono ancora foto: caricale qui sotto o da «Immagini».</p>
+        @else
+            <div class="media-picker media-picker--multi">
+                @foreach ($ordered as $item)
+                    <label>
+                        <input type="checkbox" name="{{ $fieldName }}[]" value="{{ $item->id }}" @checked(in_array($item->id, $chosenIds, true))>
+                        <img src="{{ $item->url(480) }}" alt="" width="160" height="120" loading="lazy">
+                        <span>{{ $item->original_name }}</span>
+                    </label>
+                @endforeach
+            </div>
+        @endif
+        <label for="{{ $uploadId }}">Carica foto nuove (JPG, PNG o WebP, fino a {{ \App\Content\FormSchema::MAX_UPLOADS_AT_ONCE }} insieme)</label>
+        <input type="file" id="{{ $uploadId }}" name="{{ $fieldUpload }}[]" accept="image/jpeg,image/png,image/webp" multiple>
+        @include('admin.fields.help')
+    </fieldset>
 @else
     <div class="field field--{{ $width }} @if ($error) field--error @endif">
         <label for="{{ $id }}" id="{{ $id }}_label">

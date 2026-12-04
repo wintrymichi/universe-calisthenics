@@ -16,6 +16,9 @@ use Illuminate\Validation\Rule;
  */
 class FormSchema
 {
+    /** Foto caricabili insieme in un campo con più foto, come nella libreria. */
+    public const MAX_UPLOADS_AT_ONCE = 10;
+
     public function __construct(
         private HtmlSanitizer $sanitizer,
         private ImageProcessor $images,
@@ -40,7 +43,7 @@ class FormSchema
             [...$this->rules($fields, 'data'), ...$this->uploadRules($fields, 'upload'), ...$extraRules],
             [],
             [...$this->attributes($fields, 'data'), ...$this->attributes($fields, 'upload')],
-        )->validate();
+        )->after(fn ($validator) => $this->checkImageTotals($validator, $fields, $clean, $uploads))->validate();
 
         $data = $this->storeUploads($fields, $clean, $uploads, $request);
 
@@ -82,6 +85,7 @@ class FormSchema
                 'money' => $this->cleanMoney($value),
                 'richtext' => is_string($value) ? ($this->sanitizer->clean($value) ?: null) : $value,
                 'image' => is_string($value) && trim($value) !== '' ? trim($value) : null,
+                'images' => $this->cleanImages($value),
                 default => is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value,
             };
         }
@@ -122,6 +126,10 @@ class FormSchema
                 case 'image':
                     $rules[$key] = ['nullable', 'string', 'size:26', Rule::exists('media', 'id')];
                     break;
+                case 'images':
+                    $rules[$key] = ['array', 'max:'.$field->maxItems];
+                    $rules[$key.'.*'] = ['string', 'size:26', Rule::exists('media', 'id')];
+                    break;
                 case 'lines':
                     $rules[$key] = ['array', 'max:'.$field->maxItems];
                     $rules[$key.'.*'] = ['string', 'max:'.$field->max];
@@ -161,6 +169,9 @@ class FormSchema
 
             if ($field->type === 'image') {
                 $rules[$key] = ImageProcessor::rules();
+            } elseif ($field->type === 'images') {
+                $rules[$key] = ['nullable', 'array', 'max:'.self::MAX_UPLOADS_AT_ONCE];
+                $rules[$key.'.*'] = ImageProcessor::rules();
             } elseif ($field->type === 'repeater') {
                 $rules += $this->uploadRules($field->fields, $key.'.*');
             }
@@ -185,7 +196,7 @@ class FormSchema
 
             if ($field->type === 'repeater') {
                 $names += $this->attributes($field->fields, $key.'.*');
-            } elseif ($field->type === 'lines') {
+            } elseif ($field->type === 'lines' || $field->type === 'images') {
                 $names[$key.'.*'] = $field->label;
             }
         }
@@ -210,7 +221,7 @@ class FormSchema
                 'number' => $value === null ? null : (int) $value,
                 'money' => $value === null ? null : self::money($value),
                 'checkbox' => (bool) $value,
-                'lines' => array_values($value ?? []),
+                'lines', 'images' => array_values($value ?? []),
                 default => $value,
             };
         }
@@ -306,6 +317,64 @@ class FormSchema
         }, $indexed);
     }
 
+    /**
+     * Elenco di ID di foto: senza vuoti e senza doppioni, nell'ordine del modulo.
+     */
+    private function cleanImages(mixed $value): mixed
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $ids = [];
+        foreach ($value as $id) {
+            // La casella nascosta del modulo arriva vuota (null dopo ConvertEmptyStringsToNull).
+            if ($id === null) {
+                continue;
+            }
+            if (! is_string($id)) {
+                return $value;
+            }
+            $id = trim($id);
+            if ($id !== '' && ! in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * I campi con più foto (solo al primo livello, non dentro le righe ripetibili) non devono
+     * superare il massimo contando anche le foto caricate insieme al salvataggio.
+     *
+     * @param  array<int, Field>  $fields
+     */
+    private function checkImageTotals(\Illuminate\Validation\Validator $validator, array $fields, array $clean, array $uploads): void
+    {
+        foreach ($fields as $field) {
+            if ($field->type !== 'images') {
+                continue;
+            }
+
+            $chosen = is_array($clean[$field->name] ?? null) ? count($clean[$field->name]) : 0;
+            $added = is_array($uploads[$field->name] ?? null)
+                ? count(array_filter($uploads[$field->name], fn ($file) => $file instanceof UploadedFile))
+                : 0;
+
+            if ($chosen + $added > $field->maxItems) {
+                $validator->errors()->add(
+                    'data.'.$field->name,
+                    'In «'.$field->label.'» ci stanno al massimo '.$field->maxItems.' foto: togline qualcuna o caricane meno.',
+                );
+            }
+        }
+    }
+
     private function cleanLines(mixed $value): mixed
     {
         if (is_array($value)) {
@@ -346,6 +415,12 @@ class FormSchema
 
             if ($field->type === 'image' && $upload instanceof UploadedFile) {
                 $data[$field->name] = $this->images->store($upload, $request->user())->getKey();
+            } elseif ($field->type === 'images' && is_array($upload)) {
+                foreach ($upload as $file) {
+                    if ($file instanceof UploadedFile) {
+                        $data[$field->name][] = $this->images->store($file, $request->user())->getKey();
+                    }
+                }
             } elseif ($field->type === 'repeater' && is_array($upload)) {
                 foreach ($data[$field->name] ?? [] as $key => $row) {
                     if (is_array($upload[$key] ?? null)) {
