@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\LoginThrottle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -104,6 +105,38 @@ class AuthenticationTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
             ->post('/accedi', ['email' => 'lara@example.test', 'password' => self::PASSWORD]);
         $this->assertAuthenticated();
+    }
+
+    public function test_a_new_password_from_the_gym_or_the_email_link_lifts_the_account_block(): void
+    {
+        $lara = $this->client(['email' => 'lara@example.test', 'password' => self::PASSWORD]);
+        $lock = function () {
+            for ($i = 0; $i < 10; $i++) {
+                $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.($i + 1)])
+                    ->post('/accedi', ['email' => 'lara@example.test', 'password' => 'sbagliata-'.$i]);
+            }
+        };
+
+        // La palestra le dà una password temporanea: entra subito, senza aspettare 15 minuti.
+        $lock();
+        $this->actingAsAdmin();
+        $temporary = $this->post(route('admin.clients.password', $lara))->assertRedirect()->baseResponse->getSession()->get('temporary_password');
+        auth()->guard('web')->logout();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->post('/accedi', ['email' => 'lara@example.test', 'password' => $temporary]);
+        $this->assertAuthenticatedAs($lara);
+        auth()->guard('web')->logout();
+
+        // Con il link dell'email sceglie una password nuova: anche così il blocco si toglie.
+        $lock();
+        $token = Password::broker()->createToken($lara->fresh());
+        $this->post(route('password.update'), [
+            'token' => $token, 'email' => 'lara@example.test',
+            'password' => 'nuova-password-lunga-456', 'password_confirmation' => 'nuova-password-lunga-456',
+        ])->assertRedirect(route('login'));
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.2'])
+            ->post('/accedi', ['email' => 'lara@example.test', 'password' => 'nuova-password-lunga-456']);
+        $this->assertAuthenticatedAs($lara);
     }
 
     public function test_a_variant_of_the_email_with_accents_or_wide_letters_does_not_log_in(): void

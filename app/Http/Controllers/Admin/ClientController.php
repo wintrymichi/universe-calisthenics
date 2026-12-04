@@ -10,6 +10,7 @@ use App\Services\Clients\ClientDataExporter;
 use App\Services\Clients\ClientEraser;
 use App\Services\Clients\MembershipInput;
 use App\Services\Clients\MembershipPlans;
+use App\Support\LoginThrottle;
 use App\Support\TemporaryPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -144,6 +145,8 @@ class ClientController extends Controller
         ])->save();
 
         DB::table('sessions')->where('user_id', $client->getKey())->delete();
+        // Chi era bloccato per troppi tentativi può entrare subito con la password nuova.
+        LoginThrottle::clearAccount($client->email);
         $this->audit->log('client.password_reset', $client, $client->fullName());
 
         return redirect()->route('admin.clients.show', $client)
