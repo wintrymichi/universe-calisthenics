@@ -86,6 +86,9 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
             ->name('media.store');
         Route::get('/immagini/{media}', [MediaController::class, 'edit'])->name('media.edit');
         Route::put('/immagini/{media}', [MediaController::class, 'update'])->name('media.update');
+        Route::post('/immagini/{media}/file', [MediaController::class, 'replace'])
+            ->middleware('throttle:uploads')
+            ->name('media.replace');
         Route::delete('/immagini/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
 
         // Clienti

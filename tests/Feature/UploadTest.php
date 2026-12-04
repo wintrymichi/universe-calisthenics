@@ -183,6 +183,58 @@ class UploadTest extends TestCase
         $this->assertSame('Due atleti alla sbarra', $media->alt);
     }
 
+    public function test_large_photos_get_versions_for_big_and_sharp_screens_but_are_never_enlarged(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->post(route('admin.media.store'), [
+            'files' => [UploadedFile::fake()->image('grande.jpg', 3600, 2400), UploadedFile::fake()->image('piccola.jpg', 1200, 800)],
+        ])->assertSessionHasNoErrors();
+
+        [$large, $small] = [Media::where('width', 3600)->sole(), Media::where('width', 1200)->sole()];
+        $this->assertSame([480, 960, 1600, 2400, 3200], array_keys($large->variants));
+        $this->assertSame([480, 960, 1200], array_keys($small->variants));
+    }
+
+    public function test_replacing_a_photo_keeps_it_everywhere_it_is_used_and_removes_the_old_files(): void
+    {
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('vecchia.jpg', 800, 600)], 'alt' => 'La sala'])
+            ->assertSessionHasNoErrors();
+        $media = Media::sole();
+        $oldFiles = Storage::disk('media')->allFiles($media->id);
+
+        $this->get(route('admin.media.edit', $media))->assertOk()->assertSee('Sostituisci il file')->assertSee('Piccola');
+
+        $this->post(route('admin.media.replace', $media), ['file' => UploadedFile::fake()->image('nuova.jpg', 2600, 1700)])
+            ->assertRedirect(route('admin.media.edit', $media))
+            ->assertSessionHasNoErrors();
+
+        $fresh = $media->fresh();
+        $this->assertSame($media->id, $fresh->id);
+        $this->assertSame('La sala', $fresh->alt);
+        $this->assertSame(2600, $fresh->width);
+        $this->assertSame([480, 960, 1600, 2400, 2600], array_keys($fresh->variants));
+        foreach ($fresh->variants as $path) {
+            // Cartella nuova: nessuna cache può mostrare ancora la foto vecchia.
+            $this->assertMatchesRegularExpression('#^media/[0-9a-z]{26}/\d+\.webp$#', $path);
+            $this->assertStringStartsNotWith('media/'.$media->id.'/', $path);
+            Storage::disk('media')->assertExists(substr($path, strlen('media/')));
+        }
+        foreach ($oldFiles as $file) {
+            Storage::disk('media')->assertMissing($file);
+        }
+
+        // Non si sostituisce con un file che non è una foto, e la foto resta com'era.
+        $this->post(route('admin.media.replace', $media), ['file' => UploadedFile::fake()->createWithContent('x.png', '<?php echo 1;')])
+            ->assertSessionHasErrors('file');
+        $this->assertSame($fresh->variants, $media->fresh()->variants);
+
+        // Eliminandola spariscono anche i file nella cartella nuova.
+        $this->delete(route('admin.media.destroy', $media))->assertRedirect();
+        $this->assertSame([], Storage::disk('media')->allFiles());
+    }
+
     public function test_photo_uploads_refuse_non_images(): void
     {
         $this->actingAsAdmin();

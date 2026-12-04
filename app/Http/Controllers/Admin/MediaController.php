@@ -58,6 +58,18 @@ class MediaController extends Controller
         return redirect()->route('admin.media.edit', $media)->with('status', 'Descrizione salvata.');
     }
 
+    /**
+     * Carica un file nuovo al posto di quello di una foto: dove la foto è usata compare quella nuova.
+     */
+    public function replace(Request $request, Media $media, ImageProcessor $images): RedirectResponse
+    {
+        $request->validate(['file' => ImageProcessor::rules(true)], [], ['file' => 'foto']);
+
+        $images->replace($media, $request->file('file'), $request->user());
+
+        return redirect()->route('admin.media.edit', $media)->with('status', 'Foto sostituita: ovunque sia usata, il sito mostra quella nuova.');
+    }
+
     public function destroy(Media $media, MediaUsage $usage, ImageProcessor $images): RedirectResponse
     {
         $usedIn = $usage->entriesUsing($media);
