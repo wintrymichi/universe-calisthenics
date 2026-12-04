@@ -47,8 +47,8 @@ scripts/hosting/pubblica.sh --apri
 Con `--chiudi` (per esempio per un lavoro lungo) la pagina dice invece «Sito in manutenzione».
 Gli aggiornamenti non riaprono un sito chiuso: restano chiusi con lo stesso link. Per riavere il link
 `scripts/hosting/pubblica.sh --stato`. Il link non va dato a nessuno. Le foto (`/media/…`) e il CSS
-sono file e si vedono anche con il sito chiuso. Le operazioni automatiche (backup, pulizie) con il
-sito chiuso sono ferme; riprendono all'apertura.
+sono file e si vedono anche con il sito chiuso. Con il sito chiuso il backup di ogni notte continua;
+le altre operazioni automatiche (pulizie, avvisi) riprendono all'apertura.
 
 Per aprire subito senza manutenzione: `scripts/hosting/pubblica.sh --aperto` alla prima installazione.
 

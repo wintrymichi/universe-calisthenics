@@ -49,7 +49,7 @@ ok() { printf '    %sOK%s          %s\n' "$VERDE" "$NORMALE" "$*"; }
 attenzione() { printf '    %sATTENZIONE%s  %s\n' "$GIALLO" "$NORMALE" "$*"; }
 grave() { printf '    %sDA CORREGGERE%s %s\n' "$ROSSO" "$NORMALE" "$*"; PROBLEMI=$((PROBLEMI + 1)); }
 
-aiuto() { sed -n '2,24p' "$SITO/scripts/hosting/pubblica.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,21p' "$SITO/scripts/hosting/pubblica.sh" | sed 's/^# \{0,1\}//'; }
 
 AZIONE=pubblica
 ALTRE=()
@@ -133,9 +133,11 @@ apri_sito() {
 
 # Su Hostpoint (PHP-FPM) le impostazioni di PHP del sito stanno nel file .user.ini della cartella del
 # sito, che qui è public/: è lo stesso file che scrive il pannello in «PHP Settings». Si cambiano solo
-# queste righe, il resto resta com'è. .htaccess non lo serve mai (inizia con un punto).
+# queste righe, il resto resta com'è. Dal web non si scarica: public/.htaccess rifiuta i file che
+# iniziano con un punto (RewriteRule (^|/)\. → 403).
 imposta_php() {
-    UC_INI="public/.user.ini" "$PHP" -r '
+    local esito
+    esito=$(UC_INI="public/.user.ini" "$PHP" -r '
         $file = getenv("UC_INI");
         $voluti = ["upload_max_filesize" => "16M", "post_max_size" => "64M", "memory_limit" => "256M", "max_file_uploads" => "20"];
         $righe = is_file($file) ? file($file, FILE_IGNORE_NEW_LINES) : [];
@@ -151,11 +153,17 @@ imposta_php() {
         foreach ($voluti as $chiave => $valore) {
             $righe[] = "$chiave = $valore";
         }
-        if ($righe !== $prima) {
-            file_put_contents($file, implode("\n", $righe)."\n");
+        if ($righe === $prima) {
+            echo "uguale";
+        } elseif (file_put_contents($file, implode("\n", $righe)."\n") !== false) {
             echo "cambiato";
         }
-    ' | grep -q cambiato && info "impostazioni di PHP scritte in public/.user.ini (il server le legge entro 5 minuti)" || true
+    ' || true)
+    case "$esito" in
+        cambiato) info "impostazioni di PHP scritte in public/.user.ini (il server le legge entro 5 minuti)" ;;
+        uguale) ;;
+        *) grave "non riesco a scrivere public/.user.ini: metti le impostazioni di PHP a mano nel pannello («PHP Settings»)"; return ;;
+    esac
     ok "impostazioni di PHP per le foto (public/.user.ini: 16M per foto, 64M per invio, 20 file)"
 }
 

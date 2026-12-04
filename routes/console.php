@@ -14,8 +14,9 @@ Schedule::call(fn () => touch(storage_path('framework/schedule-ultimo-giro')))
     ->name('uc:segnale-cron')->everyFiveMinutes()->evenInMaintenanceMode();
 
 // Backup cifrato di database, allegati e foto, poi pulizia delle copie vecchie (config/backup.php).
-Schedule::command('backup:clean')->dailyAt('01:30')->onOneServer();
-Schedule::command('backup:run')->dailyAt('02:00')->onOneServer();
+// Anche con il sito chiuso per manutenzione: prima dell'apertura si caricano foto e testi.
+Schedule::command('backup:clean')->dailyAt('01:30')->onOneServer()->evenInMaintenanceMode();
+Schedule::command('backup:run')->dailyAt('02:00')->onOneServer()->evenInMaintenanceMode();
 Schedule::command('backup:monitor')->dailyAt('08:00');
 
 // Link per la password scaduti, voci del registro e messaggi del sito oltre il periodo di conservazione.
