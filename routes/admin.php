@@ -84,8 +84,17 @@ Route::middleware(['auth', 'role:admin', 'password.changed', 'two-factor.require
         Route::post('/immagini', [MediaController::class, 'store'])
             ->middleware('throttle:uploads')
             ->name('media.store');
+        Route::get('/immagini/elimina-tutte', [MediaController::class, 'confirmDestroyAll'])
+            ->middleware('password.confirm')
+            ->name('media.delete-all');
+        Route::delete('/immagini', [MediaController::class, 'destroyAll'])
+            ->middleware(['password.confirm', 'throttle:sensitive'])
+            ->name('media.destroy-all');
         Route::get('/immagini/{media}', [MediaController::class, 'edit'])->name('media.edit');
         Route::put('/immagini/{media}', [MediaController::class, 'update'])->name('media.update');
+        Route::post('/immagini/{media}/file', [MediaController::class, 'replace'])
+            ->middleware('throttle:uploads')
+            ->name('media.replace');
         Route::delete('/immagini/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
 
         // Clienti

@@ -183,6 +183,129 @@ class UploadTest extends TestCase
         $this->assertSame('Due atleti alla sbarra', $media->alt);
     }
 
+    public function test_large_photos_get_versions_for_big_and_sharp_screens_but_are_never_enlarged(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->post(route('admin.media.store'), [
+            'files' => [UploadedFile::fake()->image('grande.jpg', 3600, 2400), UploadedFile::fake()->image('piccola.jpg', 1200, 800)],
+        ])->assertSessionHasNoErrors();
+
+        [$large, $small] = [Media::where('width', 3600)->sole(), Media::where('width', 1200)->sole()];
+        $this->assertSame([480, 960, 1600, 2400, 3200], array_keys($large->variants));
+        $this->assertSame([480, 960, 1200], array_keys($small->variants));
+    }
+
+    public function test_replacing_a_photo_keeps_it_everywhere_it_is_used_and_removes_the_old_files(): void
+    {
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('vecchia.jpg', 800, 600)], 'alt' => 'La sala'])
+            ->assertSessionHasNoErrors();
+        $media = Media::sole();
+        $oldFiles = Storage::disk('media')->allFiles($media->id);
+
+        $this->get(route('admin.media.edit', $media))->assertOk()->assertSee('Sostituisci il file')->assertSee('Piccola');
+
+        $this->post(route('admin.media.replace', $media), ['file' => UploadedFile::fake()->image('nuova.jpg', 2600, 1700)])
+            ->assertRedirect(route('admin.media.edit', $media))
+            ->assertSessionHasNoErrors();
+
+        $fresh = $media->fresh();
+        $this->assertSame($media->id, $fresh->id);
+        $this->assertSame('La sala', $fresh->alt);
+        $this->assertSame(2600, $fresh->width);
+        $this->assertSame([480, 960, 1600, 2400, 2600], array_keys($fresh->variants));
+        foreach ($fresh->variants as $path) {
+            // Cartella nuova: nessuna cache può mostrare ancora la foto vecchia.
+            $this->assertMatchesRegularExpression('#^media/[0-9a-z]{26}/\d+\.webp$#', $path);
+            $this->assertStringStartsNotWith('media/'.$media->id.'/', $path);
+            Storage::disk('media')->assertExists(substr($path, strlen('media/')));
+        }
+        foreach ($oldFiles as $file) {
+            Storage::disk('media')->assertMissing($file);
+        }
+
+        // Non si sostituisce con un file che non è una foto, e la foto resta com'era.
+        $this->post(route('admin.media.replace', $media), ['file' => UploadedFile::fake()->createWithContent('x.png', '<?php echo 1;')])
+            ->assertSessionHasErrors('file');
+        $this->assertSame($fresh->variants, $media->fresh()->variants);
+
+        // Eliminandola spariscono anche i file nella cartella nuova.
+        $this->delete(route('admin.media.destroy', $media))->assertRedirect();
+        $this->assertSame([], Storage::disk('media')->allFiles());
+    }
+
+    public function test_the_panel_can_send_photos_one_at_a_time_and_get_a_json_answer(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->postJson(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('una.jpg', 800, 600)]])
+            ->assertOk()->assertJson(['caricate' => 1]);
+        $this->postJson(route('admin.media.store'), ['files' => [UploadedFile::fake()->createWithContent('x.png', '<?php echo 1;')]])
+            ->assertUnprocessable()->assertJsonValidationErrors('files.0');
+
+        $this->assertSame(1, Media::count());
+    }
+
+    public function test_all_photos_can_be_deleted_and_disappear_from_the_content(): void
+    {
+        $this->seed(\Database\Seeders\ContentSeeder::class);
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [
+            UploadedFile::fake()->image('a.jpg', 800, 600),
+            UploadedFile::fake()->image('b.jpg', 800, 600),
+        ]])->assertSessionHasNoErrors();
+        [$a, $b] = Media::orderBy('id')->get()->all();
+
+        $home = \App\Models\ContentEntry::where('key', \App\Models\ContentEntry::pageKey('home'))->firstOrFail();
+        $data = $home->published;
+        foreach ($data['sections'] as &$section) {
+            if ($section['type'] === 'apertura') {
+                $section['data']['immagine'] = $a->id;
+                $section['data']['altre_foto'] = [$b->id];
+            }
+            if ($section['type'] === 'galleria') {
+                $section['data']['scelte'] = [$a->id, $b->id];
+            }
+        }
+        unset($section);
+        $home->forceFill(['published' => $data, 'draft' => $data])->save();
+
+        $this->withConfirmedPassword()->get(route('admin.media.delete-all'))->assertOk()
+            ->assertSee('tutte le 2 foto')->assertSee('Home');
+
+        // Senza la parola di conferma non succede nulla.
+        $this->withConfirmedPassword()->delete(route('admin.media.destroy-all'), ['conferma' => 'elimina'])
+            ->assertSessionHasErrors('conferma');
+        $this->assertSame(2, Media::count());
+
+        $this->withConfirmedPassword()->delete(route('admin.media.destroy-all'), ['conferma' => 'ELIMINA'])
+            ->assertRedirect(route('admin.media.index'));
+
+        $this->assertSame(0, Media::count());
+        $this->assertSame([], Storage::disk('media')->allFiles());
+        foreach (['published', 'draft'] as $version) {
+            $sections = collect($home->fresh()->{$version}['sections']);
+            $this->assertNull($sections->firstWhere('type', 'apertura')['data']['immagine']);
+            $this->assertSame([], $sections->firstWhere('type', 'apertura')['data']['altre_foto']);
+            $this->assertSame([], $sections->firstWhere('type', 'galleria')['data']['scelte']);
+        }
+        auth()->logout();
+        $this->get('/')->assertOk();
+    }
+
+    public function test_only_admins_can_delete_all_photos(): void
+    {
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('a.jpg', 800, 600)]])->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $this->actingAs($this->client());
+        $this->delete(route('admin.media.destroy-all'), ['conferma' => 'ELIMINA'])->assertForbidden();
+        $this->get(route('admin.media.delete-all'))->assertForbidden();
+        $this->assertSame(1, Media::count());
+    }
+
     public function test_photo_uploads_refuse_non_images(): void
     {
         $this->actingAsAdmin();

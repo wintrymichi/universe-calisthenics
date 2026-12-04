@@ -15,7 +15,12 @@
         <dt>File</dt>
         <dd>{{ $media->original_name }}</dd>
         <dt>Dimensioni</dt>
-        <dd>{{ $media->width }} × {{ $media->height }} px</dd>
+        <dd>
+            {{ $media->width }} × {{ $media->height }} px
+            @if ($media->width < 1600)
+                <span class="stamp">Piccola: sui computer può sembrare sfocata</span>
+            @endif
+        </dd>
         <dt>Caricata</dt>
         <dd>{{ Format::dateTime($media->created_at) }}@if ($media->uploader) da {{ $media->uploader->fullName() }}@endif</dd>
     </dl>
@@ -32,6 +37,24 @@
             </div>
             <div class="form-actions">
                 <button class="btn" type="submit">Salva</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2 class="panel__title">Sostituisci il file</h2>
+        <form method="post" action="{{ route('admin.media.replace', $media) }}" class="form" enctype="multipart/form-data">
+            @csrf
+            <div class="field @error('file') field--error @enderror">
+                <label for="file">Foto nuova (JPG, PNG o WebP)</label>
+                <input type="file" id="file" name="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="file_help">
+                <p class="help" id="file_help">Per esempio la stessa foto in alta risoluzione. Ovunque sia usata (pagine, galleria, allenatori) il sito mostra subito quella nuova, senza bisogno di pubblicare; la descrizione resta questa. Per una foto nitida sugli schermi grandi serve un originale largo almeno 2400 pixel.</p>
+                @error('file')
+                    <p class="error-text">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="form-actions">
+                <button class="btn" type="submit">Sostituisci</button>
             </div>
         </form>
     </section>

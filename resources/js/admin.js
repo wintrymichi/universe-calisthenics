@@ -350,3 +350,100 @@ document.querySelectorAll('[data-membership-fields]').forEach((box) => {
 
     showFields();
 });
+
+/*
+ * Caricamento di molte foto: invece di un'unica richiesta (che supererebbe il limite di
+ * dimensione del server e farebbe perdere tutto) il pannello manda una foto alla volta e
+ * mostra a che punto è. Senza JavaScript il modulo funziona lo stesso, con meno foto per volta.
+ */
+document.querySelectorAll('form[data-upload-one-by-one]').forEach((form) => {
+    const input = form.querySelector('input[type="file"][name="files[]"]');
+    const status = form.querySelector('[data-upload-status]');
+    const button = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', async (event) => {
+        const files = Array.from(input?.files || []);
+
+        if (event.defaultPrevented || files.length < 2 || !window.fetch || !window.FormData) {
+            return;
+        }
+
+        event.preventDefault();
+        dirtyForms.delete(form);
+        button.disabled = true;
+        status.hidden = false;
+
+        const token = form.querySelector('input[name="_token"]').value;
+        const alt = form.querySelector('input[name="alt"]')?.value || '';
+        const failed = [];
+        let done = 0;
+
+        const send = async (file) => {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const body = new FormData();
+                body.append('_token', token);
+                body.append('alt', alt);
+                body.append('files[]', file);
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body,
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+
+                if (response.status === 429) {
+                    // Troppe foto in un minuto: si aspetta quanto chiede il server e si riprova.
+                    const wait = Number(response.headers.get('Retry-After')) || 20;
+                    status.textContent = `Pausa di ${wait} secondi per non sovraccaricare il server…`;
+                    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+                    continue;
+                }
+
+                if (response.ok) {
+                    return null;
+                }
+
+                if (response.status === 419 || response.status === 401) {
+                    throw new Error('La sessione è scaduta: ricarica la pagina, accedi di nuovo e carica le foto rimaste.');
+                }
+
+                const data = await response.json().catch(() => null);
+                const message = data?.errors ? Object.values(data.errors).flat()[0] : null;
+
+                return message || (response.status === 413 ? 'file troppo grande per il server' : `errore ${response.status}`);
+            }
+
+            return 'il server è occupato, riprova più tardi';
+        };
+
+        try {
+            for (const file of files) {
+                status.textContent = `Carico la foto ${done + failed.length + 1} di ${files.length}: ${file.name}…`;
+                const error = await send(file);
+
+                if (error) {
+                    failed.push(`${file.name}: ${error}`);
+                } else {
+                    done++;
+                }
+            }
+        } catch (error) {
+            failed.push(error.message);
+        }
+
+        if (failed.length === 0) {
+            status.textContent = `${done} foto caricate.`;
+            window.location.assign(form.action);
+
+            return;
+        }
+
+        status.textContent = `${done} foto caricate, ${failed.length} non caricate: ${failed.join(' · ')}`;
+        button.disabled = false;
+        const reload = document.createElement('a');
+        reload.href = form.action;
+        reload.textContent = ' Aggiorna la pagina per vedere le foto caricate.';
+        status.append(reload);
+    });
+});

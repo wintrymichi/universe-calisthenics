@@ -17,16 +17,16 @@
             @if ($slides)
                 <input type="checkbox" class="slides__pause-input visually-hidden" id="{{ $slidesId }}">
                 <div class="slides slides--n{{ count($slides) + 1 }}">
-                    @include('site.partials.image', ['image' => $image, 'width' => 1600, 'sizes' => '(min-width: 1200px) 800px, 100vw', 'eager' => true, 'class' => 'slides__item'])
+                    @include('site.partials.image', ['image' => $image, 'width' => 1600, 'sizes' => '(min-width: 1200px) 75vw, 100vw', 'eager' => true, 'class' => 'slides__item'])
                     @foreach ($slides as $slide)
-                        @include('site.partials.image', ['image' => $slide, 'width' => 1600, 'sizes' => '(min-width: 1200px) 800px, 100vw', 'class' => 'slides__item slides__item--extra', 'decorative' => true, 'lowPriority' => true])
+                        @include('site.partials.image', ['image' => $slide, 'width' => 1600, 'sizes' => '(min-width: 1200px) 75vw, 100vw', 'class' => 'slides__item slides__item--extra', 'decorative' => true, 'lowPriority' => true])
                     @endforeach
                 </div>
                 <label class="slides__pause" for="{{ $slidesId }}">
                     <span class="visually-hidden">Ferma le foto che cambiano</span>
                 </label>
             @else
-                @include('site.partials.image', ['image' => $image, 'width' => 1600, 'sizes' => '(min-width: 1200px) 800px, 100vw', 'eager' => true])
+                @include('site.partials.image', ['image' => $image, 'width' => 1600, 'sizes' => '(min-width: 1200px) 75vw, 100vw', 'eager' => true])
             @endif
             <div class="opening__title">
                 <{{ $heading }}>{{ Text::inline($data['titolo'] ?? '') }}</{{ $heading }}>

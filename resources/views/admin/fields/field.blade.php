@@ -131,7 +131,7 @@
                 @endforeach
             </div>
         @endif
-        <label for="{{ $uploadId }}">Carica foto nuove (JPG, PNG o WebP, fino a {{ \App\Content\FormSchema::MAX_UPLOADS_AT_ONCE }} insieme)</label>
+        <label for="{{ $uploadId }}">Carica foto nuove (JPG, PNG o WebP, fino a {{ \App\Content\FormSchema::MAX_UPLOADS_AT_ONCE }} insieme; per caricarne tante usa «Immagini» e poi spuntale qui)</label>
         <input type="file" id="{{ $uploadId }}" name="{{ $fieldUpload }}[]" accept="image/jpeg,image/png,image/webp" multiple>
         @include('admin.fields.help')
     </fieldset>

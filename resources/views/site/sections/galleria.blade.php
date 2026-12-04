@@ -50,7 +50,7 @@
             <div class="lightbox" id="{{ $base }}-foto-{{ $n }}" role="dialog" aria-label="Foto {{ $n }} di {{ $count }}" tabindex="-1">
                 <a class="lightbox__backdrop" href="{{ $closeHref }}" tabindex="-1" aria-hidden="true"></a>
                 <figure class="lightbox__figure">
-                    @include('site.partials.image', ['image' => $photo['image'], 'width' => 1600, 'sizes' => '92vw'])
+                    @include('site.partials.image', ['image' => $photo['image'], 'width' => 1600, 'sizes' => '(min-width: 1740px) 1600px, 92vw'])
                     <figcaption>
                         <span class="lightbox__count">{{ $n }} / {{ $count }}</span>
                         @if ($photo['caption'])
