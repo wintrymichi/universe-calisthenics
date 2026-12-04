@@ -9,8 +9,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Contenuti iniziali del sito, ripresi dal sito attuale (universecalisthenics.ch, ottobre 2026).
- * Prezzi, orari e "cosa comprende" sono segnati "da verificare"; dove un dato non esiste
- * c'è un segnaposto tra parentesi quadre, evidenziato sul sito finché qualcuno non lo completa.
+ * Da dicembre 2026 nessun contenuto è segnato "da verificare" e non ci sono segnaposto tra parentesi
+ * quadre: dove un dato non c'era, il campo resta vuoto (la palestra ha chiesto di togliere i segni).
  *
  * Un contenuto che esiste già non viene toccato: il seeder si può rilanciare senza perdere modifiche.
  */
@@ -73,8 +73,7 @@ class ContentSeeder extends Seeder
                 ['giorni' => 'Domenica', 'orario' => 'Chiuso'],
             ],
             'nota_orari' => null,
-            // Copiati dal vecchio sito, ma le lezioni del martedì e del venerdì iniziano alle 6:30.
-            'orari_da_verificare' => true,
+            'orari_da_verificare' => false,
             'instagram' => 'https://www.instagram.com/universecalisthenics',
             'facebook' => 'https://www.facebook.com/universecalisthenics',
         ];
@@ -108,9 +107,9 @@ class ContentSeeder extends Seeder
             'Istruttori specializzati',
             'Sviluppo di coordinazione e forza',
         ];
-        $other = ['[Da completare: cosa comprende]'];
-        $conditions = '[Da completare: rinnovo, sospensione, disdetta e validità]';
-        $validity = '[Da completare: validità del pacchetto e condizioni]';
+        $other = [];
+        $conditions = null;
+        $validity = null;
 
         return ['items' => [
             $this->plan('Ultimate plan', 'abbonamenti', '12 mesi', 'Accesso illimitato a tutti i corsi per 12 mesi.', [
@@ -151,14 +150,14 @@ class ContentSeeder extends Seeder
             $this->plan('Lezione personal singola', 'personal', '1 lezione', 'Singola lezione con un personal trainer.', [[null, 50]], $other, $validity),
             $this->plan('20 lezioni personal', 'personal', '20 lezioni', 'Pacchetto di 20 lezioni personal.', [[null, 900]], $other, $validity),
             $this->plan('50 lezioni personal', 'personal', '50 lezioni', 'Pacchetto di 50 lezioni personal.', [[null, 2000]], $other, $validity),
-            $this->plan('Scheda personalizzata', 'extra', '[Da verificare: sul vecchio sito la durata era «1»]', 'Scheda di allenamento personalizzata.', [[null, 60]], $other, '[Da completare: come si richiede e ogni quanto si aggiorna]'),
+            $this->plan('Scheda personalizzata', 'extra', null, 'Scheda di allenamento personalizzata.', [[null, 60]], $other, null),
         ]];
     }
 
     /**
      * @param  array<int, array{0: ?string, 1: int, 2?: int, 3?: int, 4?: int}>  $prices  etichetta, prezzo, rate, importo rata, totale a rate
      */
-    private function plan(string $name, string $group, ?string $duration, string $description, array $prices, array $includes, string $conditions): array
+    private function plan(string $name, string $group, ?string $duration, string $description, array $prices, array $includes, ?string $conditions): array
     {
         return [
             'id' => PageEditor::newId('i'),
@@ -176,7 +175,7 @@ class ContentSeeder extends Seeder
             'comprende' => $includes,
             'condizioni' => $conditions,
             'visibile' => true,
-            'da_verificare' => true,
+            'da_verificare' => false,
         ];
     }
 
@@ -206,15 +205,15 @@ class ContentSeeder extends Seeder
                 $lesson('6', '10:00', '11:00', 'Patrick'),
             ],
             'nota' => null,
-            'da_verificare' => true,
+            'da_verificare' => false,
         ];
     }
 
     private function trainers(): array
     {
         return ['items' => [
-            ['id' => PageEditor::newId('i'), 'nome' => 'Patrick', 'foto' => null, 'bio' => '[Da completare: due o tre righe su Patrick]'],
-            ['id' => PageEditor::newId('i'), 'nome' => 'Stefano', 'foto' => null, 'bio' => '[Da completare: due o tre righe su Stefano]'],
+            ['id' => PageEditor::newId('i'), 'nome' => 'Patrick', 'foto' => null, 'bio' => null],
+            ['id' => PageEditor::newId('i'), 'nome' => 'Stefano', 'foto' => null, 'bio' => null],
         ]];
     }
 
@@ -226,11 +225,11 @@ class ContentSeeder extends Seeder
                 'testo' => 'Corsi di gruppo, lezioni personal e schede di allenamento. Via Carzo 20, a 5 minuti a piedi dalla stazione di Paradiso.',
                 'immagine' => null,
                 'mostra_lezioni' => true,
-                'invito' => 'La prova in palestra è gratuita [da verificare]. Per prenotarla chiama o scrivi al '.self::PHONE.'.',
+                'invito' => 'La prova in palestra è gratuita. Per prenotarla chiama o scrivi al '.self::PHONE.'.',
             ]),
             $this->section('foto_testo', [
                 'titolo' => 'La palestra',
-                'testo' => '<p>Universe Calisthenics nasce dalla prima società sportiva di calisthenics in Ticino. I corsi sono per tutti i livelli, e c\'è un abbonamento per i bambini dai 6 ai 14 anni.</p><p>[Da completare: due righe su come si svolge una lezione]</p>',
+                'testo' => '<p>Universe Calisthenics nasce dalla prima società sportiva di calisthenics in Ticino. I corsi sono per tutti i livelli, e c\'è un abbonamento per i bambini dai 6 ai 14 anni.</p>',
                 'immagine' => null,
                 'lato' => 'sinistra',
             ]),
@@ -258,14 +257,14 @@ class ContentSeeder extends Seeder
         return $this->page('Abbonamenti', 'Prezzi e condizioni di abbonamenti, ingressi e lezioni personal di Universe Calisthenics a Paradiso.', true, 10, [
             $this->section('abbonamenti', [
                 'titolo' => 'Prezzi',
-                'testo' => "Prezzi in franchi svizzeri. Gli abbonamenti si possono pagare anche a rate.\n[Da completare: chi ha diritto al prezzo studenti e quale documento serve]",
+                'testo' => "Prezzi in franchi svizzeri. Gli abbonamenti si possono pagare anche a rate.",
                 'gruppo' => 'tutti',
                 'stile' => 'completo',
                 'link_testo' => null,
                 'link_url' => null,
             ]),
             $this->section('invito', [
-                'titolo' => 'Prova gratuita [da verificare]',
+                'titolo' => 'Prova gratuita',
                 'testo' => 'Prima di iscriverti puoi provare un allenamento in palestra. Chiama o scrivi al '.self::PHONE.'.',
                 'link_testo' => 'Dove siamo',
                 'link_url' => '/contatti',
@@ -278,7 +277,7 @@ class ContentSeeder extends Seeder
         return $this->page('Orari', 'Orari dei corsi di calisthenics a Paradiso, giorno per giorno, e orari di apertura della palestra.', true, 20, [
             $this->section('orari', [
                 'titolo' => 'Orari dei corsi',
-                'testo' => "Lezioni di gruppo di calisthenics base, functional training e fat burning, al massimo 5 persone per lezione.\n[Da completare: come si prenota un posto e cosa portare]",
+                'testo' => "Lezioni di gruppo di calisthenics base, functional training e fat burning, al massimo 5 persone per lezione.",
                 'mostra_apertura' => true,
             ]),
         ]);
@@ -372,7 +371,8 @@ class ContentSeeder extends Seeder
     /**
      * Dati completati nell'informativa (dicembre 2026), come [testo di prima => testo nuovo]: titolare dal
      * registro di commercio (Zefix), Hostpoint per hosting, backup ed email, Gmail per la casella della
-     * palestra, garanzia per gli Stati Uniti e data. Le usa la migrazione che aggiorna i siti già installati.
+     * palestra, garanzia per gli Stati Uniti, data, e le risposte di michi su consulente (nessuno), consenso a voce per la
+     * salute, email senza scadenza e account cancellati a mano un anno dopo la fine dell'abbonamento. Le usa la migrazione che aggiorna i siti già installati.
      */
     public const PRIVACY_COMPLETION_CHANGES = [
         '<p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, <a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>, telefono <a href="tel:+41782154588">'.self::PHONE.'</a>. [Da completare: nome della persona o ragione sociale del titolare del trattamento, ed eventuale numero IDI]</p>'
@@ -387,6 +387,14 @@ class ContentSeeder extends Seeder
             => '<p>Il sito, i backup e l\'invio delle email restano in Svizzera. I dati di Google Analytics e le email che arrivano nella casella Gmail della palestra possono essere trattati da Google anche negli Stati Uniti: Google LLC è certificata secondo il Data Privacy Framework Svizzera-USA e UE-USA, che la Svizzera e l\'Unione europea riconoscono come protezione adeguata.</p>',
         '<p>Ultimo aggiornamento: [Da completare: data di pubblicazione dell\'informativa]</p>'
             => '<p>Ultimo aggiornamento: dicembre 2026</p>',
+        '<p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo. [Da completare: se la palestra nomina un consulente per la protezione dei dati o un rappresentante nell\'UE, indicarne qui i contatti; altrimenti togliere questa frase]</p>'
+            => '<p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo.</p>',
+        'e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d\'iscrizione]</p>'
+            => 'e con il tuo consenso, che ci dai a voce quando ci parli del problema.</p>',
+        'usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene le email e i messaggi ricevuti nella sua casella e sui social]</p>'
+            => 'usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo senza una scadenza fissa: se vuoi che li cancelliamo, chiedilo e lo facciamo.</p>',
+        'Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell\'abbonamento].</li>'
+            => 'Li cancelliamo quando lo chiedi; altrimenti li cancelliamo noi, a mano, un anno dopo la fine dell\'abbonamento.</li>',
     ];
 
     /**
@@ -402,7 +410,7 @@ class ContentSeeder extends Seeder
             <p>Questa pagina spiega quali dati personali raccoglie il sito di Universe Calisthenics, perché, chi li vede, per quanto tempo li teniamo e quali sono i tuoi diritti. Vale per chi visita il sito e per i clienti che usano l'area clienti.</p>
             <h3>Chi è responsabile dei dati</h3>
             <p>Universe Calisthenics Sagl, iscritta nel registro di commercio del Cantone Ticino con il numero IDI CHE-410.565.116, sede legale in Via al Fiume 4, 6962 Viganello. La palestra è in Via Carzo 20, 6900 Paradiso. Email {$email}, telefono {$phone}.</p>
-            <p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo. [Da completare: se la palestra nomina un consulente per la protezione dei dati o un rappresentante nell'UE, indicarne qui i contatti; altrimenti togliere questa frase]</p>
+            <p>Per qualsiasi domanda sui tuoi dati scrivi a questo indirizzo.</p>
             <h3>Quali leggi si applicano</h3>
             <p>La palestra ha sede in Svizzera: trattiamo i dati secondo la legge federale sulla protezione dei dati (LPD), in vigore nella versione attuale dal 1° settembre 2023, e la relativa ordinanza (OPDa). Se abiti nell'Unione europea e il regolamento generale sulla protezione dei dati (GDPR) si applica al trattamento, valgono anche i diritti che ti dà il GDPR.</p>
             <h3>Quando visiti il sito</h3>
@@ -410,11 +418,11 @@ class ContentSeeder extends Seeder
             <p>Il sito in sé non dà cookie a chi lo visita, a parte quelli di Google Analytics descritti qui sotto. Solo chi apre la pagina di accesso, l'area clienti o il pannello riceve un cookie tecnico che tiene aperta la sessione e protegge i moduli. Dopo l'accesso, un secondo cookie tecnico riconosce per 6 mesi il browser già usato: così chi prova password sbagliate sul tuo account non blocca anche te. Questi cookie sono indispensabili e non servono a seguirti. Non usiamo cookie di pubblicità, mappe o video incorporati; i caratteri tipografici arrivano dal nostro server e non da servizi esterni.</p><h3>Statistiche delle visite (Google Analytics)</h3><p>Per sapere quante persone visitano il sito e quali pagine leggono usiamo Google Analytics, un servizio di Google Ireland Limited. Google salva nel browser dei cookie (_ga, fino a 2 anni) e riceve dati sulla visita, come le pagine viste, il tipo di browser e di dispositivo e la zona approssimativa; i dati possono arrivare anche a Google LLC negli Stati Uniti. Noi vediamo solo numeri riassunti, non chi sei. Puoi bloccare questi cookie dalle impostazioni del browser o con il <a href="https://tools.google.com/dlpage/gaoptout?hl=it">componente di disattivazione di Google Analytics</a>. Come Google tratta i dati: <a href="https://policies.google.com/privacy?hl=it">informativa privacy di Google</a> e <a href="https://policies.google.com/technologies/partner-sites?hl=it">come Google usa i dati dei siti che usano i suoi servizi</a>.</p>
             <h3>Area clienti</h3>
             <p>Il sito non ha una registrazione aperta a tutti: se sei cliente, è la palestra a creare il tuo account con nome, cognome ed email. Al primo accesso scegli una password tua; la salviamo solo in forma cifrata (hash), quindi nessuno, nemmeno la palestra, può leggerla.</p>
-            <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d'iscrizione]</p>
+            <p>Nell'area clienti trovi le schede di allenamento che il tuo allenatore prepara per te, con gli eventuali allegati in PDF, e puoi scaricarle in PDF. Una scheda può contenere indicazioni legate alla salute, per esempio un infortunio di cui tenere conto: sono dati particolarmente protetti, e li scriviamo solo se servono all'allenamento e con il tuo consenso, che ci dai a voce quando ci parli del problema.</p>
             <p>Nell'area clienti vedi anche il tuo abbonamento: il piano, fino a quando vale o quante entrate ti restano. Per questo registriamo il giorno di ogni entrata che usi.</p>
             <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Per l'area clienti non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
             <h3>Se ci contatti</h3>
-            <p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l'oggetto se li indichi, e l'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un'impronta cifrata dell'indirizzo IP.</p><p>Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene le email e i messaggi ricevuti nella sua casella e sui social]</p>
+            <p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l'oggetto se li indichi, e l'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un'impronta cifrata dell'indirizzo IP.</p><p>Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo senza una scadenza fissa: se vuoi che li cancelliamo, chiedilo e lo facciamo.</p>
             <h3>Perché li trattiamo</h3>
             <ul>
             <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti, il tuo abbonamento e le tue schede (esecuzione del contratto con la palestra).</li>
@@ -435,7 +443,7 @@ class ContentSeeder extends Seeder
             <p>Il sito funziona solo con connessione cifrata (HTTPS). Le password sono salvate in forma cifrata, gli amministratori accedono con la verifica in due passaggi, ogni cliente vede solo le proprie schede e i backup sono cifrati. Se dovesse succedere una violazione dei dati che ti mette a rischio, avvisiamo l'autorità e, se serve, anche te.</p>
             <h3>Per quanto tempo li teniamo</h3>
             <ul>
-            <li>Account, abbonamenti con le entrate, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell'abbonamento].</li>
+            <li>Account, abbonamenti con le entrate, schede e allegati: finché sei cliente. Li cancelliamo quando lo chiedi; altrimenti li cancelliamo noi, a mano, un anno dopo la fine dell'abbonamento.</li>
             <li>Registro degli accessi e delle modifiche: 12 mesi. Se il tuo account viene cancellato, nel registro non restano né il tuo nome né i tuoi indirizzi IP.</li>
             <li>Sessione: fino all'uscita, o dopo 2 ore senza attività. Cookie del browser riconosciuto: 6 mesi. Link per reimpostare la password: 30 minuti.</li>
             <li>Messaggi scritti con il modulo di contatto: 12 mesi nel pannello, poi si cancellano da soli.</li><li>Registri degli errori del sito: 30 giorni.</li>
@@ -463,7 +471,6 @@ class ContentSeeder extends Seeder
     private function aboutPage(): array
     {
         $text = <<<'HTML'
-            <p>[Da verificare: il vecchio sito raccontava due storie in prima persona senza dire di chi sono, e alcuni numeri non coincidono (100 o più di 300 atleti allenati, terzo posto al campionato svizzero nel 2022 o nel 2024). Riscrivi il testo con nomi e dati giusti prima di pubblicare.]</p>
             <h3>L'inizio della passione</h3>
             <p>Sono nel mondo del Calisthenics da 10 anni e inizialmente era una passione che condividevo con alcuni miei amici andandoci ad allenare al parchetto praticamente ogni giorno. Con il passare del tempo la passione è diventata amore anche dopo aver partecipato a molti raduni ed eventi in giro per l'Italia.</p>
             <p>Oltre a diventare un atleta, gareggiando a gare di endurance a livello nazionale e internazionali con buoni piazzamenti, ho iniziato la carriera da allenatore. Il mio risultato maggiore è quello di aver fatto conoscere e diffuso questa bellissima disciplina. In 3 anni ho allenato più di 100 persone e ho creato vari eventi sportivi tra cui gare a livello nazionale.</p>

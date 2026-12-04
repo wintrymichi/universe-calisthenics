@@ -67,32 +67,32 @@ sito, dell'area clienti e delle pagine di accesso. Il testo fa riferimento alla 
 per chi abita nell'UE) e segue la tabella qui sopra: se cambia cosa salva il sito, va aggiornato anche
 il testo. Non è una consulenza legale: prima di andare online è meglio farlo rileggere a un esperto.
 
-Dati già completati (dicembre 2026), da far confermare alla palestra:
+Dati completati (dicembre 2026), confermati dalla palestra dove indicato:
 
 - titolare: Universe Calisthenics Sagl, IDI CHE-410.565.116, sede legale Via al Fiume 4, 6962 Viganello,
-  dal registro di commercio ([Zefix](https://www.zefix.ch)); la palestra è in Via Carzo 20, Paradiso;
-- hosting, backup e invio delle email: Hostpoint AG, server in Svizzera (server SMTP proposto da
-  `scripts/hosting/installa.sh`); se si usa un altro servizio di posta va cambiato il testo;
+  dal registro di commercio ([Zefix](https://www.zefix.ch)), confermato; la palestra è in Via Carzo 20, Paradiso;
+- hosting, backup e invio delle email: Hostpoint AG, server in Svizzera, confermato;
 - log del server: Hostpoint li tiene di regola al massimo sei mesi (FAQ GDPR di Hostpoint);
-- casella che riceve email e avvisi: Gmail di Google (l'indirizzo della palestra è su gmail.com);
+- casella che riceve email e avvisi: Gmail di Google, confermato;
 - Stati Uniti (Google Analytics, Gmail): Google LLC certificata secondo il Data Privacy Framework
   Svizzera-USA e UE-USA;
+- nessun consulente per la protezione dei dati né rappresentante nell'UE;
+- consenso per le indicazioni sulla salute: dato a voce (difficile da dimostrare: meglio una firma o
+  un'email, per esempio nel modulo d'iscrizione);
+- email e messaggi nella casella della palestra e sui social: senza scadenza fissa, cancellati su
+  richiesta (LPD e GDPR chiedono di non tenere i dati più del necessario: meglio fissare un termine);
+- account: cancellati a mano un anno dopo la fine dell'abbonamento (il sito non lo fa da solo);
 - data: dicembre 2026.
 
-Restano da completare, e sul sito sono segnati in rosso:
-
-- se c'è un consulente per la protezione dei dati o un rappresentante nell'UE (altrimenti si toglie la frase);
-- come la palestra raccoglie il consenso per le indicazioni sulla salute nelle schede;
-- per quanto tempo si tengono le email e i messaggi ricevuti nella casella della palestra e sui social
-  (nel pannello i messaggi del modulo si cancellano dopo 12 mesi: se cambia `CONTACT_RETENTION_MONTHS`,
-  va cambiato anche il testo);
-- dopo quanto tempo dalla fine dell'abbonamento si cancellano gli account.
+Nell'informativa non ci sono più segnaposto. Se cambia cosa salva il sito o uno dei dati qui sopra, va
+aggiornato anche il testo.
 
 Su un sito già installato l'aggiornamento sostituisce il testo dell'informativa solo se nessuno l'ha
 ancora modificato dal pannello (migrazioni `2026_10_23_000200_update_privacy_page` e, per il modulo di
 contatto, `2026_11_04_000200_add_contact_form_to_site`, per Google Analytics
 `2026_12_04_000200_add_google_analytics_to_privacy` e per i dati completati
-`2026_12_04_000500_complete_privacy_notice`); la versione precedente resta tra le versioni
+`2026_12_04_000500_complete_privacy_notice`; poi `2026_12_04_000600_remove_to_verify_marks` toglie da
+tutti i contenuti i segnaposto rimasti e le spunte «da verificare»); la versione precedente resta tra le versioni
 della pagina. Se il testo era già stato modificato, le parti nuove vanno copiate a mano: il testo nuovo è in
 `database/seeders/ContentSeeder.php` (costanti `PRIVACY_*_CHANGES`, testo di prima => testo nuovo).
 
@@ -100,7 +100,7 @@ della pagina. Se il testo era già stato modificato, le parti nuove vanno copiat
 
 - Firmare con l'hosting e con il servizio di posta il contratto per il trattamento dei dati (DPA),
   preferendo server in Svizzera o nell'Unione europea.
-- Decidere per quanto tempo tenere gli account disattivati, e cancellarli quando scade.
+- Cancellare dal pannello gli account un anno dopo la fine dell'abbonamento, come dice l'informativa.
 - In caso di violazione dei dati che possa causare danni ai clienti, avvisare l'Incaricato federale
   della protezione dei dati e della trasparenza (IFPDT) il prima possibile. Il registro attività aiuta a
   ricostruire cosa è successo.
