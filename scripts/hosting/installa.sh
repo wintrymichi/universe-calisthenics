@@ -294,7 +294,10 @@ URL=${URL%/}
 
 if [[ $GIA_INSTALLATO == no || -z "$(env_leggi DB_USERNAME)" ]]; then
     info "Database (Control Panel → «Databases»):"
-    chiedi DB_HOST "Server del database" "$UTENTE_HOSTING.mysql.db.hostpoint.ch"
+    # Il server si scrive sempre (nessun valore dato per scontato): il pannello lo mostra accanto al
+    # database. Su Hostpoint di solito è UTENTE.mysql.db.hostpoint.ch.
+    info "Il server lo trovi nel pannello accanto al database (su Hostpoint di solito $UTENTE_HOSTING.mysql.db.hostpoint.ch)"
+    chiedi DB_HOST "Server del database"
     chiedi DB_NOME "Nome del database"
     chiedi DB_UTENTE "Utente del database"
     chiedi_segreto DB_PASSWORD "Password dell'utente del database"
