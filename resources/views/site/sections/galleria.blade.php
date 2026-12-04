@@ -29,7 +29,7 @@
                 <li>
                     <figure>
                         <a class="gallery__open" href="#{{ $base }}-foto-{{ $loop->iteration }}">
-                            @include('site.partials.image', ['image' => $photo['image'], 'width' => $loop->first && $count >= 5 ? 960 : 480, 'sizes' => $loop->first && $count >= 5 ? '(min-width: 900px) 50vw, 100vw' : '(min-width: 900px) 25vw, 50vw'])
+                            @include('site.partials.image', ['image' => $photo['image'], 'width' => $loop->first && $count >= 5 ? 1600 : 960, 'minWidth' => $loop->first && $count >= 5 ? 1600 : 960, 'sizes' => $loop->first && $count >= 5 ? '(min-width: 900px) 50vw, 100vw' : '(min-width: 900px) 33vw, 50vw'])
                             <span class="visually-hidden">Apri la foto {{ $loop->iteration }} di {{ $count }} in grande</span>
                         </a>
                         @if ($photo['caption'])
@@ -50,7 +50,7 @@
             <div class="lightbox" id="{{ $base }}-foto-{{ $n }}" role="dialog" aria-label="Foto {{ $n }} di {{ $count }}" tabindex="-1">
                 <a class="lightbox__backdrop" href="{{ $closeHref }}" tabindex="-1" aria-hidden="true"></a>
                 <figure class="lightbox__figure">
-                    @include('site.partials.image', ['image' => $photo['image'], 'width' => 1600, 'sizes' => '(min-width: 1740px) 1600px, 92vw'])
+                    @include('site.partials.image', ['image' => $photo['image'], 'width' => 3200, 'minWidth' => 2400, 'sizes' => '100vw'])
                     <figcaption>
                         <span class="lightbox__count">{{ $n }} / {{ $count }}</span>
                         @if ($photo['caption'])

@@ -3,7 +3,7 @@
     <img
         @if (! empty($class)) class="{{ $class }}" @endif
         src="{{ $image->url($width ?? 960) }}"
-        srcset="{{ $image->srcset() }}"
+        srcset="{{ $image->srcset($minWidth ?? 0) }}"
         sizes="{{ $sizes ?? '100vw' }}"
         alt="{{ ($decorative ?? false) ? '' : $image->alt }}"
         width="{{ $image->width }}"

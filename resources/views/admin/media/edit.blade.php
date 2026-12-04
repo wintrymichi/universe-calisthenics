@@ -21,6 +21,8 @@
                 <span class="stamp">Piccola: sui computer può sembrare sfocata</span>
             @endif
         </dd>
+        <dt>Versioni per il sito</dt>
+        <dd>{{ implode(', ', $media->widths()) }} px di larghezza</dd>
         <dt>Caricata</dt>
         <dd>{{ Format::dateTime($media->created_at) }}@if ($media->uploader) da {{ $media->uploader->fullName() }}@endif</dd>
     </dl>

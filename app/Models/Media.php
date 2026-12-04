@@ -37,10 +37,28 @@ class Media extends Model
         return asset($path);
     }
 
-    public function srcset(): string
+    /**
+     * Versioni per il browser. Con $minWidth si escludono quelle più strette: il browser non può
+     * scegliere una versione piccola (e sfocata) per una foto grande. Se nessuna è abbastanza
+     * larga resta la più larga che c'è.
+     */
+    public function srcset(int $minWidth = 0): string
     {
-        return collect($this->variants)
+        $variants = collect($this->variants)->sortKeys();
+        $wide = $variants->filter(fn ($path, $width) => (int) $width >= $minWidth);
+
+        return ($wide->isEmpty() ? $variants->slice(-1, 1, true) : $wide)
             ->map(fn ($path, $width) => asset($path).' '.$width.'w')
             ->implode(', ');
+    }
+
+    /**
+     * Larghezze delle versioni salvate, dalla più piccola.
+     *
+     * @return array<int, int>
+     */
+    public function widths(): array
+    {
+        return collect($this->variants)->keys()->map(fn ($width) => (int) $width)->sort()->values()->all();
     }
 }

@@ -43,7 +43,7 @@
         </div>
         @if ($image)
             <div class="contact__media">
-                @include('site.partials.image', ['image' => $image, 'sizes' => '(min-width: 900px) 60vw, 100vw'])
+                @include('site.partials.image', ['image' => $image, 'width' => 1600, 'minWidth' => 960, 'sizes' => '(min-width: 900px) 60vw, 100vw'])
             </div>
         @endif
     </div>
