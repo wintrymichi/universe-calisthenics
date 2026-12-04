@@ -108,7 +108,11 @@ class MembershipController extends Controller
         $left = $membership->entriesLeft();
 
         return redirect()->route('admin.clients.show', $client)
-            ->with('status', 'Entrata del '.Format::date($data['used_on']).' registrata. '.($left === 1 ? 'Resta 1 entrata.' : 'Restano '.$left.' entrate.'));
+            ->with('status', 'Entrata del '.Format::date($data['used_on']).' registrata. '.match ($left) {
+                0 => 'Le entrate sono finite.',
+                1 => 'Resta 1 entrata.',
+                default => 'Restano '.$left.' entrate.',
+            });
     }
 
     public function destroyEntry(User $client, Membership $membership, MembershipEntry $membershipEntry): RedirectResponse

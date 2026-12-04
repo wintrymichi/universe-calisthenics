@@ -92,8 +92,8 @@ class MembershipTest extends TestCase
         $admin = $this->actingAsAdmin();
         $store = route('admin.memberships.entries.store', [$client, $membership]);
 
-        $this->post($store, ['used_on' => '2026-10-20'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->post($store, ['used_on' => '2026-10-23'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($store, ['used_on' => '2026-10-20'])->assertRedirect()->assertSessionHas('status', 'Entrata del 20.10.2026 registrata. Resta 1 entrata.');
+        $this->post($store, ['used_on' => '2026-10-23'])->assertRedirect()->assertSessionHas('status', 'Entrata del 23.10.2026 registrata. Le entrate sono finite.');
 
         $entries = $membership->entries()->get();
         $this->assertSame(['2026-10-23', '2026-10-20'], $entries->map(fn ($entry) => $entry->used_on->format('Y-m-d'))->all());
@@ -202,6 +202,22 @@ class MembershipTest extends TestCase
         $this->actingAs($lara)->get(route('client.plans.index'))
             ->assertSee('Scaduto il 31.10.2026')
             ->assertSee('parla con la palestra');
+    }
+
+    public function test_the_client_sees_when_the_entries_are_used_up(): void
+    {
+        $lara = $this->client();
+        $single = $this->entriesMembership($lara, total: 1, startsOn: '2026-10-01', endsOn: null);
+        $single->entries()->create(['used_on' => '2026-10-02']);
+
+        $this->actingAs($lara)->get(route('client.plans.index'))
+            ->assertSee('Hai usato la tua entrata')
+            ->assertDontSee('tutte le 1 entrate');
+
+        $single->forceFill(['entries_total' => 3])->save();
+        $single->entries()->createMany([['used_on' => '2026-10-03'], ['used_on' => '2026-10-04']]);
+
+        $this->actingAs($lara)->get(route('client.plans.index'))->assertSee('Hai usato tutte le 3 entrate');
     }
 
     public function test_the_latest_started_membership_is_the_current_one(): void
