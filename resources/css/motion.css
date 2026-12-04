@@ -50,15 +50,21 @@
      * Una foto ogni 6 secondi, con 1,2 secondi di dissolvenza. Niente zoom: durante le animazioni
      * di scala i browser disegnano le foto con una resa veloce e meno nitida.
      * La prima foto resta sotto, ferma al suo posto: le altre le passano sopra una alla volta e
-     * l'ultima, sparendo, la scopre di nuovo. Le percentuali dipendono dal numero di foto (da 2 a 8):
-     * per ogni foto "n" è il numero totale, e il giro dura n × 6 secondi. La foto k (contando da 0)
-     * parte dopo k × 6 − 1,2 secondi: compare in 1,2 s, resta 6 s, sparisce in 1,2 s mentre sopra
-     * c'è già la successiva. Il pulsante sulla foto ferma tutto (criterio WCAG 2.2.2).
+     * l'ultima, sparendo, la scopre di nuovo. Il pulsante sulla foto ferma tutto (criterio WCAG 2.2.2).
+     * Con n foto il giro dura n × 6 secondi; la foto k (contando le foto in più da 1) parte dopo
+     * (k − 1) × 6 secondi: per 4,8 s c'è ma è trasparente, poi compare in 1,2 s, resta 6 s e
+     * sparisce in 1,2 s mentre sopra c'è già la successiva.
+     * Le foto in più hanno loading="lazy" e restano in display: none finché non tocca a loro, così
+     * la home non scarica tutte le foto subito ma ognuna qualche secondo prima che compaia.
+     * In attesa del suo turno ogni foto è già in display: none grazie al primo fotogramma
+     * (animation-fill-mode: backwards): non nella regola di base, perché su un elemento in
+     * display: none il browser non fa partire le animazioni. I browser che non sanno animare
+     * display le mostrano sempre (trasparenti) e le scaricano tutte all'inizio, come prima.
+     * Generato da scripts/sviluppo/foto-che-si-alternano.py (da 2 a 48 foto): non modificare a mano.
      */
     .slides__item--extra {
         animation-timing-function: linear;
         animation-iteration-count: infinite;
-        animation-fill-mode: both;
         will-change: opacity;
     }
 
@@ -82,31 +88,191 @@
     }
 
     .slides__item:nth-child(2) {
-        animation-delay: 4.8s;
+        animation-delay: 0s;
     }
 
     .slides__item:nth-child(3) {
-        animation-delay: 10.8s;
+        animation-delay: 6s;
     }
 
     .slides__item:nth-child(4) {
-        animation-delay: 16.8s;
+        animation-delay: 12s;
     }
 
     .slides__item:nth-child(5) {
-        animation-delay: 22.8s;
+        animation-delay: 18s;
     }
 
     .slides__item:nth-child(6) {
-        animation-delay: 28.8s;
+        animation-delay: 24s;
     }
 
     .slides__item:nth-child(7) {
-        animation-delay: 34.8s;
+        animation-delay: 30s;
     }
 
     .slides__item:nth-child(8) {
-        animation-delay: 40.8s;
+        animation-delay: 36s;
+    }
+
+    .slides__item:nth-child(9) {
+        animation-delay: 42s;
+    }
+
+    .slides__item:nth-child(10) {
+        animation-delay: 48s;
+    }
+
+    .slides__item:nth-child(11) {
+        animation-delay: 54s;
+    }
+
+    .slides__item:nth-child(12) {
+        animation-delay: 60s;
+    }
+
+    .slides__item:nth-child(13) {
+        animation-delay: 66s;
+    }
+
+    .slides__item:nth-child(14) {
+        animation-delay: 72s;
+    }
+
+    .slides__item:nth-child(15) {
+        animation-delay: 78s;
+    }
+
+    .slides__item:nth-child(16) {
+        animation-delay: 84s;
+    }
+
+    .slides__item:nth-child(17) {
+        animation-delay: 90s;
+    }
+
+    .slides__item:nth-child(18) {
+        animation-delay: 96s;
+    }
+
+    .slides__item:nth-child(19) {
+        animation-delay: 102s;
+    }
+
+    .slides__item:nth-child(20) {
+        animation-delay: 108s;
+    }
+
+    .slides__item:nth-child(21) {
+        animation-delay: 114s;
+    }
+
+    .slides__item:nth-child(22) {
+        animation-delay: 120s;
+    }
+
+    .slides__item:nth-child(23) {
+        animation-delay: 126s;
+    }
+
+    .slides__item:nth-child(24) {
+        animation-delay: 132s;
+    }
+
+    .slides__item:nth-child(25) {
+        animation-delay: 138s;
+    }
+
+    .slides__item:nth-child(26) {
+        animation-delay: 144s;
+    }
+
+    .slides__item:nth-child(27) {
+        animation-delay: 150s;
+    }
+
+    .slides__item:nth-child(28) {
+        animation-delay: 156s;
+    }
+
+    .slides__item:nth-child(29) {
+        animation-delay: 162s;
+    }
+
+    .slides__item:nth-child(30) {
+        animation-delay: 168s;
+    }
+
+    .slides__item:nth-child(31) {
+        animation-delay: 174s;
+    }
+
+    .slides__item:nth-child(32) {
+        animation-delay: 180s;
+    }
+
+    .slides__item:nth-child(33) {
+        animation-delay: 186s;
+    }
+
+    .slides__item:nth-child(34) {
+        animation-delay: 192s;
+    }
+
+    .slides__item:nth-child(35) {
+        animation-delay: 198s;
+    }
+
+    .slides__item:nth-child(36) {
+        animation-delay: 204s;
+    }
+
+    .slides__item:nth-child(37) {
+        animation-delay: 210s;
+    }
+
+    .slides__item:nth-child(38) {
+        animation-delay: 216s;
+    }
+
+    .slides__item:nth-child(39) {
+        animation-delay: 222s;
+    }
+
+    .slides__item:nth-child(40) {
+        animation-delay: 228s;
+    }
+
+    .slides__item:nth-child(41) {
+        animation-delay: 234s;
+    }
+
+    .slides__item:nth-child(42) {
+        animation-delay: 240s;
+    }
+
+    .slides__item:nth-child(43) {
+        animation-delay: 246s;
+    }
+
+    .slides__item:nth-child(44) {
+        animation-delay: 252s;
+    }
+
+    .slides__item:nth-child(45) {
+        animation-delay: 258s;
+    }
+
+    .slides__item:nth-child(46) {
+        animation-delay: 264s;
+    }
+
+    .slides__item:nth-child(47) {
+        animation-delay: 270s;
+    }
+
+    .slides__item:nth-child(48) {
+        animation-delay: 276s;
     }
 
     @keyframes uc-slide-2 {
@@ -120,86 +286,745 @@
     .slides--n2 .slides__item--extra {
         animation-name: uc-slide-2;
         animation-duration: 12s;
+        animation-delay: 4.8s;
+        animation-fill-mode: both;
     }
 
     @keyframes uc-slide-3 {
-        0% { opacity: 0; }
-        6.667% { opacity: 1; }
-        40% { opacity: 1; }
-        46.667% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        26.667% { display: block; opacity: 0; }
+        33.333% { display: block; opacity: 1; }
+        66.667% { display: block; opacity: 1; }
+        73.333% { display: block; opacity: 0; }
+        73.611% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n3 .slides__item--extra {
         animation-name: uc-slide-3;
         animation-duration: 18s;
+        animation-fill-mode: backwards;
     }
 
     @keyframes uc-slide-4 {
-        0% { opacity: 0; }
-        5% { opacity: 1; }
-        30% { opacity: 1; }
-        35% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        20% { display: block; opacity: 0; }
+        25% { display: block; opacity: 1; }
+        50% { display: block; opacity: 1; }
+        55% { display: block; opacity: 0; }
+        55.208% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n4 .slides__item--extra {
         animation-name: uc-slide-4;
         animation-duration: 24s;
+        animation-fill-mode: backwards;
     }
 
     @keyframes uc-slide-5 {
-        0% { opacity: 0; }
-        4% { opacity: 1; }
-        24% { opacity: 1; }
-        28% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        16% { display: block; opacity: 0; }
+        20% { display: block; opacity: 1; }
+        40% { display: block; opacity: 1; }
+        44% { display: block; opacity: 0; }
+        44.167% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n5 .slides__item--extra {
         animation-name: uc-slide-5;
         animation-duration: 30s;
+        animation-fill-mode: backwards;
     }
 
     @keyframes uc-slide-6 {
-        0% { opacity: 0; }
-        3.333% { opacity: 1; }
-        20% { opacity: 1; }
-        23.333% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        13.333% { display: block; opacity: 0; }
+        16.667% { display: block; opacity: 1; }
+        33.333% { display: block; opacity: 1; }
+        36.667% { display: block; opacity: 0; }
+        36.806% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n6 .slides__item--extra {
         animation-name: uc-slide-6;
         animation-duration: 36s;
+        animation-fill-mode: backwards;
     }
 
     @keyframes uc-slide-7 {
-        0% { opacity: 0; }
-        2.857% { opacity: 1; }
-        17.143% { opacity: 1; }
-        20% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        11.429% { display: block; opacity: 0; }
+        14.286% { display: block; opacity: 1; }
+        28.571% { display: block; opacity: 1; }
+        31.429% { display: block; opacity: 0; }
+        31.548% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n7 .slides__item--extra {
         animation-name: uc-slide-7;
         animation-duration: 42s;
+        animation-fill-mode: backwards;
     }
 
     @keyframes uc-slide-8 {
-        0% { opacity: 0; }
-        2.5% { opacity: 1; }
-        15% { opacity: 1; }
-        17.5% { opacity: 0; }
-        100% { opacity: 0; }
+        0% { display: none; opacity: 0; }
+        10% { display: block; opacity: 0; }
+        12.5% { display: block; opacity: 1; }
+        25% { display: block; opacity: 1; }
+        27.5% { display: block; opacity: 0; }
+        27.604% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
     }
 
     .slides--n8 .slides__item--extra {
         animation-name: uc-slide-8;
         animation-duration: 48s;
+        animation-fill-mode: backwards;
     }
 
+    @keyframes uc-slide-9 {
+        0% { display: none; opacity: 0; }
+        8.889% { display: block; opacity: 0; }
+        11.111% { display: block; opacity: 1; }
+        22.222% { display: block; opacity: 1; }
+        24.444% { display: block; opacity: 0; }
+        24.537% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n9 .slides__item--extra {
+        animation-name: uc-slide-9;
+        animation-duration: 54s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-10 {
+        0% { display: none; opacity: 0; }
+        8% { display: block; opacity: 0; }
+        10% { display: block; opacity: 1; }
+        20% { display: block; opacity: 1; }
+        22% { display: block; opacity: 0; }
+        22.083% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n10 .slides__item--extra {
+        animation-name: uc-slide-10;
+        animation-duration: 60s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-11 {
+        0% { display: none; opacity: 0; }
+        7.273% { display: block; opacity: 0; }
+        9.091% { display: block; opacity: 1; }
+        18.182% { display: block; opacity: 1; }
+        20% { display: block; opacity: 0; }
+        20.076% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n11 .slides__item--extra {
+        animation-name: uc-slide-11;
+        animation-duration: 66s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-12 {
+        0% { display: none; opacity: 0; }
+        6.667% { display: block; opacity: 0; }
+        8.333% { display: block; opacity: 1; }
+        16.667% { display: block; opacity: 1; }
+        18.333% { display: block; opacity: 0; }
+        18.403% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n12 .slides__item--extra {
+        animation-name: uc-slide-12;
+        animation-duration: 72s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-13 {
+        0% { display: none; opacity: 0; }
+        6.154% { display: block; opacity: 0; }
+        7.692% { display: block; opacity: 1; }
+        15.385% { display: block; opacity: 1; }
+        16.923% { display: block; opacity: 0; }
+        16.987% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n13 .slides__item--extra {
+        animation-name: uc-slide-13;
+        animation-duration: 78s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-14 {
+        0% { display: none; opacity: 0; }
+        5.714% { display: block; opacity: 0; }
+        7.143% { display: block; opacity: 1; }
+        14.286% { display: block; opacity: 1; }
+        15.714% { display: block; opacity: 0; }
+        15.774% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n14 .slides__item--extra {
+        animation-name: uc-slide-14;
+        animation-duration: 84s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-15 {
+        0% { display: none; opacity: 0; }
+        5.333% { display: block; opacity: 0; }
+        6.667% { display: block; opacity: 1; }
+        13.333% { display: block; opacity: 1; }
+        14.667% { display: block; opacity: 0; }
+        14.722% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n15 .slides__item--extra {
+        animation-name: uc-slide-15;
+        animation-duration: 90s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-16 {
+        0% { display: none; opacity: 0; }
+        5% { display: block; opacity: 0; }
+        6.25% { display: block; opacity: 1; }
+        12.5% { display: block; opacity: 1; }
+        13.75% { display: block; opacity: 0; }
+        13.802% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n16 .slides__item--extra {
+        animation-name: uc-slide-16;
+        animation-duration: 96s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-17 {
+        0% { display: none; opacity: 0; }
+        4.706% { display: block; opacity: 0; }
+        5.882% { display: block; opacity: 1; }
+        11.765% { display: block; opacity: 1; }
+        12.941% { display: block; opacity: 0; }
+        12.99% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n17 .slides__item--extra {
+        animation-name: uc-slide-17;
+        animation-duration: 102s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-18 {
+        0% { display: none; opacity: 0; }
+        4.444% { display: block; opacity: 0; }
+        5.556% { display: block; opacity: 1; }
+        11.111% { display: block; opacity: 1; }
+        12.222% { display: block; opacity: 0; }
+        12.269% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n18 .slides__item--extra {
+        animation-name: uc-slide-18;
+        animation-duration: 108s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-19 {
+        0% { display: none; opacity: 0; }
+        4.211% { display: block; opacity: 0; }
+        5.263% { display: block; opacity: 1; }
+        10.526% { display: block; opacity: 1; }
+        11.579% { display: block; opacity: 0; }
+        11.623% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n19 .slides__item--extra {
+        animation-name: uc-slide-19;
+        animation-duration: 114s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-20 {
+        0% { display: none; opacity: 0; }
+        4% { display: block; opacity: 0; }
+        5% { display: block; opacity: 1; }
+        10% { display: block; opacity: 1; }
+        11% { display: block; opacity: 0; }
+        11.042% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n20 .slides__item--extra {
+        animation-name: uc-slide-20;
+        animation-duration: 120s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-21 {
+        0% { display: none; opacity: 0; }
+        3.81% { display: block; opacity: 0; }
+        4.762% { display: block; opacity: 1; }
+        9.524% { display: block; opacity: 1; }
+        10.476% { display: block; opacity: 0; }
+        10.516% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n21 .slides__item--extra {
+        animation-name: uc-slide-21;
+        animation-duration: 126s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-22 {
+        0% { display: none; opacity: 0; }
+        3.636% { display: block; opacity: 0; }
+        4.545% { display: block; opacity: 1; }
+        9.091% { display: block; opacity: 1; }
+        10% { display: block; opacity: 0; }
+        10.038% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n22 .slides__item--extra {
+        animation-name: uc-slide-22;
+        animation-duration: 132s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-23 {
+        0% { display: none; opacity: 0; }
+        3.478% { display: block; opacity: 0; }
+        4.348% { display: block; opacity: 1; }
+        8.696% { display: block; opacity: 1; }
+        9.565% { display: block; opacity: 0; }
+        9.601% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n23 .slides__item--extra {
+        animation-name: uc-slide-23;
+        animation-duration: 138s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-24 {
+        0% { display: none; opacity: 0; }
+        3.333% { display: block; opacity: 0; }
+        4.167% { display: block; opacity: 1; }
+        8.333% { display: block; opacity: 1; }
+        9.167% { display: block; opacity: 0; }
+        9.201% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n24 .slides__item--extra {
+        animation-name: uc-slide-24;
+        animation-duration: 144s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-25 {
+        0% { display: none; opacity: 0; }
+        3.2% { display: block; opacity: 0; }
+        4% { display: block; opacity: 1; }
+        8% { display: block; opacity: 1; }
+        8.8% { display: block; opacity: 0; }
+        8.833% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n25 .slides__item--extra {
+        animation-name: uc-slide-25;
+        animation-duration: 150s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-26 {
+        0% { display: none; opacity: 0; }
+        3.077% { display: block; opacity: 0; }
+        3.846% { display: block; opacity: 1; }
+        7.692% { display: block; opacity: 1; }
+        8.462% { display: block; opacity: 0; }
+        8.494% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n26 .slides__item--extra {
+        animation-name: uc-slide-26;
+        animation-duration: 156s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-27 {
+        0% { display: none; opacity: 0; }
+        2.963% { display: block; opacity: 0; }
+        3.704% { display: block; opacity: 1; }
+        7.407% { display: block; opacity: 1; }
+        8.148% { display: block; opacity: 0; }
+        8.179% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n27 .slides__item--extra {
+        animation-name: uc-slide-27;
+        animation-duration: 162s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-28 {
+        0% { display: none; opacity: 0; }
+        2.857% { display: block; opacity: 0; }
+        3.571% { display: block; opacity: 1; }
+        7.143% { display: block; opacity: 1; }
+        7.857% { display: block; opacity: 0; }
+        7.887% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n28 .slides__item--extra {
+        animation-name: uc-slide-28;
+        animation-duration: 168s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-29 {
+        0% { display: none; opacity: 0; }
+        2.759% { display: block; opacity: 0; }
+        3.448% { display: block; opacity: 1; }
+        6.897% { display: block; opacity: 1; }
+        7.586% { display: block; opacity: 0; }
+        7.615% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n29 .slides__item--extra {
+        animation-name: uc-slide-29;
+        animation-duration: 174s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-30 {
+        0% { display: none; opacity: 0; }
+        2.667% { display: block; opacity: 0; }
+        3.333% { display: block; opacity: 1; }
+        6.667% { display: block; opacity: 1; }
+        7.333% { display: block; opacity: 0; }
+        7.361% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n30 .slides__item--extra {
+        animation-name: uc-slide-30;
+        animation-duration: 180s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-31 {
+        0% { display: none; opacity: 0; }
+        2.581% { display: block; opacity: 0; }
+        3.226% { display: block; opacity: 1; }
+        6.452% { display: block; opacity: 1; }
+        7.097% { display: block; opacity: 0; }
+        7.124% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n31 .slides__item--extra {
+        animation-name: uc-slide-31;
+        animation-duration: 186s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-32 {
+        0% { display: none; opacity: 0; }
+        2.5% { display: block; opacity: 0; }
+        3.125% { display: block; opacity: 1; }
+        6.25% { display: block; opacity: 1; }
+        6.875% { display: block; opacity: 0; }
+        6.901% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n32 .slides__item--extra {
+        animation-name: uc-slide-32;
+        animation-duration: 192s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-33 {
+        0% { display: none; opacity: 0; }
+        2.424% { display: block; opacity: 0; }
+        3.03% { display: block; opacity: 1; }
+        6.061% { display: block; opacity: 1; }
+        6.667% { display: block; opacity: 0; }
+        6.692% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n33 .slides__item--extra {
+        animation-name: uc-slide-33;
+        animation-duration: 198s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-34 {
+        0% { display: none; opacity: 0; }
+        2.353% { display: block; opacity: 0; }
+        2.941% { display: block; opacity: 1; }
+        5.882% { display: block; opacity: 1; }
+        6.471% { display: block; opacity: 0; }
+        6.495% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n34 .slides__item--extra {
+        animation-name: uc-slide-34;
+        animation-duration: 204s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-35 {
+        0% { display: none; opacity: 0; }
+        2.286% { display: block; opacity: 0; }
+        2.857% { display: block; opacity: 1; }
+        5.714% { display: block; opacity: 1; }
+        6.286% { display: block; opacity: 0; }
+        6.31% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n35 .slides__item--extra {
+        animation-name: uc-slide-35;
+        animation-duration: 210s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-36 {
+        0% { display: none; opacity: 0; }
+        2.222% { display: block; opacity: 0; }
+        2.778% { display: block; opacity: 1; }
+        5.556% { display: block; opacity: 1; }
+        6.111% { display: block; opacity: 0; }
+        6.134% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n36 .slides__item--extra {
+        animation-name: uc-slide-36;
+        animation-duration: 216s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-37 {
+        0% { display: none; opacity: 0; }
+        2.162% { display: block; opacity: 0; }
+        2.703% { display: block; opacity: 1; }
+        5.405% { display: block; opacity: 1; }
+        5.946% { display: block; opacity: 0; }
+        5.968% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n37 .slides__item--extra {
+        animation-name: uc-slide-37;
+        animation-duration: 222s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-38 {
+        0% { display: none; opacity: 0; }
+        2.105% { display: block; opacity: 0; }
+        2.632% { display: block; opacity: 1; }
+        5.263% { display: block; opacity: 1; }
+        5.789% { display: block; opacity: 0; }
+        5.811% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n38 .slides__item--extra {
+        animation-name: uc-slide-38;
+        animation-duration: 228s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-39 {
+        0% { display: none; opacity: 0; }
+        2.051% { display: block; opacity: 0; }
+        2.564% { display: block; opacity: 1; }
+        5.128% { display: block; opacity: 1; }
+        5.641% { display: block; opacity: 0; }
+        5.662% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n39 .slides__item--extra {
+        animation-name: uc-slide-39;
+        animation-duration: 234s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-40 {
+        0% { display: none; opacity: 0; }
+        2% { display: block; opacity: 0; }
+        2.5% { display: block; opacity: 1; }
+        5% { display: block; opacity: 1; }
+        5.5% { display: block; opacity: 0; }
+        5.521% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n40 .slides__item--extra {
+        animation-name: uc-slide-40;
+        animation-duration: 240s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-41 {
+        0% { display: none; opacity: 0; }
+        1.951% { display: block; opacity: 0; }
+        2.439% { display: block; opacity: 1; }
+        4.878% { display: block; opacity: 1; }
+        5.366% { display: block; opacity: 0; }
+        5.386% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n41 .slides__item--extra {
+        animation-name: uc-slide-41;
+        animation-duration: 246s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-42 {
+        0% { display: none; opacity: 0; }
+        1.905% { display: block; opacity: 0; }
+        2.381% { display: block; opacity: 1; }
+        4.762% { display: block; opacity: 1; }
+        5.238% { display: block; opacity: 0; }
+        5.258% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n42 .slides__item--extra {
+        animation-name: uc-slide-42;
+        animation-duration: 252s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-43 {
+        0% { display: none; opacity: 0; }
+        1.86% { display: block; opacity: 0; }
+        2.326% { display: block; opacity: 1; }
+        4.651% { display: block; opacity: 1; }
+        5.116% { display: block; opacity: 0; }
+        5.136% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n43 .slides__item--extra {
+        animation-name: uc-slide-43;
+        animation-duration: 258s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-44 {
+        0% { display: none; opacity: 0; }
+        1.818% { display: block; opacity: 0; }
+        2.273% { display: block; opacity: 1; }
+        4.545% { display: block; opacity: 1; }
+        5% { display: block; opacity: 0; }
+        5.019% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n44 .slides__item--extra {
+        animation-name: uc-slide-44;
+        animation-duration: 264s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-45 {
+        0% { display: none; opacity: 0; }
+        1.778% { display: block; opacity: 0; }
+        2.222% { display: block; opacity: 1; }
+        4.444% { display: block; opacity: 1; }
+        4.889% { display: block; opacity: 0; }
+        4.907% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n45 .slides__item--extra {
+        animation-name: uc-slide-45;
+        animation-duration: 270s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-46 {
+        0% { display: none; opacity: 0; }
+        1.739% { display: block; opacity: 0; }
+        2.174% { display: block; opacity: 1; }
+        4.348% { display: block; opacity: 1; }
+        4.783% { display: block; opacity: 0; }
+        4.801% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n46 .slides__item--extra {
+        animation-name: uc-slide-46;
+        animation-duration: 276s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-47 {
+        0% { display: none; opacity: 0; }
+        1.702% { display: block; opacity: 0; }
+        2.128% { display: block; opacity: 1; }
+        4.255% { display: block; opacity: 1; }
+        4.681% { display: block; opacity: 0; }
+        4.699% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n47 .slides__item--extra {
+        animation-name: uc-slide-47;
+        animation-duration: 282s;
+        animation-fill-mode: backwards;
+    }
+
+    @keyframes uc-slide-48 {
+        0% { display: none; opacity: 0; }
+        1.667% { display: block; opacity: 0; }
+        2.083% { display: block; opacity: 1; }
+        4.167% { display: block; opacity: 1; }
+        4.583% { display: block; opacity: 0; }
+        4.601% { display: none; opacity: 0; }
+        100% { display: none; opacity: 0; }
+    }
+
+    .slides--n48 .slides__item--extra {
+        animation-name: uc-slide-48;
+        animation-duration: 288s;
+        animation-fill-mode: backwards;
+    }
     /* ---------- Galleria ---------- */
 
     .gallery__open img {

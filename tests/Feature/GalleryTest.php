@@ -74,7 +74,7 @@ class GalleryTest extends TestCase
     public function test_a_field_with_many_photos_refuses_more_than_its_maximum(): void
     {
         $this->actingAsAdmin();
-        $photos = $this->libraryPhotos(7);
+        $photos = $this->manyLibraryPhotos(47);
         $opening = $this->sectionOfType('apertura');
 
         $this->put(route('admin.sections.update', ['home', $opening['id']]), [
@@ -82,11 +82,35 @@ class GalleryTest extends TestCase
             'upload' => ['altre_foto' => [UploadedFile::fake()->image('una-di-troppo.jpg', 400, 300)]],
         ])->assertSessionHasErrors('data.altre_foto');
 
-        $this->assertSame(7, Media::count());
+        $this->assertSame(47, Media::count());
 
         $this->put(route('admin.sections.update', ['home', $opening['id']]), [
             'data' => [...$opening['data'], 'altre_foto' => ['non-esiste-questa-foto-xxxx']],
         ])->assertSessionHasErrors('data.altre_foto.0');
+    }
+
+    public function test_the_opening_alternates_up_to_48_photos_each_loaded_only_when_its_turn_comes(): void
+    {
+        $this->actingAsAdmin();
+        $others = $this->manyLibraryPhotos(48);
+        $main = array_shift($others);
+        $opening = $this->sectionOfType('apertura');
+
+        $this->put(route('admin.sections.update', ['home', $opening['id']]), [
+            'data' => [...$opening['data'], 'immagine' => $main->id, 'altre_foto' => collect($others)->pluck('id')->all()],
+        ])->assertSessionHasNoErrors();
+        $this->publishHome();
+        auth()->logout();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('class="slides slides--n48"', $html);
+        $this->assertSame(47, substr_count($html, 'slides__item slides__item--extra'));
+        $this->assertSame(47, preg_match_all('/class="slides__item slides__item--extra"[^>]*loading="lazy"/s', $html));
+
+        // Il foglio di stile ha l'animazione per ogni numero di foto possibile.
+        $css = file_get_contents(resource_path('css/motion.css'));
+        $this->assertStringContainsString('.slides--n48 .slides__item--extra', $css);
+        $this->assertStringContainsString('.slides__item:nth-child(48)', $css);
     }
 
     public function test_the_home_gallery_shows_only_once_photos_are_chosen_and_opens_them_large(): void
@@ -162,6 +186,21 @@ class GalleryTest extends TestCase
             $files[] = UploadedFile::fake()->image("palestra-{$i}.jpg", 800, 600);
         }
         $this->post(route('admin.media.store'), ['files' => $files, 'alt' => 'La palestra'])->assertSessionHasNoErrors();
+
+        return Media::orderBy('id')->get()->all();
+    }
+
+    /**
+     * Tante foto nella libreria senza caricarle una per una: copie della stessa foto.
+     *
+     * @return array<int, Media>
+     */
+    private function manyLibraryPhotos(int $count): array
+    {
+        [$first] = $this->libraryPhotos(1);
+        for ($i = 2; $i <= $count; $i++) {
+            Media::create($first->only(['original_name', 'alt', 'width', 'height', 'variants', 'uploaded_by']));
+        }
 
         return Media::orderBy('id')->get()->all();
     }

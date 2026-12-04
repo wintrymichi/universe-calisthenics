@@ -59,7 +59,7 @@ final class Blueprints
                 Field::text('titolo', 'Titolo', required: true, max: 90),
                 Field::textarea('testo', 'Testo sotto il titolo', max: 400),
                 Field::image('immagine', 'Foto'),
-                Field::images('altre_foto', 'Altre foto che si alternano con la prima', maxItems: 7, help: 'Facoltative. Se ne scegli almeno una, la foto grande cambia da sola ogni 6 secondi con una dissolvenza, nell\'ordine in cui le vedi qui (le foto nuove vanno in fondo). Chi ha chiesto al telefono o al computer di ridurre le animazioni vede solo la prima.'),
+                Field::images('altre_foto', 'Altre foto che si alternano con la prima', maxItems: 47, help: 'Facoltative, fino a 47. Se ne scegli almeno una, la foto grande cambia da sola ogni 6 secondi con una dissolvenza, nell\'ordine in cui le vedi qui (le foto nuove vanno in fondo). Ogni foto si scarica solo poco prima di comparire, quindi anche tante foto non rallentano la home. Chi ha chiesto al telefono o al computer di ridurre le animazioni vede solo la prima.'),
                 Field::checkbox('mostra_lezioni', 'Mostra accanto le lezioni della settimana', default: true),
                 Field::textarea('invito', 'Testo sotto le lezioni', max: 300, help: 'Per esempio come prenotare la prima lezione.'),
             ],

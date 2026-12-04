@@ -6,7 +6,7 @@
     $slides = $image === null ? [] : collect((array) ($data['altre_foto'] ?? []))
         ->map(fn ($mediaId) => is_string($mediaId) ? $content->media($mediaId) : null)
         ->filter(fn ($media) => $media !== null && $media->id !== $image->id)
-        ->unique('id')->take(7)->values()->all();
+        ->unique('id')->take(47)->values()->all();
     $slidesId = ($id ?: 'apertura').'-pausa';
     $schedule = ($data['mostra_lezioni'] ?? true) ? $content->schedule() : null;
     $weekId = ($id ?: 'apertura').'-settimana';
