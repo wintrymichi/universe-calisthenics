@@ -13,7 +13,9 @@
 # cartelle che git non contiene (vendor, public/build, .env), installa le librerie PHP con Composer,
 # prende CSS e JavaScript già compilati dal ramo «compilato» del repository (li prepara GitHub),
 # aggiorna il database, riaccende il sito e lo prova. Se qualcosa va storto rimette la versione di
-# prima (codice e database) e riaccende il sito. Guida: docs/hosting.md
+# prima (codice e database) e riaccende il sito. Se il sito era già chiuso per manutenzione (per
+# esempio dopo la prima installazione, finché non si caricano le foto) resta chiuso, con lo stesso
+# link per entrare. Guida: docs/hosting.md
 #
 # Variabili facoltative: UC_PHP (programma php, predefinito «php»), UC_COMPOSER (predefinito
 # «composer»), UC_RAMO_COMPILATO (predefinito «compilato»).
@@ -49,7 +51,7 @@ info() { printf '    %s\n' "$*"; }
 avviso() { printf '%s    ATTENZIONE: %s%s\n' "$GIALLO" "$*" "$NORMALE"; }
 errore() { printf '%sERRORE: %s%s\n' "$ROSSO" "$*" "$NORMALE" >&2; exit 1; }
 
-aiuto() { sed -n '2,20p' "$SITO/scripts/hosting/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,22p' "$SITO/scripts/hosting/aggiorna.sh" | sed 's/^# \{0,1\}//'; }
 
 CONTROLLA=no
 FORZA=no
@@ -172,18 +174,45 @@ prepara_db() {
 }
 db() { mysql --defaults-extra-file="$FILE_DB" "$@"; }
 
+# Il sito era già chiuso per manutenzione (php artisan down, per esempio dalla prima installazione)?
+# Allora resta chiuso: l'aggiornamento non lo riapre e non cambia il link segreto per entrare.
+GIA_CHIUSO=no
+[[ ! -f storage/framework/down ]] || GIA_CHIUSO=si
+riaccendi() {
+    if [[ $GIA_CHIUSO == si ]]; then return 0; fi
+    artisan up >/dev/null 2>&1
+}
+
+# Il codice segreto per entrare nel sito chiuso (php artisan down --secret), se c'è.
+segreto_manutenzione() {
+    [[ -f storage/framework/down ]] || return 0
+    # shellcheck disable=SC2016 # codice PHP tra apici singoli, apposta
+    "$PHP" -r '$d = json_decode((string) file_get_contents("storage/framework/down"), true); echo is_array($d) ? ($d["secret"] ?? "") : "";'
+}
+
 # La pagina /up del sito (risponde 200 quando l'app parte). 000 = l'indirizzo non si raggiunge da
-# qui (per esempio il dominio non punta ancora all'hosting): non è un errore del sito.
+# qui (per esempio il dominio non punta ancora all'hosting): non è un errore del sito. Con il sito
+# chiuso per manutenzione si entra prima dal link segreto, come farebbe il browser.
 prova_sito() {
-    local url codice=000
+    local url codice=000 segreto biscotti=""
     url=$(env_leggi APP_URL)
     url=${url%/}
     if [[ -z "$url" ]] || ! command -v curl >/dev/null; then printf 'non provato'; return; fi
+    segreto=$(segreto_manutenzione)
+    if [[ -n "$segreto" ]]; then
+        biscotti=$(mktemp "${TMPDIR:-/tmp}/uc-biscotti.XXXXXX")
+    fi
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-        codice=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/up" || true)
+        if [[ -n "$biscotti" ]]; then
+            curl -s -o /dev/null --max-time 20 -c "$biscotti" "$url/$segreto" || true
+            codice=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -b "$biscotti" "$url/up" || true)
+        else
+            codice=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/up" || true)
+        fi
         [[ "$codice" == 200 || "$codice" == 000 ]] && break
         sleep 2
     done
+    [[ -z "$biscotti" ]] || rm -f "$biscotti"
     printf '%s' "$codice"
 }
 
@@ -250,16 +279,18 @@ COPIA="$CARTELLA_COPIE/$(date +%Y%m%d-%H%M%S)"
 (umask 077 && mkdir -p "$COPIA")
 
 # In manutenzione prima del backup: così niente cambia nel database tra il backup e l'aggiornamento.
-if artisan down --retry=60 >/dev/null 2>&1; then
+if [[ $GIA_CHIUSO == si ]]; then
+    info "il sito è già chiuso per manutenzione: resta chiuso anche dopo l'aggiornamento"
+elif artisan down --retry=60 >/dev/null 2>&1; then
     info "sito in manutenzione"
 else
     avviso "non riesco a mettere il sito in manutenzione: aggiorno lo stesso"
 fi
 # Se il backup non riesce si riaccende il sito senza aver cambiato niente.
-trap 'artisan up >/dev/null 2>&1 || true' EXIT
+trap 'riaccendi || true' EXIT
 errore_backup() {
-    artisan up >/dev/null 2>&1 || true
-    errore "$1: non aggiorno (il sito è di nuovo acceso)"
+    riaccendi || true
+    errore "$1: non aggiorno (il sito è com'era prima)"
 }
 
 (umask 077 && mysqldump --defaults-extra-file="$FILE_DB" --single-transaction --no-tablespaces "$DB_NOME" | gzip >"$COPIA/database.sql.gz") \
@@ -300,7 +331,7 @@ ripristina() {
     trap - ERR
     printf '\n%sAggiornamento non riuscito: %s%s\n' "$ROSSO" "$motivo" "$NORMALE"
     passo "Ripristino della versione precedente"
-    artisan down >/dev/null 2>&1
+    [[ $GIA_CHIUSO == si ]] || artisan down >/dev/null 2>&1
     if git reset --quiet --hard "$PRIMA"; then
         info "codice rimesso com'era"
     else
@@ -325,7 +356,11 @@ ripristina() {
     artisan config:cache >/dev/null 2>&1
     artisan route:cache >/dev/null 2>&1
     artisan view:cache >/dev/null 2>&1
-    artisan up >/dev/null 2>&1 && info "sito riacceso"
+    if [[ $GIA_CHIUSO == si ]]; then
+        info "il sito resta chiuso per manutenzione, come prima"
+    else
+        artisan up >/dev/null 2>&1 && info "sito riacceso"
+    fi
     local codice
     codice=$(prova_sito)
     if [[ $riuscito == si && ( "$codice" == 200 || "$codice" == 000 || "$codice" == "non provato" ) ]]; then
@@ -364,7 +399,7 @@ artisan view:clear >/dev/null
 artisan config:cache >/dev/null
 artisan route:cache >/dev/null
 artisan view:cache >/dev/null
-artisan up >/dev/null
+riaccendi
 trap - ERR
 
 codice=$(prova_sito)
@@ -381,3 +416,6 @@ artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
 printf '\n%sAggiornamento completato:%s %s\n' "$VERDE" "$NORMALE" "$(git log -1 --format='%h %s' HEAD)"
 printf '  Backup di prima:  %s (si tengono le ultime %s)\n' "$COPIA" "$COPIE_DA_TENERE"
 printf '  Registro:         %s\n' "$LOG"
+if [[ $GIA_CHIUSO == si ]]; then
+    printf '\n%sIl sito resta chiuso per manutenzione.%s Per riaprirlo:  %s/scripts/hosting/pubblica.sh --apri\n' "$GIALLO" "$NORMALE" "$SITO"
+fi

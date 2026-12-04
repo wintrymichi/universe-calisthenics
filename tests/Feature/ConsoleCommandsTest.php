@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,5 +88,23 @@ class ConsoleCommandsTest extends TestCase
         $this->app['env'] = 'production';
 
         $this->artisan('uc:controlla')->assertFailed();
+    }
+
+    public function test_setup_check_reports_whether_the_scheduler_runs(): void
+    {
+        $file = storage_path('framework/schedule-ultimo-giro');
+        @unlink($file);
+
+        $this->artisan('uc:controlla')->expectsOutputToContain('nessun giro registrato');
+
+        $event = collect(app(Schedule::class)->events())->firstWhere('description', 'uc:segnale-cron');
+        $this->assertNotNull($event);
+        $this->assertTrue($event->evenInMaintenanceMode);
+        $event->run($this->app);
+        $this->assertFileExists($file);
+
+        $this->artisan('uc:controlla')->doesntExpectOutputToContain('nessun giro registrato');
+
+        @unlink($file);
     }
 }

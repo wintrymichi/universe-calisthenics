@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Schedule;
  * (vedi docs/installazione.md).
  */
 
+// Segnale che il cron gira: uc:controlla e scripts/hosting/pubblica.sh guardano l'ora di questo file.
+// Anche con il sito chiuso per manutenzione, che altrimenti ferma le operazioni automatiche.
+Schedule::call(fn () => touch(storage_path('framework/schedule-ultimo-giro')))
+    ->name('uc:segnale-cron')->everyFiveMinutes()->evenInMaintenanceMode();
+
 // Backup cifrato di database, allegati e foto, poi pulizia delle copie vecchie (config/backup.php).
 Schedule::command('backup:clean')->dailyAt('01:30')->onOneServer();
 Schedule::command('backup:run')->dailyAt('02:00')->onOneServer();
