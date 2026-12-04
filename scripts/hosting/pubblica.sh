@@ -228,6 +228,7 @@ controlli_web_con_file() {
     if [[ -n "$css" ]]; then
         codice=$(richiesta "$url/build/$css")
         if [[ $codice == 200 ]]; then ok "CSS e JavaScript si caricano"
+        elif [[ $codice == 500 ]]; then grave "anche il CSS, che è un file e non passa da PHP, dà errore 500: il server non accetta una riga di public/.htaccess (di solito «Options»). Guarda il log degli errori nel pannello e fallo sistemare nel codice, non a mano"
         else grave "il CSS (/build/$css) risponde $codice: il sito si vedrebbe senza grafica"; fi
     fi
 
@@ -236,7 +237,7 @@ controlli_web_con_file() {
     codice=$(richiesta "$url/media/prova-inesistente.webp")
     case "$codice" in
         404|403) ok "cartella delle foto protetta e funzionante" ;;
-        500) grave "la cartella delle foto dà errore 500: togli la riga «Options -Indexes -ExecCGI» da public/media/.htaccess e riprova, poi avvisa chi segue il sito" ;;
+        500) grave "la cartella delle foto dà errore 500: il server non accetta una riga di public/media/.htaccess (di solito «Options»). Non cambiarla a mano (l'aggiornamento si bloccherebbe): fallo sistemare nel codice" ;;
         *) attenzione "la cartella delle foto risponde $codice (atteso 404): dopo aver caricato una foto aprila dal browser" ;;
     esac
 }
@@ -272,7 +273,7 @@ da_fare_nel_pannello() {
     local numero=1
     printf '\n%sNel Control Panel di Hostpoint resta da fare:%s\n' "$GRASSETTO" "$NORMALE"
     if [[ ${CRON_MANCANTE:-no} == si ]]; then
-        printf '  %s. «Advanced» → «Cronjob Manager» → nuovo cronjob ogni 5 minuti con il comando\n' "$numero"
+        printf '  %s. «Advanced» → «Cronjob Manager» → nuovo cronjob ogni minuto (o ogni 5) con il comando\n' "$numero"
         printf '       cd %s && %s artisan schedule:run >/dev/null 2>&1\n' "$SITO" "$(command -v "$PHP")"
         printf '     (poi rilancia «scripts/hosting/pubblica.sh --stato» dopo 5 minuti: deve dire «il cron gira»)\n'
         numero=$((numero + 1))
