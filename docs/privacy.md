@@ -79,8 +79,8 @@ Dati completati (dicembre 2026), confermati dalla palestra dove indicato:
 - nessun consulente per la protezione dei dati né rappresentante nell'UE;
 - consenso per le indicazioni sulla salute: dato a voce (difficile da dimostrare: meglio una firma o
   un'email, per esempio nel modulo d'iscrizione);
-- email e messaggi nella casella della palestra e sui social: senza scadenza fissa, cancellati su
-  richiesta (LPD e GDPR chiedono di non tenere i dati più del necessario: meglio fissare un termine);
+- email e messaggi nella casella della palestra e sui social: un anno, poi la palestra li cancella a mano
+  (prima, se chi ha scritto lo chiede);
 - account: cancellati a mano un anno dopo la fine dell'abbonamento (il sito non lo fa da solo);
 - data: dicembre 2026.
 

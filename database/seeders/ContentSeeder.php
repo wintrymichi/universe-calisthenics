@@ -372,7 +372,7 @@ class ContentSeeder extends Seeder
      * Dati completati nell'informativa (dicembre 2026), come [testo di prima => testo nuovo]: titolare dal
      * registro di commercio (Zefix), Hostpoint per hosting, backup ed email, Gmail per la casella della
      * palestra, garanzia per gli Stati Uniti, data, e le risposte di michi su consulente (nessuno), consenso a voce per la
-     * salute, email senza scadenza e account cancellati a mano un anno dopo la fine dell'abbonamento. Le usa la migrazione che aggiorna i siti già installati.
+     * salute, email e messaggi tenuti un anno e account cancellati a mano un anno dopo la fine dell'abbonamento. Le usa la migrazione che aggiorna i siti già installati.
      */
     public const PRIVACY_COMPLETION_CHANGES = [
         '<p>Universe Calisthenics, Via Carzo 20, 6900 Paradiso, <a href="mailto:'.self::EMAIL.'">'.self::EMAIL.'</a>, telefono <a href="tel:+41782154588">'.self::PHONE.'</a>. [Da completare: nome della persona o ragione sociale del titolare del trattamento, ed eventuale numero IDI]</p>'
@@ -392,7 +392,7 @@ class ContentSeeder extends Seeder
         'e con il tuo consenso. [Da completare: come la palestra raccoglie questo consenso, per esempio nel modulo d\'iscrizione]</p>'
             => 'e con il tuo consenso, che ci dai a voce quando ci parli del problema.</p>',
         'usiamo i tuoi dati solo per risponderti. [Da completare: per quanto tempo la palestra tiene le email e i messaggi ricevuti nella sua casella e sui social]</p>'
-            => 'usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo senza una scadenza fissa: se vuoi che li cancelliamo, chiedilo e lo facciamo.</p>',
+            => 'usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo per un anno e poi li cancelliamo; se vuoi che li cancelliamo prima, chiedilo e lo facciamo.</p>',
         'Li cancelliamo quando lo chiedi oppure [Da completare: dopo quanto tempo dalla fine dell\'abbonamento].</li>'
             => 'Li cancelliamo quando lo chiedi; altrimenti li cancelliamo noi, a mano, un anno dopo la fine dell\'abbonamento.</li>',
     ];
@@ -422,7 +422,7 @@ class ContentSeeder extends Seeder
             <p>Nell'area clienti vedi anche il tuo abbonamento: il piano, fino a quando vale o quante entrate ti restano. Per questo registriamo il giorno di ogni entrata che usi.</p>
             <p>Per proteggere l'account registriamo data, ora e indirizzo IP degli accessi, dei tentativi falliti e delle modifiche fatte dagli amministratori. Se chiedi un link per reimpostare la password, ti mandiamo un'email all'indirizzo del tuo account. Per l'area clienti non raccogliamo altri dati: niente telefono, data di nascita, indirizzo o dati di pagamento.</p>
             <h3>Se ci contatti</h3>
-            <p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l'oggetto se li indichi, e l'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un'impronta cifrata dell'indirizzo IP.</p><p>Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo senza una scadenza fissa: se vuoi che li cancelliamo, chiedilo e lo facciamo.</p>
+            <p>Se ci scrivi con il modulo «Scrivici» del sito, riceviamo il tuo nome, la tua email e il messaggio, più il telefono e l'oggetto se li indichi, e l'argomento che scegli. Li usiamo solo per risponderti. Il messaggio resta nel pannello del sito, dove lo vedono solo gli amministratori della palestra, e arriva anche alla casella email della palestra. Nel pannello si cancella da solo dopo 12 mesi.</p><p>Il modulo non usa cookie e il sito non salva il tuo indirizzo IP con il messaggio. Contro lo spam conta, per al massimo un giorno, quanti messaggi arrivano dalla stessa connessione, usando un'impronta cifrata dell'indirizzo IP.</p><p>Se ci scrivi un'email, ci telefoni o ci scrivi sui social, usiamo i tuoi dati solo per risponderti. Le email e i messaggi che riceviamo nella casella della palestra e sui social li teniamo per un anno e poi li cancelliamo; se vuoi che li cancelliamo prima, chiedilo e lo facciamo.</p>
             <h3>Perché li trattiamo</h3>
             <ul>
             <li>Per darti il servizio per cui ti sei iscritto: l'accesso all'area clienti, il tuo abbonamento e le tue schede (esecuzione del contratto con la palestra).</li>
