@@ -15,7 +15,7 @@
         <p class="membership-card__big">Scaduto il {{ Format::date($membership->ends_on) }}</p>
         <p>Per rinnovarlo parla con la palestra.</p>
     @elseif ($status === Membership::STATUS_USED_UP)
-        <p class="membership-card__big">Hai usato tutte le {{ $membership->entries_total }} entrate</p>
+        <p class="membership-card__big">{{ $membership->entries_total === 1 ? 'Hai usato la tua entrata' : 'Hai usato tutte le '.$membership->entries_total.' entrate' }}</p>
         <p>Per continuare parla con la palestra.</p>
     @elseif ($membership->isEntries())
         <p class="membership-card__big">
