@@ -104,4 +104,18 @@ class PrivacyNoticeTest extends TestCase
         $migration->up();
         $this->assertSame($revisions + 1, $plans->revisions()->count());
     }
+
+    public function test_the_marks_stay_on_a_privacy_notice_that_could_not_be_completed(): void
+    {
+        $migration = require database_path('migrations/2026_12_04_000600_remove_to_verify_marks.php');
+        $entry = ContentEntry::where('key', ContentEntry::pageKey('privacy'))->firstOrFail();
+        $text = 'Testo riscritto. Ultimo aggiornamento: [Da completare: data di pubblicazione dell\'informativa]';
+        $data = $entry->published;
+        $data['sections'][0]['data']['testo'] = $text;
+        $entry->forceFill(['published' => $data])->save();
+
+        $migration->up();
+
+        $this->assertSame($text, $entry->fresh()->published['sections'][0]['data']['testo']);
+    }
 }

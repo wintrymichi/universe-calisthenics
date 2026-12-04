@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ContentEntry;
+use Database\Seeders\ContentSeeder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -10,7 +11,9 @@ use Illuminate\Support\Facades\DB;
 | come «[da verificare]» o «[Da completare: …]» da tutti i contenuti, pubblicati e in bozza. Il resto del
 | testo resta com'è; un campo che conteneva solo il segnaposto resta vuoto. Gira dopo la migrazione che
 | completa l'informativa, così lì i dati trovati prendono il posto dei segnaposto. La versione precedente
-| di un contenuto pubblicato resta tra le versioni.
+| di un contenuto pubblicato resta tra le versioni. L'informativa che quella migrazione non ha potuto
+| completare (testo già riscritto dal pannello) resta com'è: togliendo solo i segnaposto resterebbero frasi
+| monche come «Ultimo aggiornamento:»; va completata a mano.
 */
 return new class extends Migration
 {
@@ -19,6 +22,10 @@ return new class extends Migration
     public function up(): void
     {
         ContentEntry::query()->orderBy('id')->each(function (ContentEntry $entry) {
+            if ($entry->key === ContentEntry::pageKey('privacy') && $this->privacyStillIncomplete($entry)) {
+                return;
+            }
+
             $published = is_array($entry->published) ? $this->clean($entry->published) : null;
             $draft = is_array($entry->draft) ? $this->clean($entry->draft) : null;
             $publishedChanged = $published !== null && $published !== $entry->published;
@@ -46,6 +53,29 @@ return new class extends Migration
     public function down(): void
     {
         // I contenuti di prima si ripristinano dal pannello, tra le versioni.
+    }
+
+    private function privacyStillIncomplete(ContentEntry $entry): bool
+    {
+        $texts = [];
+        $data = [$entry->published, $entry->draft];
+        array_walk_recursive($data, function ($value) use (&$texts) {
+            if (is_string($value)) {
+                $texts[] = $value;
+            }
+        });
+        $text = implode("\n", $texts);
+
+        foreach (array_keys(ContentSeeder::PRIVACY_COMPLETION_CHANGES) as $before) {
+            preg_match_all('/\[Da completare: [^\]]*\]/u', $before, $marks);
+            foreach ($marks[0] as $mark) {
+                if (str_contains($text, $mark)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
