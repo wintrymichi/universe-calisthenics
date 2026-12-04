@@ -15,9 +15,9 @@ use Intervention\Image\ImageManager;
 
 /**
  * Le foto caricate dal pannello vengono decodificate e ricodificate dal server in WebP,
- * in più larghezze (fino a 3200 px, per gli schermi grandi e ad alta densità), con un nome casuale. Il file originale non viene conservato: così
- * spariscono anche i dati EXIF (posizione GPS, modello del telefono) e qualunque contenuto
- * nascosto nel file.
+ * in più larghezze (fino a 3200 px, per gli schermi grandi e ad alta densità), con un nome
+ * casuale. Il file originale non viene conservato: così spariscono anche i dati EXIF
+ * (posizione GPS, modello del telefono) e qualunque contenuto nascosto nel file.
  */
 class ImageProcessor
 {
@@ -95,14 +95,23 @@ class ImageProcessor
     public function replace(Media $media, UploadedFile $file, ?User $by): Media
     {
         $old = $this->directories($media);
-        [$width, $height, $variants] = $this->encode($file, strtolower((string) Str::ulid()));
+        $directory = strtolower((string) Str::ulid());
 
-        $media->forceFill([
-            'original_name' => Str::limit($this->safeName($file->getClientOriginalName()), 200, ''),
-            'width' => $width,
-            'height' => $height,
-            'variants' => $variants,
-        ])->save();
+        try {
+            [$width, $height, $variants] = $this->encode($file, $directory);
+
+            $media->forceFill([
+                'original_name' => Str::limit($this->safeName($file->getClientOriginalName()), 200, ''),
+                'width' => $width,
+                'height' => $height,
+                'variants' => $variants,
+            ])->save();
+        } catch (\Throwable $e) {
+            // Niente cartelle orfane: la foto resta quella di prima.
+            Storage::disk('media')->deleteDirectory($directory);
+
+            throw $e;
+        }
 
         foreach ($old as $directory) {
             Storage::disk('media')->deleteDirectory($directory);

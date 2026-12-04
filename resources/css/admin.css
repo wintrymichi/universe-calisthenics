@@ -827,6 +827,11 @@ body {
     white-space: nowrap;
 }
 
+.upload-progress {
+    margin-top: 12px;
+    font-weight: 600;
+}
+
 .images-field {
     border: 0;
     padding: 0;

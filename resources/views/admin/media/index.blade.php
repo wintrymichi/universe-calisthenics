@@ -7,13 +7,13 @@
 @section('content')
     <section class="panel">
         <h2 class="panel__title">Carica foto</h2>
-        <form method="post" action="{{ route('admin.media.store') }}" class="form" enctype="multipart/form-data">
+        <form method="post" action="{{ route('admin.media.store') }}" class="form" enctype="multipart/form-data" data-upload-one-by-one>
             @csrf
             <div class="fields">
                 <div class="field @if ($errors->has('files') || $errors->has('files.*')) field--error @endif">
                     <label for="files">Foto<span class="req">obbligatorio</span></label>
                     <input type="file" id="files" name="files[]" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="files_help">
-                    <p class="help" id="files_help">JPG, PNG o WebP, fino a 10 alla volta e 15 MB ciascuna. Carica le foto originali (dal telefono o dalla macchina fotografica, non quelle passate da WhatsApp): per essere nitide sugli schermi grandi devono essere larghe almeno 2400 pixel.</p>
+                    <p class="help" id="files_help">JPG, PNG o WebP, quante vuoi insieme (15 MB ciascuna): il pannello le carica una alla volta. Carica le foto originali (dal telefono o dalla macchina fotografica, non quelle passate da WhatsApp): per essere nitide sugli schermi grandi devono essere larghe almeno 2400 pixel.</p>
                 </div>
                 <div class="field @error('alt') field--error @enderror">
                     <label for="alt">Descrizione</label>
@@ -24,6 +24,7 @@
             <div class="form-actions">
                 <button class="btn" type="submit">Carica</button>
             </div>
+            <p class="upload-progress" data-upload-status role="status" aria-live="polite" hidden></p>
         </form>
     </section>
 
@@ -48,4 +49,12 @@
             {{ $media->links() }}
         @endif
     </section>
+
+    @if ($media->total() > 0)
+        <section class="danger-zone">
+            <h2>Elimina tutte le foto</h2>
+            <p>Per ricominciare da capo, per esempio per ricaricare tutte le foto in alta risoluzione. Le foto spariscono anche dalle pagine in cui sono usate.</p>
+            <p><a class="btn btn--danger" href="{{ route('admin.media.delete-all') }}">Elimina tutte le {{ $media->total() }} foto…</a></p>
+        </section>
+    @endif
 @endsection

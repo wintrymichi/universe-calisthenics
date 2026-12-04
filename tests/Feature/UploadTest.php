@@ -235,6 +235,65 @@ class UploadTest extends TestCase
         $this->assertSame([], Storage::disk('media')->allFiles());
     }
 
+    public function test_the_panel_can_send_photos_one_at_a_time_and_get_a_json_answer(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->postJson(route('admin.media.store'), ['files' => [UploadedFile::fake()->image('una.jpg', 800, 600)]])
+            ->assertOk()->assertJson(['caricate' => 1]);
+        $this->postJson(route('admin.media.store'), ['files' => [UploadedFile::fake()->createWithContent('x.png', '<?php echo 1;')]])
+            ->assertUnprocessable()->assertJsonValidationErrors('files.0');
+
+        $this->assertSame(1, Media::count());
+    }
+
+    public function test_all_photos_can_be_deleted_and_disappear_from_the_content(): void
+    {
+        $this->seed(\Database\Seeders\ContentSeeder::class);
+        $this->actingAsAdmin();
+        $this->post(route('admin.media.store'), ['files' => [
+            UploadedFile::fake()->image('a.jpg', 800, 600),
+            UploadedFile::fake()->image('b.jpg', 800, 600),
+        ]])->assertSessionHasNoErrors();
+        [$a, $b] = Media::orderBy('id')->get()->all();
+
+        $home = \App\Models\ContentEntry::where('key', \App\Models\ContentEntry::pageKey('home'))->firstOrFail();
+        $data = $home->published;
+        foreach ($data['sections'] as &$section) {
+            if ($section['type'] === 'apertura') {
+                $section['data']['immagine'] = $a->id;
+                $section['data']['altre_foto'] = [$b->id];
+            }
+            if ($section['type'] === 'galleria') {
+                $section['data']['scelte'] = [$a->id, $b->id];
+            }
+        }
+        unset($section);
+        $home->forceFill(['published' => $data, 'draft' => $data])->save();
+
+        $this->withConfirmedPassword()->get(route('admin.media.delete-all'))->assertOk()
+            ->assertSee('tutte le 2 foto')->assertSee('Home');
+
+        // Senza la parola di conferma non succede nulla.
+        $this->withConfirmedPassword()->delete(route('admin.media.destroy-all'), ['conferma' => 'elimina'])
+            ->assertSessionHasErrors('conferma');
+        $this->assertSame(2, Media::count());
+
+        $this->withConfirmedPassword()->delete(route('admin.media.destroy-all'), ['conferma' => 'ELIMINA'])
+            ->assertRedirect(route('admin.media.index'));
+
+        $this->assertSame(0, Media::count());
+        $this->assertSame([], Storage::disk('media')->allFiles());
+        foreach (['published', 'draft'] as $version) {
+            $sections = collect($home->fresh()->{$version}['sections']);
+            $this->assertNull($sections->firstWhere('type', 'apertura')['data']['immagine']);
+            $this->assertSame([], $sections->firstWhere('type', 'apertura')['data']['altre_foto']);
+            $this->assertSame([], $sections->firstWhere('type', 'galleria')['data']['scelte']);
+        }
+        auth()->logout();
+        $this->get('/')->assertOk();
+    }
+
     public function test_photo_uploads_refuse_non_images(): void
     {
         $this->actingAsAdmin();
