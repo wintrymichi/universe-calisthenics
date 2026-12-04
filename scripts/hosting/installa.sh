@@ -9,6 +9,9 @@
 # installa le librerie PHP, prende CSS e JavaScript compilati dal ramo «compilato», scrive il .env,
 # prepara il database, crea il primo amministratore, collega la cartella del sito in ~/www a public/
 # e controlla la configurazione. Alla fine dice che cosa resta da fare nel pannello (cron, PHP).
+# Alla prima installazione il sito resta chiuso per manutenzione: i visitatori vedono «Il nuovo
+# sito arriva a breve», tu entri da un link segreto per caricare foto e testi, e quando è pronto lo apri
+# con scripts/hosting/pubblica.sh --apri. Con --aperto il sito si apre subito.
 #
 # Ogni dato si può dare anche come opzione, per esempio:
 #   --url https://universecalisthenics.ch   --db-host UTENTE.mysql.db.hostpoint.ch
@@ -17,6 +20,7 @@
 #   --mail-porta 587  --admin-nome NOME  --admin-cognome COGNOME  --admin-email EMAIL
 #   --cartella-sito NOME (la cartella in ~/www creata dal pannello; «-» per non collegarla)
 #   --token (chiede un token GitHub per il repository privato e lo ricorda)
+#   --aperto (alla prima installazione apre subito il sito invece di lasciarlo in manutenzione)
 # Le password date come opzione restano nella cronologia della shell: meglio lasciarle chiedere.
 # Per aggiornare dopo: scripts/hosting/aggiorna.sh. Guida: docs/hosting.md
 
@@ -44,14 +48,15 @@ avviso() { printf '%s    ATTENZIONE: %s%s\n' "$GIALLO" "$*" "$NORMALE"; }
 errore() { printf '%sERRORE: %s%s\n' "$ROSSO" "$*" "$NORMALE" >&2; exit 1; }
 trap 'printf "%sERRORE: installazione interrotta alla riga %s. Correggi il problema e rilancia lo script: riprende da dove serve.%s\n" "$ROSSO" "$LINENO" "$NORMALE" >&2' ERR
 
-aiuto() { sed -n '2,23p' "$SITO/scripts/hosting/installa.sh" | sed 's/^# \{0,1\}//'; }
+aiuto() { sed -n '2,28p' "$SITO/scripts/hosting/installa.sh" | sed 's/^# \{0,1\}//'; }
 
 URL="" DB_HOST="" DB_NOME="" DB_UTENTE="" DB_PASSWORD=""
 MAIL_INDIRIZZO="" MAIL_PASSWORD="" MAIL_HOST="asmtp.mail.hostpoint.ch" MAIL_PORTA="587"
-ADMIN_NOME="" ADMIN_COGNOME="" ADMIN_EMAIL="" CARTELLA_SITO="" CHIEDI_TOKEN=no
+ADMIN_NOME="" ADMIN_COGNOME="" ADMIN_EMAIL="" CARTELLA_SITO="" CHIEDI_TOKEN=no APERTO=no
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --token) CHIEDI_TOKEN=si; shift; continue ;;
+        --aperto) APERTO=si; shift; continue ;;
         --help|-h|--aiuto) aiuto; exit 0 ;;
     esac
     [[ $# -ge 2 ]] || errore "manca il valore di $1 (vedi --aiuto)"
@@ -358,6 +363,24 @@ artisan config:cache >/dev/null
 artisan route:cache >/dev/null
 artisan view:cache >/dev/null
 
+# --- Manutenzione fino all'apertura ----------------------------------------------------------
+
+# Prima di collegare la cartella del sito: così i visitatori non vedono mai il sito ancora vuoto.
+# Si rilancia senza problemi: se il sito è già chiuso resta chiuso con lo stesso link.
+# «Già pubblicato» = una cartella di ~/www punta già a public/ (anche se un'esecuzione di prima si è
+# fermata dopo aver scritto il .env, finché il sito non è collegato non l'ha visto nessuno).
+GIA_PUBBLICATO=no
+for voce in "$CARTELLA_WEB"/*; do
+    if [[ -L "$voce" && "$(cd "$voce" 2>/dev/null && pwd -P)" == "$SITO/public" ]]; then GIA_PUBBLICATO=si; fi
+done
+if [[ $GIA_PUBBLICATO == no && $APERTO == no && ! -f storage/framework/down ]]; then
+    passo "Sito chiuso per manutenzione finché non lo apri tu"
+    # Con questo file la pagina di attesa dice «Il nuovo sito arriva a breve» (errors/503.blade.php).
+    touch storage/framework/apertura
+    artisan down --secret="$(casuale 32)" --retry=60 >/dev/null
+    info "i visitatori vedono «Il nuovo sito arriva a breve»; il link per entrare è alla fine"
+fi
+
 # --- Cartella del sito in ~/www ---------------------------------------------------------------
 
 passo "Cartella del sito"
@@ -397,10 +420,18 @@ fi
 
 # --- Controllo e passi che restano ------------------------------------------------------------
 
-passo "Controllo della configurazione (php artisan uc:controlla)"
-artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+# Lanciato da pubblica.sh il controllo lo fa lui, dopo i suoi.
+if [[ -z "${UC_DA_PUBBLICA:-}" ]]; then
+    passo "Controllo della configurazione (php artisan uc:controlla)"
+    artisan uc:controlla || avviso "ci sono voci DA CORREGGERE: leggile qui sopra"
+fi
 trap - ERR
 
+if [[ -n "${UC_DA_PUBBLICA:-}" ]]; then
+    # Lanciato da pubblica.sh, che dopo controlla tutto e dice lui che cosa resta da fare.
+    printf '\n%sInstallazione completata.%s La password temporanea è qui sopra: copiala adesso.\n' "$VERDE" "$NORMALE"
+    exit 0
+fi
 printf '\n%sInstallazione completata.%s Restano tre cose da fare nel Control Panel di Hostpoint:\n\n' "$VERDE" "$NORMALE"
 printf '  1. «Advanced» → «Cronjob Manager»: nuovo cronjob ogni minuto (o ogni 5) con il comando\n'
 printf '       cd %s && %s artisan schedule:run >/dev/null 2>&1\n' "$SITO" "$(command -v "$PHP")"
@@ -408,5 +439,13 @@ printf '  2. «Websites» → il sito → «Web settings»: versione PHP «Defau
 printf '       upload_max_filesize=16M, post_max_size=64M, memory_limit=256M, max_file_uploads=20\n'
 printf '  3. Salva nel gestore di password APP_KEY e BACKUP_ARCHIVE_PASSWORD. Per vederli:\n'
 printf '       grep -E "^(APP_KEY|BACKUP_ARCHIVE_PASSWORD)=" %s/.env\n\n' "$SITO"
-printf 'Poi apri %s/accedi ed entra con la password temporanea mostrata qui sopra.\n' "$URL"
+if [[ -f storage/framework/down ]]; then
+    SEGRETO=$("$PHP" -r '$d = json_decode((string) file_get_contents("storage/framework/down"), true); echo is_array($d) ? ($d["secret"] ?? "") : "";')
+    printf '%sIl sito è chiuso per manutenzione.%s Per entrare tu (vale 12 ore sul browser, poi riapri il link):\n' "$GIALLO" "$NORMALE"
+    printf '       %s/%s\n' "$URL" "$SEGRETO"
+    printf '  Da lì vai su %s/accedi, entra con la password temporanea mostrata qui sopra e carica le foto.\n' "$URL"
+    printf '  Quando è tutto pronto apri il sito a tutti:  %s/scripts/hosting/pubblica.sh --apri\n\n' "$SITO"
+else
+    printf 'Poi apri %s/accedi ed entra con la password temporanea mostrata qui sopra.\n' "$URL"
+fi
 printf 'Per aggiornare il sito in futuro: %s/scripts/hosting/aggiorna.sh\n' "$SITO"

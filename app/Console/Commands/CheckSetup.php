@@ -47,6 +47,7 @@ class CheckSetup extends Command
         $this->check('Protezione della cartella delle foto (public/media/.htaccess)', is_file(public_path('media/.htaccess')), 'warn', 'serve con Apache; con nginx vedi docs/installazione.md');
         $this->check('Configurazione in cache (php artisan config:cache)', app()->configurationIsCached(), $production ? 'warn' : 'info');
 
+        $this->checkScheduler();
         $this->checkAdmins();
 
         $this->newLine();
@@ -119,6 +120,14 @@ class CheckSetup extends Command
 
             $this->check("Backup recente sul disco {$disk}", $latest !== null && $latest > now()->subDays(2)->getTimestamp(), 'warn', $latest ? 'ultimo backup del '.date('d.m.Y H:i', (int) $latest) : 'nessun backup trovato: controlla il cron di php artisan schedule:run');
         }
+    }
+
+    private function checkScheduler(): void
+    {
+        $file = storage_path('framework/schedule-ultimo-giro');
+        $last = is_file($file) ? (int) filemtime($file) : null;
+
+        $this->check('Cron attivo (php artisan schedule:run)', $last !== null && $last > now()->subMinutes(15)->getTimestamp(), 'warn', $last ? 'ultimo giro del '.date('d.m.Y H:i', $last).': controlla il cron' : 'nessun giro registrato: aggiungi il cron (docs/hosting.md o docs/installazione.md)');
     }
 
     private function checkAdmins(): void

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,5 +88,47 @@ class ConsoleCommandsTest extends TestCase
         $this->app['env'] = 'production';
 
         $this->artisan('uc:controlla')->assertFailed();
+    }
+
+    public function test_setup_check_reports_whether_the_scheduler_runs(): void
+    {
+        $file = storage_path('framework/schedule-ultimo-giro');
+        @unlink($file);
+
+        $this->artisan('uc:controlla')->expectsOutputToContain('nessun giro registrato');
+
+        $event = collect(app(Schedule::class)->events())->firstWhere('description', 'uc:segnale-cron');
+        $this->assertNotNull($event);
+        $this->assertTrue($event->evenInMaintenanceMode);
+        $event->run($this->app);
+        $this->assertFileExists($file);
+
+        $this->artisan('uc:controlla')->doesntExpectOutputToContain('nessun giro registrato');
+
+        @unlink($file);
+    }
+
+    public function test_maintenance_page_waits_for_the_opening_until_the_site_is_opened(): void
+    {
+        $flag = storage_path('framework/apertura');
+        $this->artisan('down', ['--secret' => 'segreto-di-prova'])->assertSuccessful();
+
+        try {
+            touch($flag);
+            $this->get('/')->assertStatus(503)
+                ->assertSee('Il nuovo sito arriva a breve')
+                ->assertDontSee('Errore 503');
+
+            unlink($flag);
+            $this->get('/')->assertStatus(503)->assertSee('Sito in manutenzione');
+
+            // Il link segreto lascia entrare chi carica foto e testi.
+            $this->get('/segreto-di-prova')->assertRedirect('/');
+        } finally {
+            @unlink($flag);
+            $this->artisan('up');
+        }
+
+        $this->get('/up')->assertOk();
     }
 }

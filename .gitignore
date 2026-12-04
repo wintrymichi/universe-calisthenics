@@ -29,3 +29,6 @@ Thumbs.db
 
 # Programmi e dati dell'installazione su Windows (scripts/windows)
 /.windows
+
+# Impostazioni di PHP scritte da scripts/hosting/pubblica.sh (o dal pannello dell'hosting)
+/public/.user.ini
