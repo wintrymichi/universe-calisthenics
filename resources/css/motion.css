@@ -47,18 +47,19 @@
     }
 
     /* ---------- Foto dell'apertura che si alternano ----------
-     * Una foto ogni 6 secondi, con 1,2 secondi di dissolvenza e un lento avvicinamento (6%).
+     * Una foto ogni 6 secondi, con 1,2 secondi di dissolvenza. Niente zoom: durante le animazioni
+     * di scala i browser disegnano le foto con una resa veloce e meno nitida.
      * La prima foto resta sotto, ferma al suo posto: le altre le passano sopra una alla volta e
      * l'ultima, sparendo, la scopre di nuovo. Le percentuali dipendono dal numero di foto (da 2 a 8):
      * per ogni foto "n" è il numero totale, e il giro dura n × 6 secondi. La foto k (contando da 0)
      * parte dopo k × 6 − 1,2 secondi: compare in 1,2 s, resta 6 s, sparisce in 1,2 s mentre sopra
      * c'è già la successiva. Il pulsante sulla foto ferma tutto (criterio WCAG 2.2.2).
      */
-    .slides__item {
+    .slides__item--extra {
         animation-timing-function: linear;
         animation-iteration-count: infinite;
         animation-fill-mode: both;
-        will-change: opacity, transform;
+        will-change: opacity;
     }
 
     /* Più specifici delle regole di site.css che nascondono foto in più e pulsante. */
@@ -108,158 +109,95 @@
         animation-delay: 40.8s;
     }
 
-    @keyframes uc-slide-first-2 {
-        60% { transform: scale(1.06); }
-        70%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-2 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         10% { opacity: 1; }
         60% { opacity: 1; }
-        70% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        70% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n2 .slides__item {
+    .slides--n2 .slides__item--extra {
         animation-name: uc-slide-2;
         animation-duration: 12s;
     }
 
-    .slides--n2 .slides__item:first-child {
-        animation-name: uc-slide-first-2;
-    }
-
-    @keyframes uc-slide-first-3 {
-        40% { transform: scale(1.06); }
-        46.667%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-3 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         6.667% { opacity: 1; }
         40% { opacity: 1; }
-        46.667% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        46.667% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n3 .slides__item {
+    .slides--n3 .slides__item--extra {
         animation-name: uc-slide-3;
         animation-duration: 18s;
     }
 
-    .slides--n3 .slides__item:first-child {
-        animation-name: uc-slide-first-3;
-    }
-
-    @keyframes uc-slide-first-4 {
-        30% { transform: scale(1.06); }
-        35%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-4 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         5% { opacity: 1; }
         30% { opacity: 1; }
-        35% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        35% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n4 .slides__item {
+    .slides--n4 .slides__item--extra {
         animation-name: uc-slide-4;
         animation-duration: 24s;
     }
 
-    .slides--n4 .slides__item:first-child {
-        animation-name: uc-slide-first-4;
-    }
-
-    @keyframes uc-slide-first-5 {
-        24% { transform: scale(1.06); }
-        28%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-5 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         4% { opacity: 1; }
         24% { opacity: 1; }
-        28% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        28% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n5 .slides__item {
+    .slides--n5 .slides__item--extra {
         animation-name: uc-slide-5;
         animation-duration: 30s;
     }
 
-    .slides--n5 .slides__item:first-child {
-        animation-name: uc-slide-first-5;
-    }
-
-    @keyframes uc-slide-first-6 {
-        20% { transform: scale(1.06); }
-        23.333%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-6 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         3.333% { opacity: 1; }
         20% { opacity: 1; }
-        23.333% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        23.333% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n6 .slides__item {
+    .slides--n6 .slides__item--extra {
         animation-name: uc-slide-6;
         animation-duration: 36s;
     }
 
-    .slides--n6 .slides__item:first-child {
-        animation-name: uc-slide-first-6;
-    }
-
-    @keyframes uc-slide-first-7 {
-        17.143% { transform: scale(1.06); }
-        20%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-7 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         2.857% { opacity: 1; }
         17.143% { opacity: 1; }
-        20% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        20% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n7 .slides__item {
+    .slides--n7 .slides__item--extra {
         animation-name: uc-slide-7;
         animation-duration: 42s;
     }
 
-    .slides--n7 .slides__item:first-child {
-        animation-name: uc-slide-first-7;
-    }
-
-    @keyframes uc-slide-first-8 {
-        15% { transform: scale(1.06); }
-        17.5%, 100% { transform: scale(1); }
-    }
-
     @keyframes uc-slide-8 {
-        0% { opacity: 0; transform: scale(1); }
+        0% { opacity: 0; }
         2.5% { opacity: 1; }
         15% { opacity: 1; }
-        17.5% { opacity: 0; transform: scale(1.06); }
-        100% { opacity: 0; transform: scale(1.06); }
+        17.5% { opacity: 0; }
+        100% { opacity: 0; }
     }
 
-    .slides--n8 .slides__item {
+    .slides--n8 .slides__item--extra {
         animation-name: uc-slide-8;
         animation-duration: 48s;
-    }
-
-    .slides--n8 .slides__item:first-child {
-        animation-name: uc-slide-first-8;
     }
 
     /* ---------- Galleria ---------- */

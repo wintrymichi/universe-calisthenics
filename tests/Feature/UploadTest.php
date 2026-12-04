@@ -194,6 +194,15 @@ class UploadTest extends TestCase
         [$large, $small] = [Media::where('width', 3600)->sole(), Media::where('width', 1200)->sole()];
         $this->assertSame([480, 960, 1600, 2400, 3200], array_keys($large->variants));
         $this->assertSame([480, 960, 1200], array_keys($small->variants));
+
+        // Per le foto grandi del sito il browser non può scegliere le versioni strette.
+        $this->assertStringNotContainsString('/480.webp', $large->srcset(1600));
+        $this->assertStringNotContainsString('/960.webp', $large->srcset(1600));
+        $this->assertStringContainsString('/3200.webp 3200w', $large->srcset(1600));
+        // Se la foto è più stretta del minimo resta la sua versione più larga.
+        $this->assertStringEndsWith('/1200.webp 1200w', $small->srcset(1600));
+        $this->assertStringNotContainsString('960.webp', $small->srcset(1600));
+        $this->get(route('admin.media.edit', $large))->assertSee('480, 960, 1600, 2400, 3200 px');
     }
 
     public function test_replacing_a_photo_keeps_it_everywhere_it_is_used_and_removes_the_old_files(): void
