@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Analytics;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -20,6 +21,14 @@ class SecurityHeaders
         $script = ["'self'"];
         $style = ["'self'"];
         $connect = ["'self'"];
+        $img = ["'self'"];
+
+        // Solo le pagine del sito pubblico che caricano Google Analytics (vedi App\Support\Analytics).
+        if (Analytics::used($request)) {
+            array_push($script, ...Analytics::SCRIPT_SOURCES);
+            array_push($connect, ...Analytics::CONNECT_SOURCES);
+            array_push($img, ...Analytics::IMAGE_SOURCES);
+        }
 
         // Solo in sviluppo, con il server di Vite acceso.
         if (! app()->isProduction() && Vite::isRunningHot()) {
@@ -36,7 +45,7 @@ class SecurityHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
             "object-src 'none'",
-            "img-src 'self'",
+            'img-src '.implode(' ', $img),
             "font-src 'self'",
             'style-src '.implode(' ', $style),
             'script-src '.implode(' ', $script),

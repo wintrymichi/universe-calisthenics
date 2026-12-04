@@ -146,6 +146,13 @@ primo accesso), gli dai una nuova password temporanea, azzeri la sua 2FA se ha p
 (riceve anche una password temporanea nuova) o lo disattivi. Queste azioni chiedono di nuovo la tua
 password. Non puoi disattivare o azzerare te stesso.
 
+## Google Analytics
+
+In «Contatti e impostazioni», campo «ID di Google Analytics», c'è l'ID di misurazione (inizia con `G-`).
+Dopo la pubblicazione ogni pagina del sito pubblico carica Google Analytics. Non lo caricano il pannello,
+l'area clienti, le pagine di accesso, l'anteprima e le visite degli amministratori collegati. Svuota il
+campo e pubblica per spegnerlo. Google Analytics va citato nell'informativa privacy.
+
 ## Registro attività
 
 In «Registro attività» vedi chi ha fatto cosa e quando: accessi, tentativi falliti, modifiche,

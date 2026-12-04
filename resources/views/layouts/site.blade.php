@@ -16,6 +16,12 @@
     @endif
     @include('partials.icons')
     @vite('resources/css/site.css')
+    @if ($analyticsId)
+        {{-- Google tag (gtag.js): l'avvio è in resources/js/analytics.js, vedi App\Support\Analytics. --}}
+        <meta name="uc-analytics" content="{{ $analyticsId }}">
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($analyticsId) }}"></script>
+        @vite('resources/js/analytics.js')
+    @endif
 </head>
 <body>
     <a class="skip-link" href="#contenuto">Vai al contenuto</a>

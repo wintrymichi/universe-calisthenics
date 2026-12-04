@@ -20,7 +20,8 @@ schede di allenamento e pannello di gestione. Laravel 13 e PHP 8.3; in produzion
 Ci sono due ruoli. Il **cliente** vede solo le proprie schede pubblicate. L'**amministratore** modifica
 tutto e deve usare la verifica in due passaggi (2FA). Gli account li crea la palestra: non c'è registrazione.
 
-Il sito pubblico e l'area clienti funzionano senza JavaScript. Il pannello usa un piccolo script
+Il sito pubblico e l'area clienti funzionano senza JavaScript. L'unico script del sito pubblico è
+Google Analytics, solo se in «Contatti e impostazioni» c'è un ID di misurazione (`App\Support\Analytics`). Il pannello usa un piccolo script
 (`resources/js/admin.js`) per l'editor di testo, gli avvisi e la sessione tenuta aperta mentre si scrive.
 
 ## Installazione automatica

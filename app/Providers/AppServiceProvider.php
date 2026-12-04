@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Content\ContentRepository;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\Analytics;
 use App\Support\HtmlSanitizer;
 use App\Support\HttpLan;
 use App\Support\LoginThrottle;
@@ -55,7 +56,18 @@ class AppServiceProvider extends ServiceProvider
         });
         View::composer('layouts.site', function ($view) {
             $content = $this->app->make(ContentRepository::class);
-            $view->with('menu', $content->menu())->with('previewing', $content->previewing());
+            $previewing = $content->previewing();
+            $analyticsId = Analytics::id($content->settings());
+
+            // Niente statistiche in anteprima e per gli amministratori: le loro visite non contano.
+            if ($previewing || auth()->user()?->isAdmin()) {
+                $analyticsId = null;
+            }
+            if ($analyticsId !== null) {
+                Analytics::markUsed(request());
+            }
+
+            $view->with('menu', $content->menu())->with('previewing', $previewing)->with('analyticsId', $analyticsId);
         });
 
         $audit = fn () => $this->app->make(AuditLogger::class);
