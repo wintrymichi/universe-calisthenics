@@ -149,15 +149,23 @@ class PlanFileStorage
             }
             $offset = $end + 9;
 
-            // Il dizionario del flusso, dall'inizio dell'oggetto: le immagini si saltano.
-            $before = substr($content, max(0, $match[0][1] - 4096), min(4096, $match[0][1]));
-            $object = strrpos($before, ' obj');
-            $dictionary = $object === false ? $before : substr($before, $object);
-            if (preg_match('#/Subtype\s*/Image(?![A-Za-z0-9])#', $this->decodeNames($dictionary)) === 1) {
+            $kind = $this->streamKind(substr($content, max(0, $match[0][1] - 4096), min(4096, $match[0][1])));
+
+            if ($kind === 'image') {
                 continue;
             }
 
-            $inflated = $this->inflate(substr($content, $start, $end - $start), $budget);
+            // Un flusso di oggetti (ObjStm) che non si riesce a leggere per intero si rifiuta.
+            if ($kind === 'unreadable') {
+                return true;
+            }
+
+            $inflated = $this->inflate(substr($content, $start, $end - $start), $budget, $complete);
+
+            // Un flusso di oggetti si controlla solo se si decomprime fino alla fine.
+            if ($kind === 'objects-flate' && ($inflated === null || ! $complete)) {
+                return true;
+            }
 
             // Troppi dati una volta decompressi: un file costruito per non farsi controllare.
             if ($inflated === false) {
@@ -169,6 +177,43 @@ class PlanFileStorage
         }
 
         return false;
+    }
+
+    /**
+     * Che cosa contiene un flusso, dal suo dizionario (i byte prima di "stream"):
+     * - "image": un'immagine, solo pixel, che non serve decomprimere;
+     * - "objects-flate": un flusso di oggetti compresso con FlateDecode semplice, da controllare decompresso;
+     * - "unreadable": un flusso di oggetti con altri filtri o parametri, che qui non si decodifica;
+     * - "other": tutto il resto, che si controlla decompresso se si riesce.
+     * Nel dubbio si sceglie la strada più prudente: un'immagine si salta solo se il dizionario è
+     * semplice (niente stringhe né commenti, che potrebbero nascondere l'inizio vero dell'oggetto).
+     */
+    private function streamKind(string $before): string
+    {
+        $dictionary = null;
+        if (preg_match_all('/(?:^|[\s>])\d+\s+\d+\s+obj(?![A-Za-z0-9])/', $before, $headers, PREG_OFFSET_CAPTURE) > 0) {
+            $last = end($headers[0]);
+            $dictionary = $this->decodeNames(substr($before, $last[1]));
+        }
+
+        // Senza l'inizio dell'oggetto si guarda tutto quello che c'è prima.
+        $text = $dictionary ?? $this->decodeNames($before);
+
+        if (preg_match('#/ObjStm(?![A-Za-z0-9])#', $text) === 1) {
+            $filter = preg_match('#/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+)#', $text, $found) === 1
+                ? preg_replace('/\s+/', '', trim($found[1], '[]'))
+                : '';
+
+            if ($filter === '') {
+                return str_contains($text, '/DecodeParms') ? 'unreadable' : 'other';
+            }
+
+            return $filter === '/FlateDecode' && ! str_contains($text, '/DecodeParms') ? 'objects-flate' : 'unreadable';
+        }
+
+        $simple = $dictionary !== null && ! str_contains($dictionary, '(') && ! str_contains($dictionary, '%');
+
+        return $simple && preg_match('#/Subtype\s*/Image(?![A-Za-z0-9])#', $dictionary) === 1 ? 'image' : 'other';
     }
 
     private function hasActiveName(string $data): bool
@@ -185,10 +230,11 @@ class PlanFileStorage
      * Decomprime un flusso FlateDecode. Null se non è compresso così (per esempio una foto JPEG);
      * false se supera i byte che restano da controllare.
      */
-    private function inflate(string $data, int &$budget): string|false|null
+    private function inflate(string $data, int &$budget, ?bool &$complete = null): string|false|null
     {
         $context = @inflate_init(ZLIB_ENCODING_DEFLATE);
         $out = '';
+        $complete = false;
 
         foreach (str_split($data, 65536) as $chunk) {
             $part = @inflate_add($context, $chunk, ZLIB_SYNC_FLUSH);
@@ -201,6 +247,7 @@ class PlanFileStorage
                 return false;
             }
             if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                $complete = true;
                 break;
             }
         }
