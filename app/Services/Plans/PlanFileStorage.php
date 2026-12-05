@@ -199,7 +199,17 @@ class PlanFileStorage
         // Senza l'inizio dell'oggetto si guarda tutto quello che c'è prima.
         $text = $dictionary ?? $this->decodeNames($before);
 
-        if (preg_match('#/ObjStm(?![A-Za-z0-9])#', $text) === 1) {
+        // Filtro, parametri o tipo scritti in un altro oggetto (/Filter 7 0 R): qui non si possono leggere.
+        if (preg_match('#/(Filter|DecodeParms|Type)\s*\d+\s+\d+\s+R(?![A-Za-z0-9])#', $text) === 1) {
+            return 'unreadable';
+        }
+
+        // Un flusso di oggetti si riconosce da /Type /ObjStm, ma i lettori lo trovano anche senza
+        // (dalla tabella xref): bastano /N e /First, che ha solo lui.
+        $objects = preg_match('#/ObjStm(?![A-Za-z0-9])#', $text) === 1
+            || (preg_match('#/N(?![A-Za-z0-9])#', $text) === 1 && preg_match('#/First(?![A-Za-z0-9])#', $text) === 1);
+
+        if ($objects) {
             $filter = preg_match('#/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+)#', $text, $found) === 1
                 ? preg_replace('/\s+/', '', trim($found[1], '[]'))
                 : '';
