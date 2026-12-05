@@ -1,0 +1,145 @@
+{
+  "node_modules/@fontsource/archivo/files/archivo-latin-400-italic.woff": {
+    "file": "assets/archivo-latin-400-italic-1V_oRZKK.woff",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-400-italic.woff"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-400-italic.woff2": {
+    "file": "assets/archivo-latin-400-italic-mDOGVXaF.woff2",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-400-italic.woff2"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff": {
+    "file": "assets/archivo-latin-400-normal-Bl602Mgc.woff",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2": {
+    "file": "assets/archivo-latin-400-normal-C81ewxNO.woff2",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff": {
+    "file": "assets/archivo-latin-600-normal-DwYieO8P.woff",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff2": {
+    "file": "assets/archivo-latin-600-normal-3BBy0ZsW.woff2",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-600-normal.woff2"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff": {
+    "file": "assets/archivo-latin-700-normal-lT5TFe7H.woff",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff"
+  },
+  "node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff2": {
+    "file": "assets/archivo-latin-700-normal-D9cHMWGj.woff2",
+    "src": "node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff2"
+  },
+  "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff": {
+    "file": "assets/big-shoulders-display-latin-700-normal-CMi6UoP4.woff",
+    "src": "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff"
+  },
+  "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff2": {
+    "file": "assets/big-shoulders-display-latin-700-normal-KM2fueoL.woff2",
+    "src": "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff2"
+  },
+  "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff": {
+    "file": "assets/big-shoulders-display-latin-900-normal-DMT-1gsg.woff",
+    "src": "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff"
+  },
+  "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2": {
+    "file": "assets/big-shoulders-display-latin-900-normal-CW8trzgu.woff2",
+    "src": "node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2"
+  },
+  "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff": {
+    "file": "assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff",
+    "src": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff"
+  },
+  "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2": {
+    "file": "assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+    "src": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2"
+  },
+  "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff": {
+    "file": "assets/ibm-plex-mono-latin-600-normal-DWFSQ4vo.woff",
+    "src": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff"
+  },
+  "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2": {
+    "file": "assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+    "src": "node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2"
+  },
+  "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs": {
+    "file": "assets/pdf.worker.min-B5Yc7dP4.js",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
+  },
+  "resources/css/admin.css": {
+    "file": "assets/admin-EEnWM_LU.css",
+    "name": "admin",
+    "names": [
+      "admin.css"
+    ],
+    "src": "resources/css/admin.css",
+    "isEntry": true,
+    "assets": [
+      "assets/big-shoulders-display-latin-700-normal-KM2fueoL.woff2",
+      "assets/big-shoulders-display-latin-700-normal-CMi6UoP4.woff",
+      "assets/big-shoulders-display-latin-900-normal-CW8trzgu.woff2",
+      "assets/big-shoulders-display-latin-900-normal-DMT-1gsg.woff",
+      "assets/archivo-latin-400-normal-C81ewxNO.woff2",
+      "assets/archivo-latin-400-normal-Bl602Mgc.woff",
+      "assets/archivo-latin-400-italic-mDOGVXaF.woff2",
+      "assets/archivo-latin-400-italic-1V_oRZKK.woff",
+      "assets/archivo-latin-600-normal-3BBy0ZsW.woff2",
+      "assets/archivo-latin-600-normal-DwYieO8P.woff",
+      "assets/archivo-latin-700-normal-D9cHMWGj.woff2",
+      "assets/archivo-latin-700-normal-lT5TFe7H.woff",
+      "assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+      "assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff",
+      "assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+      "assets/ibm-plex-mono-latin-600-normal-DWFSQ4vo.woff"
+    ]
+  },
+  "resources/css/site.css": {
+    "file": "assets/site-Kmn1e6C2.css",
+    "name": "site",
+    "names": [
+      "site.css"
+    ],
+    "src": "resources/css/site.css",
+    "isEntry": true,
+    "assets": [
+      "assets/big-shoulders-display-latin-700-normal-KM2fueoL.woff2",
+      "assets/big-shoulders-display-latin-700-normal-CMi6UoP4.woff",
+      "assets/big-shoulders-display-latin-900-normal-CW8trzgu.woff2",
+      "assets/big-shoulders-display-latin-900-normal-DMT-1gsg.woff",
+      "assets/archivo-latin-400-normal-C81ewxNO.woff2",
+      "assets/archivo-latin-400-normal-Bl602Mgc.woff",
+      "assets/archivo-latin-400-italic-mDOGVXaF.woff2",
+      "assets/archivo-latin-400-italic-1V_oRZKK.woff",
+      "assets/archivo-latin-600-normal-3BBy0ZsW.woff2",
+      "assets/archivo-latin-600-normal-DwYieO8P.woff",
+      "assets/archivo-latin-700-normal-D9cHMWGj.woff2",
+      "assets/archivo-latin-700-normal-lT5TFe7H.woff",
+      "assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+      "assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff",
+      "assets/ibm-plex-mono-latin-600-normal-BgSNZQsw.woff2",
+      "assets/ibm-plex-mono-latin-600-normal-DWFSQ4vo.woff"
+    ]
+  },
+  "resources/js/admin.js": {
+    "file": "assets/admin-DB9VzOdw.js",
+    "name": "admin",
+    "src": "resources/js/admin.js",
+    "isEntry": true
+  },
+  "resources/js/analytics.js": {
+    "file": "assets/analytics-B1I0eW6Y.js",
+    "name": "analytics",
+    "src": "resources/js/analytics.js",
+    "isEntry": true
+  },
+  "resources/js/pdf-viewer.js": {
+    "file": "assets/pdf-viewer-BO8ALd5i.js",
+    "name": "pdf-viewer",
+    "src": "resources/js/pdf-viewer.js",
+    "isEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-B5Yc7dP4.js"
+    ]
+  }
+}
