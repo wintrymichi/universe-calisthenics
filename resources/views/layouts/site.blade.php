@@ -17,9 +17,9 @@
     @include('partials.icons')
     @vite('resources/css/site.css')
     @if ($analyticsId)
-        {{-- Google tag (gtag.js): l'avvio è in resources/js/analytics.js, vedi App\Support\Analytics. --}}
+        {{-- Google tag (gtag.js) o Google Tag Manager (gtm.js): l'avvio è in resources/js/analytics.js, vedi App\Support\Analytics. --}}
         <meta name="uc-analytics" content="{{ $analyticsId }}">
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($analyticsId) }}"></script>
+        <script async src="{{ \App\Support\Analytics::scriptUrl($analyticsId) }}"></script>
         @vite('resources/js/analytics.js')
     @endif
 </head>

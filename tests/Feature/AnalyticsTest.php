@@ -93,7 +93,45 @@ class AnalyticsTest extends TestCase
     {
         $this->actingAsAdmin();
 
-        $this->get(route('admin.settings.edit'))->assertOk()->assertSee('ID di Google Analytics');
+        $this->get(route('admin.settings.edit'))->assertOk()->assertSee('ID di Google Analytics o Tag Manager');
+    }
+
+    public function test_the_settings_keep_only_the_id_and_refuse_a_wrong_one(): void
+    {
+        $this->actingAsAdmin();
+        $entry = ContentEntry::where('key', Documents::SETTINGS)->firstOrFail();
+        $data = $entry->published;
+
+        $snippet = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PB3ZC3SM"></script>'
+            ."<script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());</script>";
+
+        foreach ([' g-ne6yr40f6m ' => 'G-NE6YR40F6M', 'GTM-PB3ZC3SM' => 'GTM-PB3ZC3SM', $snippet => 'GTM-PB3ZC3SM'] as $input => $saved) {
+            $this->put(route('admin.settings.update'), ['data' => [...$data, 'google_analytics' => $input]])
+                ->assertSessionHasNoErrors();
+            $this->assertSame($saved, $entry->fresh()->draft['google_analytics']);
+        }
+
+        foreach (['UA-12345-1', 'il mio codice', 'G-AB"><script>'] as $input) {
+            $this->put(route('admin.settings.update'), ['data' => [...$data, 'google_analytics' => $input]])
+                ->assertSessionHasErrors('data.google_analytics');
+        }
+
+        $this->put(route('admin.settings.update'), ['data' => [...$data, 'google_analytics' => '']])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_a_tag_manager_container_loads_gtm_js(): void
+    {
+        $this->setAnalyticsId('GTM-PB3ZC3SM');
+
+        $response = $this->get('/')->assertOk()
+            ->assertSee('<meta name="uc-analytics" content="GTM-PB3ZC3SM">', false)
+            ->assertSee('<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PB3ZC3SM"></script>', false)
+            ->assertDontSee('gtag/js', false);
+
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://www.googletagmanager.com", $csp);
+        $this->assertStringNotContainsString('unsafe-inline', $csp);
     }
 
     public function test_the_privacy_notice_explains_google_analytics_with_links(): void
