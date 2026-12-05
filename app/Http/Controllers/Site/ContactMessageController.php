@@ -6,6 +6,7 @@ use App\Content\ContentRepository;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Services\Contact\ContactMessageNotifier;
+use App\Support\ClientNetwork;
 use App\Support\EarlyResponse;
 use App\Support\FormTimer;
 use Illuminate\Http\RedirectResponse;
@@ -23,8 +24,8 @@ use Illuminate\Validation\Rule;
  *
  * Chi visita il sito non riceve cookie, quindi qui non c'è sessione né token CSRF: senza cookie un
  * invio da un altro sito non può fare nulla che chiunque non possa fare direttamente. Contro lo spam:
- * un campo trappola nascosto, l'ora di apertura cifrata (FormTimer), un limite di invii per IP e uno
- * per tutto il sito. Gli errori si mostrano rispondendo con la pagina stessa, senza redirect.
+ * un campo trappola nascosto, l'ora di apertura cifrata (FormTimer), limiti di invii per connessione
+ * (vedi ClientNetwork) e uno per tutto il sito. Gli errori si mostrano rispondendo con la pagina stessa, senza redirect.
  */
 class ContactMessageController extends Controller
 {
@@ -76,6 +77,14 @@ class ContactMessageController extends Controller
 
         if ($validator->fails()) {
             return $this->again($request, $content, $slug, $validator->errors());
+        }
+
+        // Pagina aperta da troppo tempo: l'ora di apertura non vale più. Chi scrive davvero rivede il
+        // modulo con il testo già scritto e un'ora nuova, e gli basta premere di nuovo «Invia».
+        if ($seconds > (int) config('contact.max_hours') * 3600) {
+            return $this->again($request, $content, $slug, new MessageBag([
+                'messaggio' => 'La pagina è rimasta aperta a lungo: controlla il messaggio e premi di nuovo «Invia».',
+            ]));
         }
 
         if (! $this->withinLimits($request)) {
@@ -142,11 +151,16 @@ class ContactMessageController extends Controller
     private function withinLimits(Request $request): bool
     {
         // L'IP nella cache solo come impronta: la cache non deve diventare un elenco di indirizzi.
-        $ip = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+        // Con IPv6 si conta il blocco /64 e, per il giorno, anche il /48: cambiare indirizzo a ogni
+        // invio non aggira i limiti (e non basta a esaurire il tetto del sito).
+        $fingerprint = fn (string $value) => hash_hmac('sha256', $value, (string) config('app.key'));
+        $ip = $fingerprint(ClientNetwork::key($request->ip()));
+        $network = $fingerprint(ClientNetwork::wide($request->ip()));
 
         $limits = [
             ['contact:ip-hour:'.$ip, (int) config('contact.per_ip_per_hour'), 3600],
             ['contact:ip-day:'.$ip, (int) config('contact.per_ip_per_day'), 86400],
+            ['contact:net-day:'.$network, (int) config('contact.per_network_per_day'), 86400],
             ['contact:site-day', (int) config('contact.site_per_day'), 86400],
         ];
 

@@ -69,6 +69,16 @@ class UploadTest extends TestCase
             'pdf senza la fine' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"),
             'pdf con javascript' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>\nendobj\n%%EOF\n"),
             'pdf che apre programmi' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /S /Launch /F (cmd.exe) >>\nendobj\n%%EOF\n"),
+            'pdf con javascript scritto in esadecimale' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /OpenAction << /S /Java#53cript /J#53 (app.alert(1)) >> >>\nendobj\n%%EOF\n"),
+            'pdf con javascript in un flusso compresso' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf('<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>')),
+            'flusso di oggetti travestito da immagine' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf('<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>', '/Type /ObjStm /N 1 /First 0 /Subtype /Image')),
+            'flusso di oggetti in esadecimale' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream(bin2hex('<< /S /JavaScript /JS (x) >>').'>', '/Type /ObjStm /N 1 /First 0 /Filter /ASCIIHexDecode')),
+            'flusso di oggetti in ascii85' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream('9jqo^BlbD-BleB1DJ+*+F(f,q~>', '/Type /ObjStm /N 1 /First 0 /Filter [/ASCII85Decode /FlateDecode]')),
+            'flusso di oggetti con predittore' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf('<< /S /JavaScript >>', '/Type /ObjStm /N 1 /First 0 /DecodeParms << /Predictor 12 /Columns 4 >>')),
+            'filtro scritto in un altro oggetto' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream(bin2hex('<< /S /JavaScript /JS (x) >>').'>', '/Type /ObjStm /N 1 /First 0 /Filter 7 0 R')),
+            'tipo scritto in un altro oggetto' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream(bin2hex('<< /S /JavaScript /JS (x) >>').'>', '/Type 9 0 R /N 1 /First 0 /Filter /ASCIIHexDecode')),
+            'flusso di oggetti senza tipo' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream(bin2hex('<< /S /JavaScript /JS (x) >>').'>', '/N 1 /First 0 /Filter /ASCIIHexDecode')),
+            'flusso di oggetti troncato' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->pdfWithStream(substr(gzcompress(str_repeat('x', 5000).'/JavaScript'), 0, 20), '/Type /ObjStm /N 1 /First 0 /Filter /FlateDecode')),
             'pdf con file incorporati' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile >>\nendobj\n%%EOF\n"),
             'pdf con estensione diversa' => $this->pdf('scheda.txt'),
             'foto' => UploadedFile::fake()->image('scheda.jpg', 200, 200),
@@ -333,6 +343,44 @@ class UploadTest extends TestCase
     /**
      * @return array{0: \App\Models\User, 1: \App\Models\WorkoutPlan}
      */
+    public function test_compressed_pdfs_are_accepted_unless_they_hide_something(): void
+    {
+        $this->actingAsAdmin();
+        $client = $this->client();
+
+        // Un PDF normale con il contenuto della pagina compresso si carica.
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Compresso',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf("BT /F1 12 Tf 72 712 Td (Squat 3x10) Tj ET\n")),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, $client->workoutPlans()->count());
+
+        // Così anche un flusso di oggetti compresso con FlateDecode semplice, come lo salvano Word e LibreOffice.
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Oggetti',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf('3 0 << /Type /Page >>', '/Type /ObjStm /N 1 /First 4')),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(2, $client->workoutPlans()->count());
+
+        // Un flusso che decompresso diventa enorme è fatto per non farsi controllare: si rifiuta.
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Bomba',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf(str_repeat('A', 40 * 1024 * 1024))),
+        ])->assertSessionHasErrors('pdf');
+        $this->assertSame(2, $client->workoutPlans()->count());
+    }
+
+    private function compressedPdf(string $stream, string $dictionary = ''): string
+    {
+        return $this->pdfWithStream(gzcompress($stream, 9), trim($dictionary.' /Filter /FlateDecode'));
+    }
+
+    private function pdfWithStream(string $data, string $dictionary): string
+    {
+        return "%PDF-1.5\n1 0 obj\n<< /Type /Catalog >>\nendobj\n2 0 obj\n<< /Length ".strlen($data)." {$dictionary} >>\nstream\n"
+            .$data."\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
+    }
+
     private function planWithAdmin(): array
     {
         $this->actingAsAdmin();

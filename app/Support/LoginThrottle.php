@@ -40,7 +40,8 @@ final class LoginThrottle
             ];
         }
 
-        $ip = (string) $request->ip();
+        // Con IPv6 conta il blocco /64, non il singolo indirizzo (vedi ClientNetwork).
+        $ip = ClientNetwork::key($request->ip());
 
         return [
             Limit::perMinute(5)->by('login:email-ip:'.$email.'|'.$ip)->response($tooMany),

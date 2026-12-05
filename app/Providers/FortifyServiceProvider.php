@@ -9,6 +9,7 @@ use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\PasswordResetResponse;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\ClientNetwork;
 use App\Support\LoginThrottle;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -103,7 +104,7 @@ class FortifyServiceProvider extends ServiceProvider
             ]);
 
             return [
-                Limit::perMinute(5)->by('two-factor:'.$userId.'|'.$request->ip())->response($tooMany),
+                Limit::perMinute(5)->by('two-factor:'.$userId.'|'.ClientNetwork::key($request->ip()))->response($tooMany),
                 Limit::perHour(20)->by('two-factor:user:'.$userId)->response($tooMany),
             ];
         });
@@ -113,8 +114,8 @@ class FortifyServiceProvider extends ServiceProvider
             $email = LoginThrottle::emailFrom($request);
 
             return [
-                Limit::perMinute(3)->by('reset:ip:'.$request->ip()),
-                Limit::perHour(10)->by('reset:ip-hour:'.$request->ip()),
+                Limit::perMinute(3)->by('reset:ip:'.ClientNetwork::key($request->ip())),
+                Limit::perHour(10)->by('reset:ip-hour:'.ClientNetwork::key($request->ip())),
                 Limit::perHour(5)->by('reset:email:'.$email),
             ];
         });
