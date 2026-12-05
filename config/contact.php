@@ -16,9 +16,15 @@ return [
 
     'per_ip_per_hour' => 3,
     'per_ip_per_day' => 10,
+    // Con IPv6 "IP" vuol dire blocco /64; questo limite vale per il blocco /48 (per IPv4 è l'indirizzo).
+    'per_network_per_day' => 20,
     'site_per_day' => 200,
 
     // Chi invia il modulo prima di questi secondi dall'apertura della pagina è quasi sempre un programma.
     'min_seconds' => 3,
+
+    // Oltre queste ore dall'apertura della pagina il modulo chiede di premere di nuovo «Invia»:
+    // un'ora di apertura copiata una volta non si può riusare per sempre.
+    'max_hours' => 12,
 
 ];

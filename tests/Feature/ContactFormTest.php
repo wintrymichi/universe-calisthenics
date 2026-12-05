@@ -224,6 +224,43 @@ class ContactFormTest extends TestCase
         $this->assertSame(2, ContactMessage::count());
     }
 
+    public function test_changing_ipv6_address_does_not_get_around_the_limits(): void
+    {
+        // Indirizzi diversi dello stesso blocco /64 contano come una connessione sola.
+        foreach (['2001:db8:1:2::1', '2001:db8:1:2::2', '2001:db8:1:2:abcd::9'] as $ip) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post('/contatti', $this->filled())->assertStatus(303);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:2:ffff::1'])->post('/contatti', $this->filled())->assertStatus(429);
+        $this->assertSame(3, ContactMessage::count());
+
+        // Cambiando anche il blocco /64 dentro lo stesso /48 ci si ferma al limite del giorno per la rete.
+        config(['contact.per_network_per_day' => 5]);
+        foreach (['2001:db8:1:3::1', '2001:db8:1:4::1'] as $ip) {
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post('/contatti', $this->filled())->assertStatus(303);
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:5::1'])->post('/contatti', $this->filled())->assertStatus(429);
+        $this->assertSame(5, ContactMessage::count());
+
+        // Un'altra rete può ancora scrivere.
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2::1'])->post('/contatti', $this->filled())->assertStatus(303);
+    }
+
+    public function test_a_page_left_open_too_long_asks_to_send_again(): void
+    {
+        $data = $this->filled();
+        $this->travel(13)->hours();
+
+        $this->post('/contatti', $data)
+            ->assertStatus(422)
+            ->assertSee('premi di nuovo «Invia»')
+            ->assertSee('vorrei provare una lezione di sabato.');
+        $this->assertSame(0, ContactMessage::count());
+
+        // Il modulo mostrato di nuovo ha un'ora di apertura nuova: inviandolo, il messaggio arriva.
+        $this->post('/contatti', $this->filled())->assertStatus(303);
+        $this->assertSame(1, ContactMessage::count());
+    }
+
     public function test_the_rate_limit_does_not_keep_the_ip_address(): void
     {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77'])->post('/contatti', $this->filled())->assertStatus(303);

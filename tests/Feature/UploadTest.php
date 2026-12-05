@@ -69,6 +69,8 @@ class UploadTest extends TestCase
             'pdf senza la fine' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"),
             'pdf con javascript' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>\nendobj\n%%EOF\n"),
             'pdf che apre programmi' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /S /Launch /F (cmd.exe) >>\nendobj\n%%EOF\n"),
+            'pdf con javascript scritto in esadecimale' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /OpenAction << /S /Java#53cript /J#53 (app.alert(1)) >> >>\nendobj\n%%EOF\n"),
+            'pdf con javascript in un flusso compresso' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf('<< /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >>')),
             'pdf con file incorporati' => UploadedFile::fake()->createWithContent('scheda.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile >>\nendobj\n%%EOF\n"),
             'pdf con estensione diversa' => $this->pdf('scheda.txt'),
             'foto' => UploadedFile::fake()->image('scheda.jpg', 200, 200),
@@ -333,6 +335,34 @@ class UploadTest extends TestCase
     /**
      * @return array{0: \App\Models\User, 1: \App\Models\WorkoutPlan}
      */
+    public function test_compressed_pdfs_are_accepted_unless_they_hide_something(): void
+    {
+        $this->actingAsAdmin();
+        $client = $this->client();
+
+        // Un PDF normale con il contenuto della pagina compresso si carica.
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Compresso',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf("BT /F1 12 Tf 72 712 Td (Squat 3x10) Tj ET\n")),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, $client->workoutPlans()->count());
+
+        // Un flusso che decompresso diventa enorme è fatto per non farsi controllare: si rifiuta.
+        $this->post(route('admin.plans.store', $client), [
+            'title' => 'Bomba',
+            'pdf' => UploadedFile::fake()->createWithContent('scheda.pdf', $this->compressedPdf(str_repeat('A', 40 * 1024 * 1024))),
+        ])->assertSessionHasErrors('pdf');
+        $this->assertSame(1, $client->workoutPlans()->count());
+    }
+
+    private function compressedPdf(string $stream): string
+    {
+        $data = gzcompress($stream, 9);
+
+        return "%PDF-1.5\n1 0 obj\n<< /Type /Catalog >>\nendobj\n2 0 obj\n<< /Length ".strlen($data)." /Filter /FlateDecode >>\nstream\n"
+            .$data."\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
+    }
+
     private function planWithAdmin(): array
     {
         $this->actingAsAdmin();

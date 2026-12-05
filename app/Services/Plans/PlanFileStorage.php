@@ -25,6 +25,10 @@ class PlanFileStorage
     // La bozza, la versione pubblicata e le versioni precedenti (al massimo 50) possono avere ognuna il suo PDF.
     public const MAX_FILES = 60;
 
+    // Quanto si decomprime al massimo, in tutto, per controllare un PDF. Le immagini non si
+    // decomprimono (sono solo pixel): il resto, nei PDF veri, resta molto sotto.
+    private const MAX_INFLATED_BYTES = 32 * 1024 * 1024;
+
     public static function rules(bool $required = true): array
     {
         return [$required ? 'required' : 'nullable', 'file', 'max:'.self::MAX_KB, 'extensions:pdf'];
@@ -121,27 +125,89 @@ class PlanFileStorage
         return ! $this->containsActiveContent($path);
     }
 
+    /**
+     * Cerca azioni pericolose nel PDF: nel testo del file e dentro i flussi compressi (gli "object
+     * stream" possono nascondere dizionari interi). I nomi PDF ammettono caratteri scritti in
+     * esadecimale (/Java#53cript = /JavaScript): si decodificano prima di cercare.
+     */
     private function containsActiveContent(string $path): bool
     {
-        $handle = fopen($path, 'rb');
-        $carry = '';
+        $content = (string) file_get_contents($path);
 
-        try {
-            while (! feof($handle)) {
-                // Si tengono gli ultimi byte del blocco precedente, per non perdere una parola spezzata a metà.
-                $chunk = $carry.fread($handle, 1024 * 1024);
+        if ($this->hasActiveName($content)) {
+            return true;
+        }
 
-                if (preg_match('#/(JavaScript|Launch|EmbeddedFile|RichMedia)#', $chunk) === 1) {
-                    return true;
-                }
+        $budget = self::MAX_INFLATED_BYTES;
+        $offset = 0;
 
-                $carry = substr($chunk, -16);
+        while (preg_match('/stream\r?\n/', $content, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+            $start = $match[0][1] + strlen($match[0][0]);
+            $end = strpos($content, 'endstream', $start);
+            if ($end === false) {
+                break;
             }
-        } finally {
-            fclose($handle);
+            $offset = $end + 9;
+
+            // Il dizionario del flusso, dall'inizio dell'oggetto: le immagini si saltano.
+            $before = substr($content, max(0, $match[0][1] - 4096), min(4096, $match[0][1]));
+            $object = strrpos($before, ' obj');
+            $dictionary = $object === false ? $before : substr($before, $object);
+            if (preg_match('#/Subtype\s*/Image(?![A-Za-z0-9])#', $this->decodeNames($dictionary)) === 1) {
+                continue;
+            }
+
+            $inflated = $this->inflate(substr($content, $start, $end - $start), $budget);
+
+            // Troppi dati una volta decompressi: un file costruito per non farsi controllare.
+            if ($inflated === false) {
+                return true;
+            }
+            if ($inflated !== null && $this->hasActiveName($inflated)) {
+                return true;
+            }
         }
 
         return false;
+    }
+
+    private function hasActiveName(string $data): bool
+    {
+        return preg_match('#/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|SubmitForm|ImportData)(?![A-Za-z0-9])#', $this->decodeNames($data)) === 1;
+    }
+
+    private function decodeNames(string $data): string
+    {
+        return preg_replace_callback('/#([0-9A-Fa-f]{2})/', fn (array $m) => chr(hexdec($m[1])), $data);
+    }
+
+    /**
+     * Decomprime un flusso FlateDecode. Null se non è compresso così (per esempio una foto JPEG);
+     * false se supera i byte che restano da controllare.
+     */
+    private function inflate(string $data, int &$budget): string|false|null
+    {
+        $context = @inflate_init(ZLIB_ENCODING_DEFLATE);
+        $out = '';
+
+        foreach (str_split($data, 65536) as $chunk) {
+            $part = @inflate_add($context, $chunk, ZLIB_SYNC_FLUSH);
+            if ($part === false) {
+                return $out === '' ? null : $out;
+            }
+
+            $out .= $part;
+            if (strlen($out) > $budget) {
+                return false;
+            }
+            if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                break;
+            }
+        }
+
+        $budget -= strlen($out);
+
+        return $out === '' ? null : $out;
     }
 
     private function record(WorkoutPlan $plan, string $id, string $path, string $name, User $by): WorkoutPlanFile
