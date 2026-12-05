@@ -148,8 +148,12 @@ password. Non puoi disattivare o azzerare te stesso.
 
 ## Google Analytics
 
-In «Contatti e impostazioni», campo «ID di Google Analytics», c'è l'ID di misurazione (inizia con `G-`).
-Dopo la pubblicazione ogni pagina del sito pubblico carica Google Analytics. Non lo caricano il pannello,
+In «Contatti e impostazioni», campo «ID di Google Analytics o Tag Manager», va l'ID di misurazione di
+Google Analytics (inizia con `G-`) oppure l'ID del contenitore di Google Tag Manager (inizia con `GTM-`).
+Si può incollare anche lo snippet intero di Google: il sito tiene solo l'ID e segnala un ID sbagliato.
+Con Tag Manager il tag di Google Analytics va configurato dentro Tag Manager; i tag «HTML personalizzato»
+non funzionano, perché la CSP del sito non ammette script scritti nella pagina.
+Il campo vale solo dopo «Pubblica»: salvato come bozza non cambia il sito. Dopo la pubblicazione ogni pagina del sito pubblico carica Google Analytics. Non lo caricano il pannello,
 l'area clienti, le pagine di accesso, l'anteprima e le visite degli amministratori collegati. Svuota il
 campo e pubblica per spegnerlo. L'informativa privacy ha una sezione «Statistiche delle visite (Google
 Analytics)»; se avevi già riscritto l'informativa dal pannello, l'aggiornamento non la tocca e la

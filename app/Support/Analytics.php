@@ -5,8 +5,8 @@ namespace App\Support;
 use Illuminate\Http\Request;
 
 /**
- * Google Analytics sul sito pubblico. L'ID di misurazione (G-…) si scrive nel pannello, in
- * "Contatti e impostazioni"; se è vuoto o non ha la forma giusta il sito non carica nulla.
+ * Google Analytics sul sito pubblico. L'ID (G-… di Google Analytics 4 oppure GTM-… di Google Tag
+ * Manager) si scrive nel pannello, in "Contatti e impostazioni"; se è vuoto il sito non carica nulla.
  *
  * Il tag si carica solo con il layout del sito pubblico (non nel pannello, nell'area clienti o
  * nelle pagine di accesso), mai in anteprima e mai per gli amministratori collegati, così le loro
@@ -31,6 +31,9 @@ class Analytics
         'https://*.googletagmanager.com',
     ];
 
+    /** ID di Google Analytics 4 (G-…) o di Google Tag Manager (GTM-…). */
+    public const PATTERN = '/^(?:G|GTM)-[A-Z0-9]{4,20}$/';
+
     /**
      * L'ID scritto nelle impostazioni, in maiuscolo e senza spazi, oppure null se manca o non è valido.
      *
@@ -40,7 +43,35 @@ class Analytics
     {
         $id = strtoupper(trim((string) ($settings['google_analytics'] ?? '')));
 
-        return preg_match('/^G-[A-Z0-9]{4,20}$/', $id) === 1 ? $id : null;
+        return preg_match(self::PATTERN, $id) === 1 ? $id : null;
+    }
+
+    /** Un contenitore di Google Tag Manager invece di un ID di Google Analytics. */
+    public static function isTagManager(string $id): bool
+    {
+        return str_starts_with($id, 'GTM-');
+    }
+
+    /** Lo script di Google da caricare per l'ID: gtm.js per Tag Manager, gtag.js per Analytics. */
+    public static function scriptUrl(string $id): string
+    {
+        return self::isTagManager($id)
+            ? 'https://www.googletagmanager.com/gtm.js?id='.rawurlencode($id)
+            : 'https://www.googletagmanager.com/gtag/js?id='.rawurlencode($id);
+    }
+
+    /**
+     * Ricava l'ID da quello che si incolla nel pannello: l'ID da solo, ma anche lo snippet intero
+     * di Google. Se non trova un ID restituisce il testo com'era (la validazione lo segnalerà).
+     */
+    public static function extractId(string $input): string
+    {
+        $input = trim($input);
+        if (preg_match('/\b((?:GTM|G)-[A-Z0-9]{4,20})\b/i', $input, $match) === 1 && strlen($input) > strlen($match[1])) {
+            return strtoupper($match[1]);
+        }
+
+        return strtoupper($input);
     }
 
     /**
