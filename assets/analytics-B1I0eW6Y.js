@@ -1,0 +1,1 @@
+var e=document.querySelector(`meta[name="uc-analytics"]`)?.content;e&&(window.dataLayer=window.dataLayer||[],e.startsWith(`GTM-`)?window.dataLayer.push({"gtm.start":Date.now(),event:`gtm.js`}):(window.gtag=function(){window.dataLayer.push(arguments)},window.gtag(`js`,new Date),window.gtag(`config`,e)));
